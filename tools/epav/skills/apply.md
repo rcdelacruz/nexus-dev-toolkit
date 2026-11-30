@@ -17,6 +17,12 @@ Before the first file, run the `set_task_status` MCP tool: `task_id=<id>`, `stat
 - Follow the numbered steps from PLAN in order.
 - Reference AGENTS.md coding standards for every file written.
 - Do not add features, refactor unrelated code, or expand scope beyond the plan.
+- **Infrastructure and data: change files, never a live system.** Never run `tofu`/`terraform apply`, `kubectl
+  apply`/`delete`/`edit`/`scale`/`rollout`, `helm install`/`upgrade`, a GitOps sync, a migration or a write query against a
+  shared environment — the change reaches it through the pull request and the pipeline. Read-only commands (`tofu plan`,
+  `kubectl get`/`diff`/`logs`, `SELECT` on staging) are fine. A file name `.gitignore` drops (e.g. `secrets.yaml`) never
+  reaches git: check `git status` shows every new file.
+- **Data analysis:** queries, notebooks and reports are files in the repo; queries only read.
 
 ### 2 — The knowledge graph stays current automatically
 

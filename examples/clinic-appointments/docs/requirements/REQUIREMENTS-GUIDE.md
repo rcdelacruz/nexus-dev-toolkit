@@ -26,6 +26,7 @@ and the change request records what changed. Defaults (change them in the block 
 | What | Pattern | Example |
 |---|---|---|
 | Business rule (BRD) | `BR-` + number | BR-003 |
+| Success metric (BRD) | `MET-` + number | MET-002 |
 | User story | `US-` + number | US-014 |
 | Functional requirement | `FR-<AREA>-` + number | FR-AUTH-003 |
 | Non-functional requirement | `NFR-` (+ area) + number | NFR-009, NFR-SEC-004 |
@@ -36,7 +37,8 @@ and the change request records what changed. Defaults (change them in the block 
 
 Every user story and functional requirement in the PRD cites the business rule it serves
 (`serves BR-003`). Architecture sections, design screens and dev tasks then cite the PRD IDs, so a
-change to one business rule can be followed all the way to the code.
+change to one business rule can be followed all the way to the code. A data analysis or report cites the
+success metric it measures (`MET-002`), so a change to a metric's definition or target reaches that work too.
 
 ## What every requirement needs
 
@@ -65,7 +67,7 @@ change to one business rule can be followed all the way to the code.
     {"id": "R4", "severity": "FIX NOW", "text": "Requirements files live in docs/requirements/, not in docs/arch-docs/."},
     {"id": "R5", "severity": "BACKLOG", "text": "Original .docx/.pdf files have a Markdown copy next to them."},
     {"id": "R6", "severity": "FIX NOW", "text": "Every user story and functional requirement in the PRD cites the business rule (BR-) it serves."},
-    {"id": "R7", "severity": "FIX NOW", "text": "Every business rule is served by at least one user story or functional requirement, and every business goal has a success metric."},
+    {"id": "R7", "severity": "FIX NOW", "text": "Every business rule is served by at least one user story or functional requirement, and every business goal has a success metric (MET-) saying what is counted and which data measures it."},
     {"id": "R8", "severity": "BLOCKER", "text": "The BRD and PRD contain every section listed for them above."}
   ]
 }

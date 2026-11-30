@@ -195,7 +195,8 @@ def _example_repo(tmp_path, monkeypatch):
 
 def test_an_architecture_only_change_is_recorded_and_replans_its_epic(tmp_path, monkeypatch):
     """CR "notifications via a queue": only the epic E003 ADR changes, no requirement ID — the
-    record still gets written and the notifications epic is re-planned, nothing else."""
+    record still gets written and the notifications epic is re-planned, plus the one platform task that deploys
+    Celery beat — nothing else."""
     if not shutil.which("git"):
         pytest.skip("git not installed")
     repo = _example_repo(tmp_path, monkeypatch)
@@ -204,7 +205,9 @@ def test_an_architecture_only_change_is_recorded_and_replans_its_epic(tmp_path, 
     r = _tool("record_change_request", cr_id="CR-010", title="Queue for reminders", write=True)
     assert r["status"] == "ok" and "E003" in r["record"]["changed_ids"], r
     files = {Path(a["file"]).name for a in r["affected_tasks"]}
-    assert files == {"notifications-tasks.csv"}
+    # notifications, and PLAT-001: it deploys the single Celery beat pod (cites ADR-CARESLOT-E003-001)
+    assert files == {"notifications-tasks.csv", "platform-tasks.csv"}
+    assert {a["task_id"] for a in r["affected_tasks"] if a["file"].endswith("platform-tasks.csv")} == {"PLAT-001"}
     assert r["files_written"] == ["docs/change-requests/CR-010.json"]
 
 
@@ -266,3 +269,16 @@ def test_a_later_part_of_the_change_is_added_to_the_record(repo):
     assert saved["title"] == "Sessions" and saved["date"] == rec["date"]
     assert set(rec["changed_ids"]) <= set(saved["changed_ids"]) and "US-009" in saved["added_ids"]
     assert saved["updates"][-1]["ids"] == later["new_ids"]
+
+
+def test_a_changed_success_metric_replans_the_work_that_measures_it(tmp_path, monkeypatch):
+    """MET- IDs: the clinic lowers the no-show target. Only MET-001 changes, and only the task that computes
+    the figures (SCHED-004 cites MET-001) is affected — not every task tracing BR-004."""
+    if not shutil.which("git"):
+        pytest.skip("git not installed")
+    repo = _example_repo(tmp_path, monkeypatch)
+    brd = repo / "docs" / "requirements" / "BRD.md"
+    brd.write_text(brd.read_text().replace("| ≤ 8 % three months after launch |", "| ≤ 5 % three months after launch |", 1))
+    r = _tool("record_change_request", cr_id="CR-011", title="Lower the no-show target")
+    assert r["status"] == "ok" and r["record"]["changed_ids"] == ["MET-001"], r["record"]
+    assert [a["task_id"] for a in r["affected_tasks"]] == ["SCHED-004"]

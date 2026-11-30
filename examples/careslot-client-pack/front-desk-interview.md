@@ -1,7 +1,7 @@
 # Interview — front desk (Joy, front-desk lead) — raw notes
 
 **How does a booking work today?**
-A patient calls, we look at the doctor's day on screen (a spreadsheet, printed every morning), find a free 20-minute
+A patient calls, we look at the doctor's day in the old booking program (printed every morning), find a free 20-minute
 slot, write the name in. Two of us on the phones. If both of us take the same slot at the same time, nobody notices
 until the patient arrives.
 
@@ -20,4 +20,5 @@ Most of them will use their phones.
 
 **Anything that worries you?**
 "People booking five slots to be safe and then not coming." And patients giving the wrong phone number — the
-reminders won't reach them.
+reminders won't reach them. Lots of patients are in the old program twice — they register again at the other
+clinic.

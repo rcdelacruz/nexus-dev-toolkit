@@ -60,28 +60,37 @@ BEFORE_CR_001 = [
     ("docs/requirements/PRD.md",
      "made up.\n     v1.1 includes change request CR-001 (see docs/change-requests/CR-001.json). -->", "made up. -->"),
     ("docs/requirements/PRD.md",
-     '- AC-015 A cancellation reason must be chosen before cancelling ("Reason is required"). *(added by CR-001)*\n', ""),
+     '- AC-016 A cancellation reason must be chosen before cancelling ("Reason is required"). *(added by CR-001)*\n', ""),
+    ("docs/requirements/PRD.md", "- AC-017 The report also counts last month's cancellations per reason. *(added by CR-001)*\n", ""),
     ("docs/requirements/PRD.md",
-     "| FR-BOOK-004 | A cancellation reason (from a fixed list) is required to cancel; reasons are reported monthly. *(added by CR-001)* | BR-005 | US-005 |\n", ""),
+     "per clinic and per doctor, and the count of cancellations per reason *(reasons added by CR-001)*; staff see",
+     "per clinic and per doctor; staff see"),
+    ("docs/requirements/PRD.md",
+     "| FR-BOOK-004 | A cancellation reason (from a fixed list) is required to cancel. *(added by CR-001)* | BR-005 | US-005 |\n", ""),
     ("docs/requirements/PRD.md",
      "An SMS reminder is sent 2 hours before each appointment. *(changed by CR-001: was 24 hours)*",
      "An SMS reminder is sent 24 hours before each appointment."),
     ("docs/requirements/PRD.md", "D -. 2 h before .->", "D -. 24 h before .->"),
     ("docs/requirements/PRD.md",
-     "| 2 | Since CR-001 the reminder arrives 2 hours before the visit — exactly when online cancelling closes (BR-005), "
+     "| 4 | Since CR-001 the reminder arrives 2 hours before the visit — exactly when online cancelling closes (BR-005), "
      "so the SMS can't offer a working cancel link. Move the cut-off, send the reminder earlier, or make the SMS link "
      "call the front desk? *(raised by CR-001)* | Clinic manager | Before the reminder task ships |\n", ""),
     ("docs/requirements/PRD.md", "FR-BOOK-001 – FR-BOOK-004,", "FR-BOOK-001 – FR-BOOK-003,"),
     ("docs/arch-docs/careslot/ARCH-CARESLOT-v1.0.md", "| Version | 1.0 (updated for CR-001 on 2026-11-30) |", "| Version | 1.0 |"),
     ("docs/arch-docs/careslot/ARCH-CARESLOT-v1.0.md", "Book, cancel (with reason),", "Book, cancel,"),
     ("docs/arch-docs/careslot/ARCH-CARESLOT-v1.0.md", "FR-BOOK-002, FR-BOOK-003, FR-BOOK-004 |", "FR-BOOK-002, FR-BOOK-003 |"),
-    ("docs/arch-docs/careslot/ARCH-CARESLOT-v1.0.md", "starts_at, status, cancel_reason |", "starts_at, status |"),
+    ("docs/arch-docs/careslot/ARCH-CARESLOT-v1.0.md", "status (booked / cancelled / no_show), cancel_reason |",
+     "status (booked / cancelled / no_show) |"),
+    ("docs/arch-docs/careslot/ARCH-CARESLOT-v1.0.md", "due, no_shows, cancellations by reason |", "due, no_shows |"),
     ("docs/arch-docs/careslot/ARCH-CARESLOT-v1.0.md",
      "; cancel_reason required when status = cancelled — FR-BOOK-004", ""),
     ("docs/arch-docs/careslot/ADR-CARESLOT-E003-Notifications-v1.0.md",
      "Accepted (updated by CR-001: reminder moved from 24 h to 2 h before the appointment)", "Accepted"),
     ("docs/arch-docs/careslot/ADR-CARESLOT-E001-Booking-v1.0.md", "FR-BOOK-003, FR-BOOK-004\n", "FR-BOOK-003\n"),
     ("docs/designs/careslot/Frame - My Appointments.dc.html", "US-006, FR-BOOK-004, FR-NOTIF-001", "US-006, FR-NOTIF-001"),
+    ("docs/designs/careslot/Frame - Clinic Schedule.dc.html",
+     "  <h3>Cancellations by reason</h3>\n  <table><tr><th>Feeling better</th><th>Can't make it</th><th>Booked elsewhere</th></tr>\n"
+     "    <tr><td>18</td><td>31</td><td>6</td></tr></table>\n", ""),
     ("docs/designs/careslot/Frame - My Appointments.dc.html", "Reminder by SMS 2 hours before", "Reminder by SMS 24 hours before"),
     ("docs/designs/careslot/Frame - My Appointments.dc.html",
      "    <label>Reason for cancelling<select><option>Feeling better</option><option>Can't make it</option>"
@@ -151,7 +160,7 @@ def build_cr(root: Path) -> cr_format.ChangeRequest:
         _git(repo, "add", "-A")
         _git(repo, "commit", "-q", "-m", "before CR-001")
         shutil.rmtree(repo / "docs")
-        shutil.copytree(root / "docs", repo / "docs", ignore=shutil.ignore_patterns("change-requests"))
+        shutil.copytree(root / "docs", repo / "docs", ignore=shutil.ignore_patterns("change-requests", *_SKIP_NAMES))
         with _cwd(repo):
             d = crm.diff_ids("HEAD")
     record = cr_format.ChangeRequest(CR["id"], CR["title"], CR["date"], changed_ids=d["changed"], added_ids=d["added"],

@@ -11,3 +11,8 @@ Sent by the clinic manager after the kickoff, with the targets she wants for thr
 | Average wait on the phone at peak | 6 minutes | — (follows from fewer calls) | Phone system report |
 
 "Most no-shows tell us afterwards they forgot. A reminder would fix half of it." — clinic manager
+
+How the no-show figure is made today: the old booking program has no "didn't come" mark, so at the end of each month
+the front desk counts, from the printed schedules, the patients who didn't come and didn't cancel. It takes Joy most
+of a day. Lina wants the new system to produce it: last month's no-show rate per clinic and per doctor. For that the
+front desk has to mark a patient as a no-show when they don't come.

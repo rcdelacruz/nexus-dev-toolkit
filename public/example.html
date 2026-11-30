@@ -282,6 +282,8 @@
     <a href="/product-guide">Product guide</a>
     <a href="/architect-guide">Architect guide</a>
     <a href="/designer-guide">Designer guide</a>
+    <a href="/devops-guide">DevOps guide</a>
+    <a href="/data-guide">Data guide</a>
     <a href="/git-guide">Git guide</a>
     <a href="/example">Example: CareSlot</a>
     <a href="/training">Team Training</a>
@@ -295,7 +297,7 @@
     <div class="badge">nexus v4 — preview (pre-release)</div>
     <h1>Example: CareSlot, a Clinic Appointment System</h1>
     <p class="lead">One small product taken through every nexus v4 step, with every file it produces —
-      so product owners, architects, designers and developers can see what "done" looks like at each
+      so product owners, architects, designers, developers, DevOps and data engineers can see what "done" looks like at each
       step and how a change request finds exactly the right tasks. CareSlot is made up.</p>
     <div class="callout warn"><strong>Preview.</strong> nexus v4 isn't on PyPI yet. This page runs it as <code>nexus4</code>, next to your nexus 3, which stays exactly as it is. Set it up with one line: <a href="#try" style="color:var(--cyan)">Try It</a>.</div>
 
@@ -304,18 +306,19 @@
       receptionists manage the day, and everyone gets a reminder. The folder
       <a href="https://github.com/rcdelacruz/nexus-dev-toolkit/tree/v4-preview/examples/clinic-appointments" style="color:var(--cyan)">examples/clinic-appointments</a> holds the whole <code>docs/</code>
       tree; its <code>WALKTHROUGH.md</code> goes role by role. The BRD and PRD cover the whole product; the
-      architecture splits it into three epics — Booking, Schedule, Notifications — and the designs and dev tasks
-      follow them.</p>
+      architecture splits it into four epics — Booking, Schedule, Notifications and Platform (staging, alerts,
+      backups and the move from the clinics' old booking program: the DevOps and data engineers' epic) — and the designs and dev tasks follow them.</p>
     <table>
       <thead><tr><th>Step</th><th>Command</th><th>Result</th></tr></thead>
       <tbody>
-        <tr><td>Business requirements</td><td><code>/brd</code></td><td>6 business rules (BR-001…006), 4 goals with success metrics</td></tr>
-        <tr><td>Product requirements</td><td><code>/prd</code></td><td>8 user stories, 8 functional + 5 non-functional requirements, 15 acceptance criteria — each citing its BR</td></tr>
-        <tr><td>Architecture</td><td><code>/architect</code></td><td>9-section doc + 3 epics (one ADR file each: E001 Booking, E002 Schedule, E003 Notifications), 3 ADRs; stack on Choice lines: Django, htmx, PostgreSQL, Celery</td></tr>
+        <tr><td>Business requirements</td><td><code>/brd</code></td><td>7 business rules (BR-001…007), 4 goals with success metrics</td></tr>
+        <tr><td>Product requirements</td><td><code>/prd</code></td><td>10 user stories, 10 functional + 7 non-functional requirements, 21 acceptance criteria — each citing its BR</td></tr>
+        <tr><td>Architecture</td><td><code>/architect</code></td><td>9-section doc + 4 epics (one ADR file each: E001 Booking, E002 Schedule, E003 Notifications, E004 Platform), 6 ADRs; stack on Choice lines: Django, htmx, PostgreSQL, Celery; staging on Kubernetes with Argo CD</td></tr>
         <tr><td>Design</td><td><code>/design careslot --system …</code> (optional)</td><td>4 screens (DES-001…004) built from the designer's design system (<code>docs/designs/design-system/</code>), each naming its epic; a React export kept as reference. A Claude Design or Figma Make export copied into <code>docs/designs/careslot/</code> works the same way</td></tr>
-        <tr><td>Project scaffold (Day 0)</td><td><code>/scaffold</code> (tech lead)</td><td>Django + htmx skeleton from the Choice lines and the designs (<code>design.json</code> optional): the five apps, a template per screen, theme from the tokens, exact pins, Docker, CI, <code>AGENTS.md</code> — <code>manage.py check</code> passes</td></tr>
-        <tr><td>Dev tasks</td><td><code>/dev-tasks-planner</code> (tech lead)</td><td>12 tasks in 3 files — one per epic — each with TRACE_IDS</td></tr>
-        <tr><td>Change request</td><td><code>/change-request</code></td><td>CR-001 re-planned 2 tasks and added 1; 9 untouched</td></tr>
+        <tr><td>Project scaffold (Day 0)</td><td><code>/scaffold</code> (tech lead)</td><td>A working Django + htmx app on mock data from the Choice lines and the designs (<code>design.json</code> optional): the five apps, every screen with its states, a mock sign-in for patient, front desk and doctor, theme from the tokens, exact pins, Docker, CI, <code>AGENTS.md</code> — every screen answers for its role</td></tr>
+        <tr><td>Dev tasks</td><td><code>/dev-tasks-planner</code> (tech lead)</td><td>17 tasks in 4 files — one per epic — each with TRACE_IDS; the ROLE column names who builds it, DevOps and Data included</td></tr>
+        <tr><td>Staging, report, backups, old data</td><td><code>/evaluate</code> … <code>/validate</code>, then <code>/deployment-review</code>, <code>/monitoring-review</code>, <code>/database-review</code></td><td>DevOps: staging on Kubernetes and alerts (PLAT-001, PLAT-002). Data engineer: the monthly no-show figures (SCHED-004), a restore drill every month (PLAT-003) and the move from the old booking program (PLAT-004)</td></tr>
+        <tr><td>Change request</td><td><code>/change-request</code></td><td>CR-001 re-planned 4 tasks (2 of them the data engineer's) and added 1; 13 untouched</td></tr>
       </tbody>
     </table>
 
@@ -342,33 +345,53 @@ flowchart TB
     <p>One BRD and one PRD for the whole product, in <code>docs/requirements/</code>. The BRD comes from kickoff notes
       plus one round of questions; anything nobody could answer stays an Open
       Question with an owner. The PRD's plan shows every business rule served:</p>
-    <pre><code>BR-002 → US-003, FR-BOOK-002          BR-004 → US-006, FR-NOTIF-001, NFR-003
+    <pre><code>BR-002 → US-003, FR-BOOK-002          BR-004 → US-006, US-009, FR-NOTIF-001, FR-REPORT-001, NFR-003
 BR-003 → US-003, US-007, US-008, FR-BOOK-003, FR-SCHED-001, FR-SCHED-002</code></pre>
     <h3>Architect — /architect careslot</h3>
     <pre><code>status: ok   sections: 9/9   stack (Choice lines): Django, Python, htmx, Tailwind CSS,
-PostgreSQL, Celery, Redis, Docker, AWS   ADRs: 3
+PostgreSQL, Celery, Redis, Docker, AWS, Kubernetes, Argo CD   ADRs: 6
 epics: E001 Booking        US-002 US-003 US-004 US-005 FR-BOOK-001…004
-       E002 Schedule       US-001 US-007 US-008 FR-AUTH-001 FR-SCHED-001 FR-SCHED-002
-       E003 Notifications  US-006 FR-NOTIF-001</code></pre>
+       E002 Schedule       US-001 US-007 US-008 US-009 FR-AUTH-001 FR-SCHED-001 FR-SCHED-002 FR-REPORT-001
+       E003 Notifications  US-006 FR-NOTIF-001
+       E004 Platform       US-010 FR-MIGR-001 NFR-002 NFR-004 NFR-005</code></pre>
     <p>The designer also exported React; the architecture mentions it only as a reference, so React is not in the
-      stack and screens are built from the HTML frames.</p>
+      stack and screens are built from the HTML frames. E004 Platform is staging on the company's Kubernetes platform,
+      deployed from git with Argo CD, backups with a restore tested every month (NFR-004), and moving every patient and
+      future booking from the clinics' old booking program on launch eve (US-010, within the 2 hours the old program can
+      be stopped: NFR-005). The DevOps and data engineers review this pull request.</p>
     <h3>Designer — /design careslot --system docs/designs/design-system (optional)</h3>
     <pre><code>DES-001 Book Appointment  → BookAppointmentScreen.jsx   empty · loading · error · disabled
 DES-003 My Appointments   → MyAppointmentsPage.jsx      empty · loading · error · disabled
-Coverage: US-001 … US-008     Colours not in the tokens: none     Findings: none</code></pre>
+Coverage: US-001 … US-009 (US-010 has no screen)     Colours not in the tokens: none     Findings: none</code></pre>
     <h3>Tech lead — /scaffold (Day 0, once)</h3>
     <p>Runs once on the approved docs, before any task is planned: stack from the Choice lines, exact versions from
-      <code>resolve_package_versions</code>, the theme from the tokens, one template per screen from the HTML frames
-      (not from the React export — the stack is Django), <code>AGENTS.md</code>, and a passing build gate.</p>
+      <code>resolve_package_versions</code>, the theme from the tokens, every screen from the HTML frames (not from the
+      React export — the stack is Django), <code>AGENTS.md</code>, and a passing build gate. The result already works on
+      mock data: sign in as <code>patient@careslot.test</code>, <code>desk@careslot.test</code> or
+      <code>dr.reyes@careslot.test</code> with any password, book a time, cancel with a reason, see the clinic's day and
+      mark a no-show. Nothing is saved — each task replaces its part of the mock with the real thing.</p>
     <h3>Tech lead — /dev-tasks-planner careslot (one CSV per epic); developers — /evaluate, /plan, /apply, /validate, /code-review</h3>
     <pre><code>BOOK-004  Double-booking constraint   TRACE_IDS: US-003, FR-BOOK-003, ADR-…-E001-002, AC-007
 NOTIF-002 SMS reminder                TRACE_IDS: US-006, FR-NOTIF-001, AC-011, NFR-003</code></pre>
+    <h3>DevOps and data engineers — the same four commands, their own reviews</h3>
+    <pre><code>PLAT-001  DevOps  Staging on Kubernetes, deployed by Argo CD   TRACE_IDS: ADR-CARESLOT-E004-001, ADR-CARESLOT-E003-001, NFR-002, NFR-SEC-001
+PLAT-002  DevOps  Alerts for availability and late reminders  TRACE_IDS: NFR-002, NFR-003
+PLAT-003  Data    Backups and a monthly restore drill         TRACE_IDS: ADR-CARESLOT-E004-002, NFR-004
+PLAT-004  Data    Move patients and bookings from the old program  TRACE_IDS: US-010, ADR-CARESLOT-E004-003, FR-BOOK-003, NFR-SEC-001, FR-MIGR-001, NFR-005, AC-018 … AC-021
+SCHED-004 Data    Monthly no-show figures                     TRACE_IDS: US-009, AC-015, FR-REPORT-001, AC-017</code></pre>
+    <p>They join with <code>--role devops</code> or <code>--role data</code> and build their tasks with <code>/evaluate</code>, <code>/plan</code>,
+      <code>/apply</code>, <code>/validate</code>. Before that they review the architecture (DevOps: hosting, staging and
+      deployment; data: the data model and backups) and the scaffold's Docker and CI. After <code>/validate</code>, DevOps
+      runs <code>/deployment-review</code> and <code>/monitoring-review</code>, the data engineer <code>/database-review</code>.</p>
 
     <h2 id="cr">The Change Request</h2>
     <p>The clinic asks for the reminder 2 hours before (not 24) and a required cancellation reason. Requirements,
       architecture and the My Appointments frame are updated first; then nexus reads the git diff:</p>
-    <pre><code>CR-001  Changed: FR-NOTIF-001, US-005    Added: AC-015, FR-BOOK-004    Removed: —
-Affected tasks: BOOK-005, NOTIF-002 → re-planned · BOOK-006 added · 9 others untouched</code></pre>
+    <pre><code>CR-001  Changed: FR-NOTIF-001, FR-REPORT-001, US-005, US-009    Added: AC-016, AC-017, FR-BOOK-004    Removed: —
+Affected tasks: BOOK-005, NOTIF-002, SCHED-004, SCHED-005 → re-planned · BOOK-006 added · 13 others untouched</code></pre>
+    <p>The cancellation reason also reaches the data engineer: the monthly report now counts cancellations per reason
+      (FR-REPORT-001), so SCHED-004 and SCHED-005 are re-planned. The platform tasks don't trace to anything that changed
+      and stay as they are.</p>
     <p>Lines that only <em>mention</em> an ID don't count — the new FR-BOOK-004 row says "serves BR-005", but
       BR-005 didn't change, so nothing tracing to BR-005 is touched.</p>
 
@@ -382,8 +405,8 @@ Affected tasks: BOOK-005, NOTIF-002 → re-planned · BOOK-006 added · 9 others
     <pre><code><span class="prompt">$</span> <span class="cmd">export</span> TYPESAFE_API_KEY=&lt;your key&gt;   <span class="comment"># optional: TypeSafe judgments</span></code></pre>
     <p><strong>Optional — TypeSafe.</strong> With a key, nexus asks <a href="https://typesafe.ai" target="_blank" rel="noopener" style="color:var(--cyan)">TypeSafe</a> where it would otherwise guess from keywords: the sections of a doc that doesn't follow the guide, design tokens its rules can't place, and which technologies a doc really uses. Without a key, nexus uses its built-in rules and nothing is sent. Add the line to <code>~/.zshrc</code> (or <code>~/.bashrc</code>) and start Claude Code from that terminal. Never put the key in <code>.mcp.json</code>: it's shared in git.</p>
     <p>Then rehearse <strong>CR-002</strong> from the walkthrough: allow 3 future appointments instead of 2. The record
-      should list AC-006, BR-002, FR-BOOK-002 and US-003 as changed, and the planner should re-plan BOOK-003, BOOK-004
-      and the booking epic row — nothing else.</p>
+      should list AC-006, BR-002, FR-BOOK-002 and US-003 as changed, and the planner should re-plan BOOK-003, BOOK-004,
+      the booking epic row and the data engineer's PLAT-004 (its problem list flags patients over the limit) — nothing else.</p>
 
     <div style="margin-top:4rem;padding-top:1.5rem;border-top:1px solid var(--border);color:var(--muted);font-size:0.7rem;">
       built by <a href="https://coderstudio.co" target="_blank" style="color:var(--cyan-dim);text-decoration:none;">CoderStudio Labs</a>

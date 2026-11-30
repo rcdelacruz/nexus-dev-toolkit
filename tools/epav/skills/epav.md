@@ -12,6 +12,11 @@
 EVALUATE → PLAN → [approval gate] → APPLY → VALIDATE
 ```
 
+The same cycle runs DevOps, data engineering and data analysis work — infrastructure, pipelines, SQL, notebooks,
+reports. `/evaluate`, `/plan`, `/apply` and `/validate` each have a part for that work: what to read, what the plan must
+show (diff, rollback, backfill, metric definition), the rule that only files change — never a live system — and the
+checks, including what to verify after the merge.
+
 ## Steps
 
 ### Step 1 — EVALUATE

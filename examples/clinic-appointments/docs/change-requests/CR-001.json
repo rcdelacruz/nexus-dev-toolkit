@@ -5,10 +5,13 @@
   "format_version": 1,
   "changed_ids": [
     "FR-NOTIF-001",
-    "US-005"
+    "FR-REPORT-001",
+    "US-005",
+    "US-009"
   ],
   "added_ids": [
-    "AC-015",
+    "AC-016",
+    "AC-017",
     "FR-BOOK-004"
   ],
   "removed_ids": [],
@@ -16,6 +19,7 @@
     "docs/arch-docs/careslot/ADR-CARESLOT-E001-Booking-v1.0.md",
     "docs/arch-docs/careslot/ADR-CARESLOT-E003-Notifications-v1.0.md",
     "docs/arch-docs/careslot/ARCH-CARESLOT-v1.0.md",
+    "docs/designs/careslot/Frame - Clinic Schedule.dc.html",
     "docs/designs/careslot/Frame - My Appointments.dc.html",
     "docs/designs/careslot/design.json",
     "docs/requirements/PRD.md"

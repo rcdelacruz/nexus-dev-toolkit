@@ -2,7 +2,7 @@
 Traceability IDs: business rules, requirements, epics, ADRs, design screens, change requests.
 
 Projects keep their own ID schemes; a project's guide can replace or extend these defaults:
-BRD business rules BR-003, plus the scheme measured in a real nexus project — user stories
+BRD business rules BR-003 and success metrics MET-001, plus the scheme measured in a real nexus project — user stories
 US-001, FR-AUTH-003, NFR-012 / NFR-SEC-004, AC-184, epics E001, ADR-ACME-CORE-E001-001.
 """
 
@@ -10,6 +10,7 @@ import re
 
 DEFAULT_PATTERNS: dict[str, str] = {
     "business": r"BR-\d+",
+    "metric": r"MET-\d+",          # BRD success metric — what a data analysis measures
     "user_story": r"US-\d+",
     "functional": r"FR-[A-Z]+-\d+",
     "non_functional": r"NFR-(?:[A-Z]+-)?\d+",

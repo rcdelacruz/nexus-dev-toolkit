@@ -257,6 +257,19 @@ NEVER write patch versions from AI memory — training data is always stale.
   Tailwind: preflight sets `svg { display: block }`, and block elements
   ignore `text-align`. Give such icons `mx-auto` (or center via flex)
   instead — don't assume `text-align: center` survives the port.
+- A shell never requests a route that doesn't exist yet. An element that will load data later (htmx `hx-get`,
+  `fetch`, SWR, a form `action`) gets its URL in the task that builds the endpoint; until then the shell shows the
+  empty state. An empty `hx-get=""` requests the page itself and swaps it into itself, endlessly (measured on the
+  CareSlot staging run: 173 requests in 10 s, the page nested 171 times). Name that task in a template comment —
+  in Django, `{# #}` is one line only; a two-line `{# … {% url %} … #}` is rendered and its `{% url %}` raises.
+  A shell form posts to a view that answers it (a 405 is a dead page); every screen links to the other screens its
+  role can open, even when the frames show no navigation — say so as a design gap. The build gate signs in as each
+  role (mock auth), GETs every screen of that role and expects 200 with no template syntax in the HTML and links to
+  the role's other screens, and posts every form expecting no 405.
+- Day 0 is a **working** app, not a set of empty shells: every screen shows the frame's content from mock data
+  (one mock module the tasks delete piece by piece), and every action answers with the frame's success or error
+  state without saving. CareSlot's first staging run had only empty states and a sign-in that answered "not built
+  yet" — nobody reviewing staging could use a single screen.
 - All components with typed props (TypeScript props, Dart/Swift/Kotlin constructor params, C# properties…) and ALL visual states:
   (default, hover, focus, disabled, loading, empty, error)
 - All page layouts responsive to the breakpoints the frames and requirements define

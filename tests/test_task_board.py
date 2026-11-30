@@ -30,7 +30,7 @@ def _write(tmp_path, rows, name="a-tasks.csv", newline="\n", bom=False):
 def test_board_on_the_example(monkeypatch):
     monkeypatch.chdir(EXAMPLE)
     b = task_loader.board("careslot", "BOOK-004")
-    assert [t["task_id"] for t in b["ready"]] == ["BOOK-001", "SCHED-003"]          # High before Medium, file order
+    assert [t["task_id"] for t in b["ready"]] == ["BOOK-001", "PLAT-001", "SCHED-003"]   # High before Medium, file order
     assert b["task"]["ready"] is False and b["task"]["dependencies"] == [{"id": "BOOK-003", "status": "To Do"}]
     assert not any(t["task_id"].startswith("EPIC-") for t in b["ready"] + b["waiting"])
 

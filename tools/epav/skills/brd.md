@@ -59,14 +59,14 @@ Open questions: <what's still unknown, owner>
 
 1. Stay on the current branch — don't create one (`/commit` does, when the user commits).
 2. Write `BRD.md` with every template section, in order. Fill the metadata table (version, date, owner, status, sources).
-3. Business rules go in the Business Rules table with their source; success metrics name the BR they serve.
+3. Business rules go in the Business Rules table with their source; each success metric gets an ID (`MET-001`), says what is counted and which data or report measures it, and names the BR it serves. A metric whose data nothing records yet goes to Open Questions with an owner — it becomes a requirement in the PRD.
 
 ## VALIDATE
 
 Check the guide's rules and report each as BLOCKER / FIX NOW / BACKLOG — at least:
 - every BRD section from the guide is present (R8);
 - every BR ID matches the pattern and is used once (R1);
-- every business goal has a success metric with a baseline and a target (R7);
+- every business goal has a success metric (MET-) with a baseline, a target and the data that measures it (R7);
 - nothing stated as fact lacks a source; unknowns are in Open Questions.
 
 Fix what you can; ask for the rest. Then stop — don't commit. Suggested commit message: `docs: BRD v<N>` (pull request title `BRD`).

@@ -1,10 +1,28 @@
 {% extends "base.html" %}
-{# DES-003 My Appointments — from "Frame - My Appointments.dc.html". Shell only; list/cancel are BOOK-005/006. #}
+{# DES-003 My Appointments — from "Frame - My Appointments.dc.html". Day 0: mock visits; BOOK-005 lists the real ones, BOOK-006 saves the cancel reason. #}
 {% block title %}My appointments · CareSlot{% endblock %}
 {% block content %}
-<div class="rounded-lg border border-border bg-background p-5">
-  <h2 class="text-lg font-semibold">My appointments</h2>
-  {% include "components/empty_state.html" with message="Nothing here yet — you have no upcoming appointments." %}
-  {# per appointment: cancel with a required reason (FR-BOOK-004); disabled < 2 h before: "Call the front desk to cancel" #}
+<div class="page-head"><p class="eyebrow">Patients</p><h1>My appointments</h1><p class="lead">Your upcoming visits. Cancel online until 2 hours before.</p></div>
+<div class="card">
+  {% if cancelled %}{% include "components/success.html" with message="Cancelled: "|add:cancelled|add:" ("|add:cancelled_reason|add:")" %}{% endif %}
+  {% for a in appointments %}
+  <div class="appt"><div class="date-tile"><small>{{ a.starts_at|date:"D" }}</small><strong>{{ a.starts_at.day }}</strong><small>{{ a.starts_at|date:"M" }}</small></div><div class="appt-body">
+    <strong>{{ a.starts_at|time:"H:i" }} · {{ a.doctor.name }}</strong> <span class="badge badge-primary">Booked</span>
+    <p class="hint">{% if a.can_cancel %}Reminder by SMS 2 hours before{% else %}Less than 2 hours away{% endif %}</p>
+    {% if a.can_cancel %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="appointment" value="{{ a.id }}">
+      <label for="reason-{{ a.id }}">Reason for cancelling</label>
+      <select id="reason-{{ a.id }}" name="reason"{% if error_for == a.id|stringformat:"s" %} aria-invalid="true" aria-describedby="reason-error-{{ a.id }}"{% endif %}><option value="">Choose a reason</option>{% for r in reasons %}<option>{{ r }}</option>{% endfor %}</select>
+      {% if error_for == a.id|stringformat:"s" %}<p class="err" id="reason-error-{{ a.id }}">Reason is required</p>{% endif %}
+      <div class="appt-actions"><button class="btn btn-danger">Cancel appointment</button></div>
+    </form>
+    {% else %}
+    <div class="appt-actions"><button class="btn" disabled>Call the front desk to cancel</button></div>
+    {% endif %}
+  </div></div>
+  {% empty %}
+  {% url 'booking:book' as book_url %}
+  {% include "components/empty_state.html" with message="Nothing here yet — you have no upcoming appointments." hint="Book a time and it shows up here." action_url=book_url action_label="Book an appointment" %}
+  {% endfor %}
 </div>
 {% endblock %}

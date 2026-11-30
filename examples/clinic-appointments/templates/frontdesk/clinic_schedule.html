@@ -1,9 +1,43 @@
 {% extends "base.html" %}
-{# DES-002 Clinic Schedule — from "Frame - Clinic Schedule.dc.html". Shell only; the grid is SCHED-001. #}
+{# DES-002 Clinic Schedule — from "Frame - Clinic Schedule.dc.html". Day 0: mock grid and report; SCHED-001/002 make the grid real, SCHED-004/005 the report. #}
 {% block title %}Schedule · CareSlot{% endblock %}
+{% block page_class %} page-wide{% endblock %}
 {% block content %}
-<div class="rounded-lg border border-border bg-background p-5">
-  <h2 class="text-lg font-semibold">Schedule</h2>
-  <div id="schedule-grid">{% include "components/empty_state.html" with message="No appointments for this day" %}</div>
+<div class="page-head"><p class="eyebrow">{% if read_only %}{{ doctors.0.name }}{% else %}Front desk{% endif %}</p><h1>{% if read_only %}My day{% else %}Schedule{% endif %} · {{ day|date:"D j M" }}</h1><p class="lead">{% if read_only %}Your appointments, in time order.{% else %}Every doctor's day in one place.{% endif %}</p></div>
+<div class="grid-2">
+  <div class="card">
+    <div class="toolbar">
+      <a class="btn btn-secondary btn-sm" href="?day={{ prev_day|date:'Y-m-d' }}">‹ {{ prev_day|date:"D j" }}</a>
+      <a class="btn btn-secondary btn-sm" href="?day={{ today|date:'Y-m-d' }}">Today</a>
+      <a class="btn btn-secondary btn-sm" href="?day={{ next_day|date:'Y-m-d' }}">{{ next_day|date:"D j" }} ›</a>
+      <span class="spacer"></span>
+      {% if not read_only %}<a class="btn btn-sm" href="{% url 'booking:book' %}">Book for a patient</a>{% endif %}
+    </div>
+    {% if marked %}{% include "components/success.html" with message="Marked as no-show: "|add:marked %}{% endif %}
+    {% if error %}{% include "components/field_error.html" with message=error %}{% endif %}
+    <div id="schedule-grid">
+    {% if day.weekday < 5 %}
+    <div class="table-wrap"><table>
+      <tr><th>Time</th>{% for d in doctors %}<th>{{ d.short }}</th>{% endfor %}</tr>
+      {% for row in rows %}<tr><td>{{ row.label }}</td>{% for b in row.cells %}<td>{% if b %}<span class="booking"><strong>{{ b.patient }}</strong><span class="hint">{{ b.reason }}</span></span>{% if b.status == "no_show" %}<span class="badge badge-err">no-show</span>{% elif b.note %}<span class="badge badge-warn">{{ b.note }}</span>{% endif %}{% if row.past and b.status == "booked" and not read_only %}<form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="day" value="{{ day|date:'Y-m-d' }}"><input type="hidden" name="patient" value="{{ b.patient }}"><input type="hidden" name="time" value="{{ row.label }}"><button class="btn btn-secondary btn-sm">Mark no-show</button></form>{% endif %}{% else %}<span class="free">free</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}
+    </table></div>
+    {% else %}
+    {% include "components/empty_state.html" with message="No appointments for this day" hint="The clinics are closed on weekends." %}
+    {% endif %}
+    </div>
+  </div>
+  <div class="card">
+    <p class="card-title">No-shows · {{ report.month|date:"F" }} <a class="btn btn-secondary btn-sm" href="{% url 'frontdesk:no_show_csv' %}">Download CSV</a></p>
+    <div id="no-show-report">
+    <div class="stats"><div class="stat"><small>Due</small><strong>{{ report.due }}</strong></div><div class="stat"><small>No-shows</small><strong>{{ report.no_shows }}</strong></div><div class="stat"><small>Rate</small><strong>{{ report.rate }} %</strong></div></div>
+    <div class="table-wrap"><table class="table-compact">
+      <tr><th>Clinic</th><th>Doctor</th><th>Due</th><th>No-shows</th><th>Rate</th></tr>
+      {% for r in report.rows %}<tr><td>{{ r.clinic }}</td><td>{{ r.doctor }}</td><td>{{ r.due }}</td><td>{{ r.no_shows }}</td><td><span class="badge {% if r.rate <= report.target %}badge-ok{% else %}badge-warn{% endif %}">{{ r.rate }} %</span></td></tr>{% endfor %}
+    </table></div>
+    <h3>Cancellations by reason</h3>
+    <table><tr>{% for reason, n in report.reasons %}<th>{{ reason }}</th>{% endfor %}</tr><tr>{% for reason, n in report.reasons %}<td>{{ n }}</td>{% endfor %}</tr></table>
+    <p class="hint">Target: {{ report.target }} % or lower (MET-001).</p>
+    </div>
+  </div>
 </div>
 {% endblock %}

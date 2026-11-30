@@ -17,6 +17,10 @@ def env(name: str, default: str | None = None) -> str:
 SECRET_KEY = env("DJANGO_SECRET_KEY", "dev-only-not-secret")
 DEBUG = env("DJANGO_DEBUG", "false").lower() == "true"
 ALLOWED_HOSTS = env("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+# "staging" (or any name) marks every page as that environment; empty in production.
+APP_ENVIRONMENT = env("APP_ENVIRONMENT", "")
+# Django's built-in admin at /admin/: on with DEBUG (a developer's machine), off otherwise (/admin/ is a 404).
+DJANGO_ADMIN = env("DJANGO_ADMIN", str(DEBUG)).lower() == "true"
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -42,6 +46,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django_htmx.middleware.HtmxMiddleware",
+    "accounts.mock_auth.MockAuthMiddleware",  # Day 0 mock sign-in; SCHED-003 replaces it with Django auth
 ]
 
 ROOT_URLCONF = "careslot.urls"
@@ -59,6 +64,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "careslot.context_processors.environment",
             ]
         },
     }

@@ -34,6 +34,16 @@ Note which communities/symbols and high-degree nodes are in the blast radius.
 5. **Design** — if the task has UI, read `docs/designs/<module>/design.json` for the screens (DES-ids) it touches — or, when the designs were copied in without `/design`, the frames themselves (`ingest_design_export`, write=false).
 6. **knowledge/** — check `knowledge/rules/`, `knowledge/patterns/`, `knowledge/prompts/dev/` for prior patterns.
 
+**Infrastructure, data and analysis work** (DevOps, data engineers, data analysts — often a ticket or an incident, passed as
+a description). Name the kind of work, then read what it needs — read-only, never a change:
+- **Infrastructure** (`*.tf`, kustomize, Helm, CI, Dockerfiles): which environment, cluster/namespace and apps it touches;
+  their current state (`kubectl get`/`describe`/`logs`, the GitOps tool's status); what depends on them.
+- **Data engineering** (migrations, pipelines, dbt models, backups): the tables or models, their size (`count(*)` on
+  staging), every consumer (reports, APIs, other jobs), whether existing rows need a backfill.
+- **Data analysis** (a question, a metric, a report): the question in one sentence and who asks it; the success metric it
+  measures (`MET-` in the BRD) and its definition; sources, grain, date range and time zone; known caveats. Data is read
+  from staging or a read replica — never written, never production unless the person says so.
+
 If `load_task` returns a status other than `found` (`empty_fields`, `ambiguous`, `not_found`, `invalid_file`), report it and ask — never fill a blank field or pick a file yourself.
 
 **Can this task start?** Run `next_task` with `task_id=<id>` and check its `task`:
@@ -47,7 +57,8 @@ If `load_task` returns a status other than `found` (`empty_fields`, `ambiguous`,
 EVALUATE SUMMARY
 ────────────────
 Task:        <what we are building>
-Touches:     <files / modules / graph communities or symbols>
+Kind:        <code / infrastructure / data engineering / data analysis>
+Touches:     <files / modules / graph communities or symbols — infra: environments, apps; data: tables, consumers; analysis: question, MET-, sources>
 Depends on:  <what must already exist>
 Constraints: <from AGENTS.md, arch doc, acceptance criteria>
 Risk:        <god nodes or high-degree nodes in blast radius>

@@ -142,3 +142,10 @@ def test_no_choices_returns_empty_not_a_guess():
 ])
 def test_a_choice_line_ignores_what_it_says_it_does_not_use(line, want):
     assert stack_catalog.detect_from_choices(line) == want
+
+
+def test_data_analysis_tools_are_detected_without_common_word_false_positives():
+    found = stack_catalog.detect("Analysts query staging with DuckDB and Polars in Jupyter notebooks, publish to Metabase, "
+                   "Power BI and Looker Studio, and check data with Great Expectations and Soda Core.")
+    assert {"DuckDB", "Polars", "Jupyter", "Metabase", "Power BI", "Looker", "Great Expectations", "Soda"} <= set(found)
+    assert not {"Soda", "Apache Superset"} & set(stack_catalog.detect("He drank a soda; the superset of all features grew."))

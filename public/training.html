@@ -284,6 +284,8 @@
     <a href="/product-guide">Product guide</a>
     <a href="/architect-guide">Architect guide</a>
     <a href="/designer-guide">Designer guide</a>
+    <a href="/devops-guide">DevOps guide</a>
+    <a href="/data-guide">Data guide</a>
     <a href="/git-guide">Git guide</a>
     <a href="/example">Example: CareSlot</a>
     <a href="/training">Team Training</a>
@@ -312,10 +314,14 @@
         <tr><td><strong>Designer</strong></td><td><code>designer</code></td><td><code>/design careslot --system …</code>, or an export from Claude Design / Figma Make</td><td>designs</td></tr>
         <tr><td><strong>Tech lead</strong> (a developer)</td><td><code>developer</code></td><td>Sets up the repository, <code>/scaffold</code> (Day 0), <code>/dev-tasks-planner</code></td><td>code</td></tr>
         <tr><td><strong>Developers</strong> (one or more)</td><td><code>developer</code></td><td><code>/evaluate</code>, <code>/plan</code>, <code>/apply</code>, <code>/validate</code>, then <code>/code-review</code> (recommended) — one task each</td><td>code</td></tr>
+        <tr><td><strong>DevOps engineer</strong> (<a href="/devops-guide" style="color:var(--cyan)">guide</a>)</td><td><code>devops</code></td><td>Reviews the architecture's hosting and deployment and the scaffold's Docker and CI; builds the platform tasks (staging, alerts) with the same four commands, then <code>/deployment-review</code> and <code>/monitoring-review</code></td><td>architecture (deployment), Docker, CI, <code>deploy/</code></td></tr>
+        <tr><td><strong>Data engineer</strong> (<a href="/data-guide" style="color:var(--cyan)">guide</a>)</td><td><code>data</code></td><td>Reviews the data model; builds the monthly no-show figures, the backup and restore drill, and the move from the clinics' old booking program with the same four commands, then <code>/database-review</code></td><td>architecture (data model), migrations</td></tr>
+        <tr><td><strong>Data analyst</strong> (<a href="/data-guide" style="color:var(--cyan)">guide</a>)</td><td><code>data</code></td><td>Gives every success metric in the BRD a definition and the data that measures it; answers the clinic manager's question "did the reminders reduce no-shows?" with the same four commands</td><td>success metrics (BRD), reports</td></tr>
       </tbody>
     </table>
     <p>Small group? One person can hold two roles — the tech lead can also be a developer, the product owner can also
-      review designs. Each person still works in their own clone with their own role. Plan for a day.</p>
+      review designs. No DevOps or data people? The tech lead takes their tasks and the product owner the success metrics — the steps are the same. Each person
+      still works in their own clone with their own role. Plan for a day.</p>
 
     <div class="diagram">
 <pre class="mermaid">
@@ -325,9 +331,14 @@ flowchart TB
   AR -->|"pull request"| DE["Designer · /design or a copied export"]
   DE -->|"pull request"| TL["Tech lead · /scaffold · /dev-tasks-planner"]
   TL -->|"pull request"| DV["Developers · /evaluate · /plan · /apply · /validate · /code-review"]
+  TL -->|"pull request"| OPS["DevOps · staging · alerts · /deployment-review"]
+  TL -->|"pull request"| DAT["Data engineer · no-show figures · restore drill · /database-review"]
+  PO -.->|"success metrics MET-"| AN["Data analyst · metric definitions · did no-shows fall?"]
+  AR -.->|"review"| OPS
+  AR -.->|"review"| DAT
   DV -.->|"later, the client emails a change (facilitator)"| CR["Product owner · /change-request CR-001"]
   CR -->|"only the affected tasks"| TL
-  class PO,AR,DE,TL,DV,CR step
+  class PO,AR,DE,TL,DV,CR,OPS,DAT,AN step
   class F human
 </pre>
     </div>
@@ -357,6 +368,9 @@ flowchart TB
       <button data-role="designer">Designer</button>
       <button data-role="lead">Tech lead</button>
       <button data-role="developer">Developer</button>
+      <button data-role="devops">DevOps</button>
+      <button data-role="data">Data engineer</button>
+      <button data-role="analyst">Data analyst</button>
     </div>
     <div class="steps">
       <div class="step" data-roles="everyone">
@@ -380,7 +394,7 @@ flowchart TB
 <span class="prompt">$</span> <span class="cmd">git</span> add -A &amp;&amp; git commit -m "chore: add code owners" &amp;&amp; git push</code></pre><div class="step-desc"><strong>4. Protect main.</strong> On GitHub: the repository's Settings → Branches → add a rule for <code>main</code>: require a pull request and a review from code owners.</div>
         </div>
       </div>
-      <div class="step" data-roles="product architect designer developer">
+      <div class="step" data-roles="product architect designer developer devops data analyst">
         <div class="step-num">·</div>
         <div class="step-content">
           <div class="step-title">Clone and set up your role<span class="step-who">everyone except the tech lead (done in the setup step)</span></div>
@@ -394,12 +408,22 @@ flowchart TB
         <div class="step-num">·</div>
         <div class="step-content">
           <div class="step-title">Write the BRD<span class="step-who">product owner</span></div>
-<pre><code><span class="prompt">&gt;</span> <span class="skill">/brd</span> docs/requirements/sources/kickoff-notes.md docs/requirements/sources/no-show-report.md docs/requirements/sources/front-desk-interview.md</code></pre>          <div class="step-desc">Claude writes one BRD for the whole product. It asks about what the notes don't answer: answer what you know, and anything nobody knows stays an Open Question with an owner. When you're done with the follow-ups below, <code>/commit</code> and <code>/create-pr</code>; once the pull request is reviewed and merged, everyone pulls <code>main</code>.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> 1: fewer no-shows matters most. 2: not sure — leave it open, owner: Joy   <span class="comment"># answering its questions</span>
+<pre><code><span class="prompt">&gt;</span> <span class="skill">/brd</span> docs/requirements/sources/kickoff-notes.md docs/requirements/sources/no-show-report.md docs/requirements/sources/front-desk-interview.md docs/requirements/sources/old-system/README.md</code></pre>          <div class="step-desc">Claude writes one BRD for the whole product. It asks about what the notes don't answer: answer what you know, and anything nobody knows stays an Open Question with an owner. When you're done with the follow-ups below, <code>/commit</code> and <code>/create-pr</code>; once the pull request is reviewed and merged, everyone pulls <code>main</code>.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> 1: fewer no-shows matters most. 2: not sure — leave it open, owner: Joy   <span class="comment"># answering its questions</span>
 <span class="prompt">&gt;</span> you missed the 2-hour cancellation cutoff from the kickoff notes   <span class="comment"># before go: correct the plan</span>
 <span class="prompt">&gt;</span> go
 <span class="prompt">&gt;</span> ask me the open questions one by one   <span class="comment"># after it&#x27;s written; type skip to leave one open</span>
 <span class="prompt">&gt;</span> /commit   <span class="comment"># shows the files and message; say yes once you have reviewed them</span>
 <span class="prompt">&gt;</span> /create-pr   <span class="comment"># shows the pull request; say yes to push and open it</span></code></pre>
+        </div>
+      </div>
+      <div class="step" data-roles="analyst">
+        <div class="step-num">·</div>
+        <div class="step-content">
+          <div class="step-title">Define the success metrics<span class="step-who">data analyst</span></div>
+<pre><code><span class="prompt">$</span> <span class="cmd">gh</span> pr checkout &lt;number&gt;   <span class="comment"># the product owner's BRD pull request</span>
+<span class="prompt">$</span> <span class="cmd">claude</span></code></pre>          <div class="step-desc">Every business goal in the BRD has a success metric with an ID (<code>MET-001</code>…). Yours to get right before anything is built: what exactly is counted, over what, in which time zone — and which data measures it. A metric whose data nothing records is an Open Question for you and the product owner, and then a requirement in the PRD. Comment on the pull request or approve it. See the <a href="/data-guide" style="color:var(--cyan)">data guide</a>.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> for each MET-, what data measures it, and does anything in the notes record it?
+<span class="prompt">&gt;</span> MET-001 counts no-shows — who marks one, and when?
+<span class="prompt">&gt;</span> are cancellations "due" appointments for the no-show rate?</code></pre>
         </div>
       </div>
       <div class="step" data-roles="product">
@@ -426,6 +450,18 @@ flowchart TB
 <span class="prompt">&gt;</span> /create-pr   <span class="comment"># shows the pull request; say yes to push and open it</span></code></pre>
         </div>
       </div>
+      <div class="step" data-roles="devops data">
+        <div class="step-num">·</div>
+        <div class="step-content">
+          <div class="step-title">Review the architecture pull request<span class="step-who">DevOps engineer, data engineer</span></div>
+<pre><code><span class="prompt">$</span> <span class="cmd">gh</span> pr list
+<span class="prompt">$</span> <span class="cmd">gh</span> pr checkout &lt;number&gt;   <span class="comment"># the architect's pull request</span>
+<span class="prompt">$</span> <span class="cmd">claude</span></code></pre>          <div class="step-desc">Everything you build later follows this document, so review it before it's merged. <strong>DevOps:</strong> §4 Hosting and Staging platform, §7 Deployment Topology and the Platform epic's ADR file (<code>ADR-…-E004-…</code>). <strong>Data engineer:</strong> §5 Data Model, §4 Backups and Data migration, and the no-show figures. Ask Claude about the document — a question changes nothing — then write your comments on the pull request in GitHub, or approve it.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> what does the architecture leave open for running this on Kubernetes?   <span class="comment"># DevOps</span>
+<span class="prompt">&gt;</span> how do we make sure only one Celery beat runs, also during a rollout?   <span class="comment"># DevOps</span>
+<span class="prompt">&gt;</span> where does a no-show get recorded, and can last month's figures change afterwards?   <span class="comment"># data engineer</span>
+<span class="prompt">&gt;</span> how will we know a restore works, not just that backups run?   <span class="comment"># data engineer</span></code></pre>
+        </div>
+      </div>
       <div class="step" data-roles="designer">
         <div class="step-num">·</div>
         <div class="step-content">
@@ -442,18 +478,27 @@ flowchart TB
         <div class="step-num">·</div>
         <div class="step-content">
           <div class="step-title">Day 0 — the scaffold<span class="step-who">tech lead</span></div>
-<pre><code><span class="prompt">&gt;</span> <span class="skill">/scaffold</span></code></pre>          <div class="step-desc">Run this once, after the architecture and designs are merged. Claude builds the empty app: the stack from the Choice lines with exact versions, the theme from the design tokens, one page template per screen, Docker, CI, <code>AGENTS.md</code>, the stack's lines added to <code>.gitignore</code> (dependencies, build output, <code>.env</code> — never <code>.env.example</code>) and a build check that must pass. No business logic yet. Merge it before planning the tasks. Allow about an hour: CareSlot's took about 70 minutes in our own team run. When Claude Code asks to change <code>.pre-commit-config.yaml</code> (it adds the stack's formatter and linter next to the commit-message check), approve it.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> yes, that summary is right   <span class="comment"># after its first summary</span>
+<pre><code><span class="prompt">&gt;</span> <span class="skill">/scaffold</span></code></pre>          <div class="step-desc">Run this once, after the architecture and designs are merged. Claude builds a working Day 0 app on mock data: every screen from the designs with a mock sign-in (any password, the email picks the role), the stack from the Choice lines with exact versions, the theme from the design tokens, Docker, CI, <code>AGENTS.md</code>, the stack's lines added to <code>.gitignore</code> (dependencies, build output, <code>.env</code> — never <code>.env.example</code>) and a build check that must pass. No business logic yet. Merge it before planning the tasks. Allow about an hour: CareSlot's took about 70 minutes in our own team run. When Claude Code asks to change <code>.pre-commit-config.yaml</code> (it adds the stack's formatter and linter next to the commit-message check), approve it.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> yes, that summary is right   <span class="comment"># after its first summary</span>
 <span class="prompt">&gt;</span> /apply   <span class="comment"># approves the plan</span>
 <span class="prompt">&gt;</span> the build gate failed — show me the error and fix it
 <span class="prompt">&gt;</span> /commit   <span class="comment"># shows the files and message; say yes once you have reviewed them</span>
 <span class="prompt">&gt;</span> /create-pr   <span class="comment"># shows the pull request; say yes to push and open it</span></code></pre>
         </div>
       </div>
+      <div class="step" data-roles="devops">
+        <div class="step-num">·</div>
+        <div class="step-content">
+          <div class="step-title">Review the scaffold's Docker and CI<span class="step-who">DevOps engineer</span></div>
+<pre><code><span class="prompt">$</span> <span class="cmd">gh</span> pr checkout &lt;number&gt;   <span class="comment"># the tech lead's scaffold pull request</span>
+<span class="prompt">$</span> <span class="cmd">claude</span>
+<span class="prompt">&gt;</span> <span class="skill">/deployment-review</span></code></pre>          <div class="step-desc">The scaffold has the <code>Dockerfile</code>, <code>docker-compose.yml</code> and the CI workflow your staging tasks build on. <code>/deployment-review</code> only reports — for example a container that runs as root or no health endpoint. Put the findings on the pull request; the ones that belong to staging become part of your task when the tech lead plans it.</div>
+        </div>
+      </div>
       <div class="step" data-roles="lead">
         <div class="step-num">·</div>
         <div class="step-content">
           <div class="step-title">Plan the dev tasks against the code<span class="step-who">tech lead</span></div>
-<pre><code><span class="prompt">&gt;</span> <span class="skill">/dev-tasks-planner</span> careslot based on docs/arch-docs/careslot/</code></pre>          <div class="step-desc">Claude writes one task list (a CSV file) per epic in <code>docs/dev-tasks/careslot/</code>, and every task names the files it changes. Give each developer a task ID.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> the summary is right — plan it   <span class="comment"># after its first summary</span>
+<pre><code><span class="prompt">&gt;</span> <span class="skill">/dev-tasks-planner</span> careslot based on docs/arch-docs/careslot/</code></pre>          <div class="step-desc">Claude writes one task list (a CSV file) per epic in <code>docs/dev-tasks/careslot/</code>, and every task names the files it changes. The <code>ROLE</code> column says who builds it — <code>DevOps</code> for staging and alerts, <code>Data</code> for the no-show figures and the restore drill. Give each developer, the DevOps engineer and the data engineer their task IDs.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> the summary is right — plan it   <span class="comment"># after its first summary</span>
 <span class="prompt">&gt;</span> BOOK-004 is too big — split it in two   <span class="comment"># before you approve the plan</span>
 <span class="prompt">&gt;</span> go
 <span class="prompt">&gt;</span> /commit   <span class="comment"># shows the files and message; say yes once you have reviewed them</span>
@@ -477,6 +522,39 @@ flowchart TB
 <span class="prompt">&gt;</span> /create-pr   <span class="comment"># shows the pull request; say yes to push and open it</span></code></pre>
         </div>
       </div>
+      <div class="step" data-roles="devops data">
+        <div class="step-num">·</div>
+        <div class="step-content">
+          <div class="step-title">Build your tasks — the same four commands, then your own review<span class="step-who">DevOps engineer, data engineer</span></div>
+<pre><code><span class="prompt">&gt;</span> <span class="skill">/evaluate</span>   <span class="comment"># DevOps: the staging task first (PLAT-001); data engineer: the no-show figures (SCHED-004), then the move from the old program (PLAT-004)</span>
+<span class="prompt">&gt;</span> <span class="skill">/plan</span>
+<span class="prompt">&gt;</span> <span class="skill">/apply</span>
+<span class="prompt">&gt;</span> <span class="skill">/validate</span>
+<span class="prompt">&gt;</span> <span class="skill">/deployment-review</span>   <span class="comment"># DevOps — and /monitoring-review for the alerts task</span>
+<span class="prompt">&gt;</span> <span class="skill">/database-review</span>   <span class="comment"># data engineer</span></code></pre>          <div class="step-desc">Same rules as the developers: one task per branch, read each result before the next command, nothing goes into git until you say so. <strong>DevOps:</strong> staging runs on your company's Kubernetes platform, deployed from git — ask the platform team for access, a namespace and the build trigger before you start. A task is done when a merge to <code>main</code> reaches staging with no manual step. <strong>Data engineer:</strong> the monthly figures are written once on the 1st and never change afterwards; the restore drill restores the newest backup into a scratch database, compares the row counts and times it against the 4-hour limit; the import from the old program accounts for every future booking — imported or on the problem list — and a second run adds nothing. The reviews only report; you decide what to fix, then <code>/validate</code> and review again.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> show me which files this adds under deploy/ and why   <span class="comment"># DevOps, after /plan</span>
+<span class="prompt">&gt;</span> delete one web pod and show me that booking still works   <span class="comment"># DevOps, after /apply</span>
+<span class="prompt">&gt;</span> run close_month twice for October and show me there is still one set of rows   <span class="comment"># data engineer</span>
+<span class="prompt">&gt;</span> how long did the restore take, and do the row counts match?   <span class="comment"># data engineer</span>
+<span class="prompt">&gt;</span> profile docs/requirements/sources/old-system/ before you plan: encoding, rows, phone formats, duplicates, doubled slots   <span class="comment"># data engineer, PLAT-004</span>
+<span class="prompt">&gt;</span> run the import twice on the sample and show me the second run added nothing   <span class="comment"># data engineer</span>
+<span class="prompt">&gt;</span> /commit   <span class="comment"># shows the files and message; say yes once you have reviewed them</span>
+<span class="prompt">&gt;</span> /create-pr   <span class="comment"># shows the pull request; say yes to push and open it</span></code></pre>
+        </div>
+      </div>
+      <div class="step" data-roles="analyst">
+        <div class="step-num">·</div>
+        <div class="step-content">
+          <div class="step-title">Answer a question with the same four commands<span class="step-who">data analyst</span></div>
+<pre><code><span class="prompt">&gt;</span> <span class="skill">/evaluate</span> "Did the reminders reduce no-shows? (MET-001)"
+<span class="prompt">&gt;</span> <span class="skill">/plan</span>
+<span class="prompt">&gt;</span> <span class="skill">/apply</span>
+<span class="prompt">&gt;</span> <span class="skill">/validate</span></code></pre>          <div class="step-desc">The clinic manager's question. <code>/evaluate</code> pins it down — the metric's definition from the BRD, the sources, the time zone; <code>/plan</code> shows the query and every cross-check before anything is written; <code>/apply</code> writes the query or notebook as a file and only reads data; <code>/validate</code> runs it twice, reconciles totals, looks for joins that multiply rows, and states the answer with its caveats. Staging has no appointments until the booking tasks are built, so work on made-up data first — the finished example's <code>analysis/no_shows.py</code> shows one worked through (<a href="/data-guide#ex-question" style="color:var(--cyan)">data guide</a>).</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> which rows count as due — booked, no-show, cancelled?   <span class="comment"># after /evaluate</span>
+<span class="prompt">&gt;</span> add a check that the months add up to the whole table   <span class="comment"># before /apply</span>
+<span class="prompt">&gt;</span> why is it exactly twice as many rows after the join?   <span class="comment"># after /validate</span>
+<span class="prompt">&gt;</span> /commit   <span class="comment"># shows the files and message; say yes once you have reviewed them</span>
+<span class="prompt">&gt;</span> /create-pr   <span class="comment"># shows the pull request; say yes to push and open it</span></code></pre>
+        </div>
+      </div>
       <div class="step" data-roles="facilitator">
         <div class="step-num">·</div>
         <div class="step-content">
@@ -484,11 +562,11 @@ flowchart TB
           <div class="step-desc">While developers are building, forward <a href="https://github.com/rcdelacruz/nexus-dev-toolkit/blob/v4-preview/examples/careslot-client-pack/later/cr-001-client-email.md" style="color:var(--cyan)">the client's email</a> (not in the zip) to the product owner: reminders 2 hours before instead of the day before, and a required reason when a patient cancels.</div>
         </div>
       </div>
-      <div class="step" data-roles="product architect designer">
+      <div class="step" data-roles="product architect designer data analyst">
         <div class="step-num">·</div>
         <div class="step-content">
-          <div class="step-title">Record the change request<span class="step-who">product owner, architect, designer</span></div>
-<pre><code><span class="prompt">&gt;</span> <span class="skill">/change-request</span> CR-001 "Reminder 2 hours before; cancellation reason"</code></pre>          <div class="step-desc">Requirements change first (a changed requirement keeps its ID), then architecture and screens; the architect and designer review. The record lists exactly which IDs changed and which tasks they touch.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> go   <span class="comment"># after checking the list of IDs it will change</span>
+          <div class="step-title">Record the change request<span class="step-who">product owner, architect, designer; the data engineer reviews</span></div>
+<pre><code><span class="prompt">&gt;</span> <span class="skill">/change-request</span> CR-001 "Reminder 2 hours before; cancellation reason"</code></pre>          <div class="step-desc">Requirements change first (a changed requirement keeps its ID), then architecture and screens; the architect and designer review. The cancellation reason also changes the monthly report, so the data engineer reviews the data model change. The record lists exactly which IDs changed and which tasks they touch.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> go   <span class="comment"># after checking the list of IDs it will change</span>
 <span class="prompt">&gt;</span> which dev tasks does this touch?   <span class="comment"># after it&#x27;s recorded</span>
 <span class="prompt">&gt;</span> /commit   <span class="comment"># shows the files and message; say yes once you have reviewed them</span>
 <span class="prompt">&gt;</span> /create-pr   <span class="comment"># shows the pull request; say yes to push and open it</span></code></pre>
@@ -498,7 +576,7 @@ flowchart TB
         <div class="step-num">·</div>
         <div class="step-content">
           <div class="step-title">Re-plan only the affected tasks<span class="step-who">tech lead</span></div>
-<pre><code><span class="prompt">&gt;</span> <span class="skill">/dev-tasks-planner</span> cr CR-001</code></pre>          <div class="step-desc">Claude re-plans only the tasks the change request lists; every other task stays exactly as it was.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> show me before and after for each changed row
+<pre><code><span class="prompt">&gt;</span> <span class="skill">/dev-tasks-planner</span> cr CR-001</code></pre>          <div class="step-desc">Claude re-plans only the tasks the change request lists — the data engineer's report tasks are among them — and every other task stays exactly as it was, the platform tasks included.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> show me before and after for each changed row
 <span class="prompt">&gt;</span> /commit   <span class="comment"># shows the files and message; say yes once you have reviewed them</span>
 <span class="prompt">&gt;</span> /create-pr   <span class="comment"># shows the pull request; say yes to push and open it</span></code></pre>
         </div>
@@ -603,7 +681,7 @@ flowchart TB
           s.hidden = !show;
           if (show) s.querySelector('.step-num').textContent = ++n;
         });
-        var arg = { all: 'product', product: 'product', architect: 'architect', designer: 'designer', lead: 'developer', developer: 'developer', facilitator: 'product' }[role];
+        var arg = { all: 'product', product: 'product', architect: 'architect', designer: 'designer', lead: 'developer', developer: 'developer', devops: 'devops', data: 'data', analyst: 'data', facilitator: 'product' }[role];
         document.querySelectorAll('.role-arg').forEach(function (s) { s.textContent = arg; });
         try { localStorage.setItem('nexus-training-role', role); } catch (e) {}
       }

@@ -55,13 +55,22 @@ def test_brd_and_prd_have_the_guides_sections():
         assert missing == [], (doc, missing)
 
 
+def test_every_success_metric_has_an_id_and_its_data():
+    metrics = _ids(BRD, "metric")
+    assert metrics == ["MET-001", "MET-002", "MET-003", "MET-004"]
+    rows = [l for l in BRD.splitlines() if l.startswith("| MET-")]
+    assert len(rows) == 4 and all(len([c for c in r.split("|") if c.strip()]) == 6 for r in rows)   # ID … Measured by, Serves
+    traced = {i for r in ROWS for i in extract_ids(r["trace_ids"])}
+    assert "MET-001" in traced                                    # the monthly figures (SCHED-004) measure it
+
+
 def test_every_business_rule_is_served_and_every_story_cites_one():
     brs = _ids(BRD, "business")
-    assert brs == [f"BR-00{i}" for i in range(1, 7)]
+    assert brs == [f"BR-00{i}" for i in range(1, 8)]          # BR-007: the move from the old program
     for br in brs:
         assert br in PRD, f"{br} is served by nothing in the PRD"
     stories = re.findall(r"(?ms)^### (US-\d+)[^\n]*\n(.*?)(?=^- AC|^###|^## )", PRD)
-    assert len(stories) == 8                      # the check really looked at every story
+    assert len(stories) == 10                     # the check really looked at every story
     for sid, body in stories:
         assert "serves BR-" in body, f"{sid} cites no business rule"
 
@@ -78,9 +87,13 @@ def test_architecture_covers_every_requirement_and_keeps_react_out():
 def test_epics_split_the_product_and_match_the_task_files():
     r = _tool(arch_ingest, "ingest_architecture_doc", EXAMPLE, module="careslot", save_summary=False)
     epics = r["epics"]
-    assert [(e["id"], e["slug"]) for e in epics] == [("E001", "booking"), ("E002", "schedule"), ("E003", "notifications")]
+    assert [(e["id"], e["slug"]) for e in epics] == [("E001", "booking"), ("E002", "schedule"), ("E003", "notifications"),
+                                                      ("E004", "platform")]
     need = _ids(PRD, "user_story") + _ids(PRD, "functional")
-    assert sorted(i for e in epics for i in e["covers"]) == sorted(need)        # each story / FR in exactly one epic
+    covered = [i for e in epics for i in e["covers"] if kind_of(i) in ("user_story", "functional")]
+    assert sorted(covered) == sorted(need)                                      # each story / FR in exactly one epic
+    platform = next(e for e in epics if e["id"] == "E004")                      # the DevOps / data epic
+    assert platform["covers"] == ["US-010", "FR-MIGR-001", "NFR-002", "NFR-004", "NFR-005"]   # + the old program's data
     assert sorted(f.name for f in (DOCS / "dev-tasks" / "careslot").glob("*.csv")) == sorted(f"{e['slug']}-tasks.csv" for e in epics)
 
 
@@ -89,7 +102,7 @@ def test_requirements_are_product_wide():
 
 
 def test_design_is_clean_and_covers_every_story():
-    stories = _ids(PRD, "user_story")
+    stories = [s for s in _ids(PRD, "user_story") if s != "US-010"]   # US-010 has no screen: the import runs on launch eve
     r = _tool(design_ingest, "ingest_design_export", EXAMPLE, module="careslot", requirement_ids=stories)
     assert r["status"] == "ok" and r["findings"] == []
     screens = r["manifest"]["screens"]
@@ -110,11 +123,14 @@ def test_every_task_loads_and_every_requirement_has_a_task():
 
 def test_cr_001_records_exactly_its_changes_and_tasks():
     record = json.loads((DOCS / "change-requests" / "CR-001.json").read_text())
-    assert record["changed_ids"] == ["FR-NOTIF-001", "US-005"]
-    assert record["added_ids"] == ["AC-015", "FR-BOOK-004"]
+    assert record["changed_ids"] == ["FR-NOTIF-001", "FR-REPORT-001", "US-005", "US-009"]   # US-009: AC-017 under it
+    assert record["added_ids"] == ["AC-016", "AC-017", "FR-BOOK-004"]
     assert record["removed_ids"] == []
     r = _tool(change_request, "trace_tasks", EXAMPLE, cr_id="CR-001")
-    assert [a["task_id"] for a in r["affected_tasks"]] == ["BOOK-005", "BOOK-006", "NOTIF-002"]
+    assert [a["task_id"] for a in r["affected_tasks"]] == ["BOOK-005", "BOOK-006", "NOTIF-002", "SCHED-004", "SCHED-005"]
+    untouched = [t["task_id"] for t in ROWS if not t["task_id"].startswith("EPIC-")
+                 and t["task_id"] not in {a["task_id"] for a in r["affected_tasks"]}]
+    assert len(untouched) == 13                   # the pages say "13 others untouched"
 
 
 def test_client_pack_zip_is_what_the_team_gets_on_day_one():

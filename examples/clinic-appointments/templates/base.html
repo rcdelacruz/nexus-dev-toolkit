@@ -3,11 +3,36 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}CareSlot{% endblock %}</title>
+  <title>{% if app_environment %}[{{ app_environment|capfirst }}] {% endif %}{% block title %}CareSlot{% endblock %}</title>
+  {% if app_environment %}<meta name="robots" content="noindex, nofollow">{% endif %}
+  <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
 </head>
-<body class="bg-surface text-foreground font-sans">
-  <main class="mx-auto max-w-md p-4">{% block content %}{% endblock %}</main>
+<body>
+  {# App bar from the design system (README → App bar): links for the signed-in role, the current page marked. #}
+  {% with current=request.resolver_match.view_name role=mock_user.role %}
+  <header class="app-bar"><div class="app-bar-inner">
+    <a class="brand" href="{% url home_url %}"><img src="{% static 'favicon.svg' %}" alt="">CareSlot</a>
+    {% if app_environment %}<span class="env-badge" title="Not the live system">{{ app_environment }}</span>{% endif %}
+    <nav class="nav" aria-label="Main">
+      {% if role == "patient" or role == "receptionist" %}<a href="{% url 'booking:book' %}"{% if current == 'booking:book' %} aria-current="page"{% endif %}>{% if role == "receptionist" %}Book for a patient{% else %}Book{% endif %}</a>{% endif %}
+      {% if role == "patient" %}<a href="{% url 'booking:my_appointments' %}"{% if current == 'booking:my_appointments' %} aria-current="page"{% endif %}>My appointments</a>{% endif %}
+      {% if role == "receptionist" or role == "doctor" %}<a href="{% url 'frontdesk:schedule' %}"{% if current == 'frontdesk:schedule' %} aria-current="page"{% endif %}>{% if role == "doctor" %}My day{% else %}Schedule{% endif %}</a>{% endif %}
+    </nav>
+    <div class="app-bar-end">
+      {% if mock_user %}
+      <form method="post" action="{% url 'accounts:sign_out' %}" class="user">{% csrf_token %}
+        <span class="user-name"><strong>{{ mock_user.email }}</strong><small>{{ mock_user.role_label }}</small></span>
+        <button class="btn btn-secondary btn-sm">Sign out</button>
+      </form>
+      {% else %}
+      <a class="btn btn-secondary btn-sm" href="{% url 'accounts:sign_in' %}"{% if current == 'accounts:sign_in' %} aria-current="page"{% endif %}>Sign in</a>
+      {% endif %}
+    </div>
+  </div></header>
+  {% endwith %}
+  {% block main %}<main class="page{% block page_class %}{% endblock %}">{% block content %}{% endblock %}</main>{% endblock %}
+  {% if mock_user %}<footer class="footer">Day 0 demo data from <code>careslot/mock_data.py</code> — nothing you do here is saved yet.</footer>{% endif %}
 </body>
 </html>

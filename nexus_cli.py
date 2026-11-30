@@ -126,7 +126,11 @@ _BUILTIN_AGENTS = [
 # `nexus init --role …` installs only what that role uses. Developers get everything (as in
 # 3.x, plus the role commands). Architects and designers never open code: no reviewer agents,
 # no graphify hooks — only their commands, the MCP server and the guides.
-_ROLES = ("developer", "product", "architect", "designer")
+_ROLES = ("developer", "product", "architect", "designer", "devops", "data")
+# Roles that work in code: every command, the reviewer agents and the knowledge graph. devops and data
+# (data engineers and data analysts) run the same EPAV loop on infrastructure, pipelines, SQL and notebooks;
+# `nexus init` also writes their repo's own checks into AGENTS.md (tools/epav/repo_checks.py).
+_CODE_ROLES = ("developer", "devops", "data")
 _ROLE_SKILLS = {
     "product": ["brd.md", "prd.md", "requirements.md", "change-request.md", "commit.md", "create-pr.md"],
     "architect": ["architect.md", "change-request.md", "commit.md", "create-pr.md"],
@@ -670,7 +674,7 @@ def _init_project(project_dir: Path, backend: str = "graphify", role: str = "dev
 
     # .claude/settings.json — approve the nexus MCP server and its tools (every role), plus the
     # PostToolUse graphify hook for developers (codegraph syncs itself, no hook needed)
-    if _write_claude_settings(project_dir, graphify_hook=backend == "graphify" and role == "developer"):
+    if _write_claude_settings(project_dir, graphify_hook=backend == "graphify" and role in _CODE_ROLES):
         created.append(".claude/settings.json")
 
     # knowledge/ + docs/ scaffold
@@ -755,7 +759,7 @@ def _init_opencode(project_dir: Path, backend: str = "graphify", role: str = "de
 
     # graphify plugin — v1: .opencode/plugins/graphify.js, v2: .opencode/plugins/graphify/index.ts
     # (codegraph syncs itself, no hook needed)
-    if backend == "graphify" and role == "developer":
+    if backend == "graphify" and role in _CODE_ROLES:
         plugin_rel = _opencode_plugin_relpath(_opencode_major())
         plugin_path = project_dir / plugin_rel
         if not plugin_path.exists():
@@ -925,7 +929,7 @@ def _init_codex(project_dir: Path, backend: str = "graphify", role: str = "devel
         created.append(_CODEX_RULES_REL)
 
     # .codex/hooks.json — graphify hook (codegraph syncs itself, no hook needed)
-    if backend == "graphify" and role == "developer" and _write_codex_hooks(project_dir):
+    if backend == "graphify" and role in _CODE_ROLES and _write_codex_hooks(project_dir):
         created.append(".codex/hooks.json")
 
     # knowledge/ + docs/ scaffold
@@ -1010,7 +1014,18 @@ _GRAPH_BACKENDS = {
 
 # What each role types first after `nexus init` (a developer who isn't the tech lead starts with
 # /evaluate once the tech lead's /scaffold is merged — the tech lead runs /scaffold once, Day 0).
-_FIRST_COMMAND = {"developer": "scaffold", "product": "brd", "architect": "architect <app>", "designer": "design <app>"}
+_FIRST_COMMAND = {"developer": "scaffold", "product": "brd", "architect": "architect <app>", "designer": "design <app>",
+                  "devops": "evaluate", "data": "evaluate"}
+
+
+def _role_repo_checks(root: Path, role: str) -> list[str]:
+    """devops / data: their repo's own checks (OpenTofu, kustomize, Helm, dbt, SQL, notebooks …) into
+    AGENTS.md → ## Commands, so /validate has something real to run. An existing section is never touched."""
+    if role not in ("devops", "data"):
+        return []
+    from tools.epav import repo_checks
+    done = repo_checks.write_commands(root)
+    return [f"{done[0]} — {done[1]} checks from this repo's files"] if done else []
 
 
 def _resolve_graph_backend(explicit: str | None) -> str:
@@ -1036,7 +1051,7 @@ def init(
     project_dir: str = typer.Argument(".", help="Project directory to initialize"),
     tool: str = typer.Option("claude", "--tool", "-t", help=f"AI coding tool to set up for ({', '.join(_SUPPORTED_TOOLS)})"),
     graph_backend: str = typer.Option(None, "--graph-backend", "-g", help=f"Knowledge graph tool to wire up ({', '.join(_GRAPH_BACKENDS)}). Prompts interactively if omitted."),
-    role: str = typer.Option("developer", "--role", "-r", help=f"Who uses this checkout ({', '.join(_ROLES)}). architect/designer get only their commands — no code tooling."),
+    role: str = typer.Option("developer", "--role", "-r", help=f"Who uses this checkout ({', '.join(_ROLES)}). product/architect/designer get only their commands — no code tooling; devops and data get every command plus their repo's checks in AGENTS.md."),
 ) -> None:
     """Initialize nexus in a project directory. Defaults to Claude Code."""
     if tool not in _SUPPORTED_TOOLS:
@@ -1048,17 +1063,18 @@ def init(
 
     _check_and_offer_install(tool)
 
-    backend = _resolve_graph_backend(graph_backend) if role == "developer" else "none"   # no code to graph
+    backend = _resolve_graph_backend(graph_backend) if role in _CODE_ROLES else "none"   # no code to graph
 
     root = Path(project_dir).resolve()
     console.print(f"  [cyan]▶[/cyan]  Initializing nexus for [bold]{tool}[/bold] in [bold]{root}[/bold]\n")
 
     if tool == "opencode":
         created = _init_opencode(root, backend, role)
-        created += _write_ignores(root, _TOOL_DIRS["opencode"], graph=backend == "graphify" and role == "developer")
+        created += _write_ignores(root, _TOOL_DIRS["opencode"], graph=backend == "graphify" and role in _CODE_ROLES)
         made, notes = _setup_commit_check(root)
         created += made
         _record_manifest(root, role)
+        created += _role_repo_checks(root, role)
         for f in created:
             console.print(f"  [green]✓[/green]  {f}")
         _print_notes(notes)
@@ -1068,10 +1084,11 @@ def init(
         console.print(f"\n  [bold green]Done.[/bold green] Open [bold]{root}[/bold] in OpenCode and type [cyan]/{_FIRST_COMMAND[role]}[/cyan]\n")
     elif tool == "codex":
         created = _init_codex(root, backend, role)
-        created += _write_ignores(root, _TOOL_DIRS["codex"], graph=backend == "graphify" and role == "developer")
+        created += _write_ignores(root, _TOOL_DIRS["codex"], graph=backend == "graphify" and role in _CODE_ROLES)
         made, notes = _setup_commit_check(root)
         created += made
         _record_manifest(root, role)
+        created += _role_repo_checks(root, role)
         for f in created:
             console.print(f"  [green]✓[/green]  {f}")
         _print_notes(notes)
@@ -1081,13 +1098,14 @@ def init(
         console.print(f"\n  [bold green]Done.[/bold green] Run [bold]codex[/bold] in [bold]{root}[/bold], trust the project when asked (.codex/ config and hooks only load in trusted projects), and type [cyan]${_FIRST_COMMAND[role]}[/cyan]\n")
     else:
         created = _init_project(root, backend, role)
-        created += _write_ignores(root, _TOOL_DIRS["claude"], graph=backend == "graphify" and role == "developer")
+        created += _write_ignores(root, _TOOL_DIRS["claude"], graph=backend == "graphify" and role in _CODE_ROLES)
         made, notes = _setup_commit_check(root)
         created += made
         shadows = _global_shadows(_role_skills(role))
         if shadows:
             notes.append(f"{_shadow_summary(shadows)} — same names as this project's commands, and they can run instead of them; move them aside")
         _record_manifest(root, role)
+        created += _role_repo_checks(root, role)
         for f in created:
             console.print(f"  [green]✓[/green]  {f}")
         _print_notes(notes)
@@ -1350,7 +1368,7 @@ def _builtin_files(root: Path, role: str | None = None) -> dict[str, str]:
         # other form would flip-flop it in git on every sync.
         wanted = _opencode_plugin_relpath(_opencode_major())
         for plugin_rel, plugin_text in _OPENCODE_PLUGINS.items():
-            if (plugin_rel == wanted and role == "developer") or (root / plugin_rel).exists():
+            if (plugin_rel == wanted and role in _CODE_ROLES) or (root / plugin_rel).exists():
                 files[plugin_rel] = plugin_text
     if (root / ".codex").is_dir():
         for fname in skills:
@@ -1693,7 +1711,9 @@ def doctor(
     # ── Skills & Agents ──────────────────────────────────────────────────────
     role = manifest.role or "developer"
     role_skills, role_agents = _role_skills(role), _role_agents(role)
-    if role != "developer":
+    if role in ("devops", "data"):
+        table.add_row("Role", ok(f"{role} — every command; checks in AGENTS.md → ## Commands"))
+    elif role != "developer":
         table.add_row("Role", ok(f"{role} — {', '.join(Path(s).stem for s in role_skills)}"))
     if has_claude_dir:
         cmd_dir = root / ".claude" / "commands"

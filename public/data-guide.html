@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>nexus for Data Engineers and Analysts — nexus v4</title>
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <meta name="description" content="Data engineers and data analysts on a nexus v4 team: success metrics from the BRD, the EPAV loop on SQL, pipelines and notebooks, and measured worked examples." />
+  <script>
+    (function () {
+      var t = localStorage.getItem('nexus-theme');
+      if (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) t = 'light';
+      if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+    })();
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 110%; }
+
+    :root {
+      --bg: #121419;
+      --surface: #181b22;
+      --surface2: #1e222b;
+      --border: #2b303b;
+      --cyan: #22c3dc;
+      --cyan-dim: #4fb3c8;
+      --white: #e4e8ee;
+      --muted: #8a94a3;
+      --green: #3fd47a;
+      --yellow: #e8b931;
+      --text2: #aab3c0;
+      --row-border: #20242c;
+      --red: #ef4444;
+    }
+
+    :root[data-theme="light"] {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface2: #eef2f6;
+      --border: #d9e2ec;
+      --cyan: #0e7490;
+      --cyan-dim: #0b6578;
+      --white: #0f172a;
+      --green: #15803d;
+      --yellow: #946200;
+      --text2: #3d4a5c;
+      --row-border: #e5eaf0;
+      --red: #b91c1c;
+      --muted: #556275;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--white);
+      transition: background 0.2s, color 0.2s;
+      font-family: "SF Mono", "Fira Code", "JetBrains Mono", monospace;
+      min-height: 100vh;
+      display: flex;
+    }
+
+    nav {
+      width: 220px;
+      min-height: 100vh;
+      border-right: 1px solid var(--border);
+      padding: 2rem 1.25rem;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+
+    .nav-logo { color: var(--cyan); font-size: 1rem; font-weight: bold; margin-bottom: 0.25rem; }
+    .nav-version { color: var(--muted); font-size: 0.65rem; margin-bottom: 2rem; }
+
+    .nav-section {
+      color: var(--muted);
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.5rem;
+      margin-top: 1.5rem;
+    }
+
+    nav a {
+      display: block;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.75rem;
+      padding: 0.3rem 0;
+      transition: color 0.15s;
+    }
+
+    nav a:hover, nav a.active { color: var(--cyan); }
+    nav a.sub { padding-left: 1rem; font-size: 0.7rem; }
+
+    main {
+      flex: 1;
+      padding: 3rem 3rem 5rem;
+      max-width: 1100px;
+      min-width: 0; /* wide code blocks scroll inside their own box instead of widening the page */
+    }
+
+    h1 { color: var(--white); font-size: 1.5rem; margin-bottom: 0.5rem; }
+
+    h2 {
+      color: var(--white);
+      font-size: 1rem;
+      margin-top: 3rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h3 { color: var(--cyan); font-size: 0.85rem; margin-top: 1.75rem; margin-bottom: 0.75rem; }
+
+    p { color: var(--muted); font-size: 0.8rem; line-height: 1.7; margin-bottom: 1rem; }
+
+    .lead { color: var(--text2); font-size: 0.85rem; margin-bottom: 2rem; }
+
+    ul { margin: 0 0 1rem 1.25rem; }
+    li { color: var(--muted); font-size: 0.8rem; line-height: 1.7; margin-bottom: 0.35rem; }
+    li strong { color: var(--text2); font-weight: normal; }
+
+    pre {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.25rem;
+      overflow-x: auto;
+      position: relative;
+    }
+
+    pre code { color: var(--white); font-size: 0.8rem; line-height: 1.6; }
+
+    .prompt { color: var(--muted); }
+    .cmd { color: var(--cyan); }
+    .comment { color: var(--muted); }
+    .str { color: var(--green); }
+    .skill { color: var(--yellow); }
+    .fail { color: var(--red); }
+    .pass { color: var(--green); }
+
+    .callout {
+      background: var(--surface);
+      border-left: 3px solid var(--cyan);
+      border-radius: 0 6px 6px 0;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.25rem;
+      font-size: 0.78rem;
+      color: var(--text2);
+      line-height: 1.6;
+    }
+
+    .callout.warn { border-color: var(--yellow); }
+
+    table { width: 100%; border-collapse: collapse; margin-bottom: 1.25rem; font-size: 0.78rem; }
+
+    th {
+      color: var(--muted);
+      text-align: left;
+      padding: 0.4rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      font-weight: normal;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-size: 0.65rem;
+    }
+
+    td {
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--row-border);
+      color: var(--text2);
+      vertical-align: top;
+    }
+
+    td code, p code, li code { color: var(--cyan); font-size: 0.78rem; }
+    tr:last-child td { border-bottom: none; }
+
+    .back {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.72rem;
+      margin-bottom: 2rem;
+      transition: color 0.15s;
+    }
+
+    .back:hover { color: var(--cyan); }
+
+    .badge {
+      display: inline-block;
+      border: 1px solid var(--yellow);
+      color: var(--yellow);
+      border-radius: 4px;
+      padding: 0.15rem 0.55rem;
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 1rem;
+    }
+
+    .theme-btn {
+      position: fixed;
+      top: 0.75rem;
+      right: 0.75rem;
+      z-index: 20;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 4px;
+      padding: 0.25rem 0.6rem;
+      font-family: inherit;
+      font-size: 0.7rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .theme-btn:hover { color: var(--cyan); border-color: var(--cyan); }
+    .theme-btn::after { content: "light"; }
+    :root[data-theme="light"] .theme-btn::after { content: "dark"; }
+
+    .diagram { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 1rem; margin-bottom: 1.25rem; overflow-x: auto; }
+    .diagram pre.mermaid { background: none; border: 0; padding: 0; margin: 0; color: var(--muted); font-size: 0.75rem; white-space: pre; }
+    .diagram svg { display: block; margin: 0 auto; }
+
+    @media (max-width: 640px) {
+      nav { display: none; }
+      main { padding: 2rem 1.25rem 4rem; }
+      table { display: block; overflow-x: auto; } /* wide tables scroll inside their own box */
+    }
+    /* Readability: paragraphs in a text font, body text at ~8.5:1 contrast in both themes
+       (was 4.2:1 dark / 4.5:1 light), monospace kept for code, commands and headings. */
+    p, li, td, .lead, .callout { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif; }
+    p, li { color: var(--text2); font-size: 0.875rem; }
+    td { font-size: 0.82rem; }
+    p strong, li strong { color: var(--white); }
+    code, pre, kbd, samp { font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; }
+      .copy-btn { position: absolute; top: 0.5rem; right: 0.5rem; background: var(--surface); border: 1px solid var(--border); color: var(--muted); padding: 0.2rem 0.5rem; border-radius: 3px; font-family: inherit; font-size: 0.65rem; cursor: pointer; transition: all 0.15s; }
+    .copy-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    .copy-btn.copied { border-color: var(--green); color: var(--green); }
+    pre { position: relative; padding-right: 4.5rem; }
+    .steps { display: flex; flex-direction: column; gap: 1.25rem; margin-bottom: 1.5rem; }
+    .step { display: flex; gap: 1rem; align-items: flex-start; }
+    .step[hidden] { display: none; }
+    .step-num { background: var(--cyan-dim); color: var(--bg); width: 1.5rem; height: 1.5rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; flex-shrink: 0; margin-top: 0.1rem; }
+    .step-content { flex: 1; min-width: 0; }
+    .step-title { color: var(--white); font-size: 0.82rem; margin-bottom: 0.35rem; }
+    .step-desc { color: var(--text2); font-size: 0.85rem; line-height: 1.7; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif; }
+    .step-desc code { font-size: 0.8rem; }
+    .step-desc strong { color: var(--white); }
+    .step-who { color: var(--cyan); font-size: 0.72rem; margin-left: 0.5rem; }
+    .step-content pre { margin: 0.5rem 0 0.75rem; }
+    .role-picker { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 1.75rem; }
+    .role-picker button { background: var(--surface); border: 1px solid var(--border); color: var(--text2); padding: 0.4rem 0.8rem; border-radius: 999px; font-family: inherit; font-size: 0.75rem; cursor: pointer; }
+    .role-picker button.active { border-color: var(--cyan); color: var(--cyan); }
+</style>
+</head>
+
+<body>
+
+  <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle light/dark mode"></button>
+
+  <nav>
+    <div class="nav-logo">NEXUS</div>
+    <div class="nav-version">v3.2.1</div>
+
+    <div class="nav-section">Data Guide</div>
+    <a href="#who">Who this is for</a>
+    <a href="#setup">Set up once</a>
+    <a href="#flow">Where you fit</a>
+    <a href="#epav">EPAV for data</a>
+    <a href="#engineering">Data engineering</a>
+    <a href="#ex-slow" class="sub">A slow query</a>
+    <a href="#ex-monthly" class="sub">A monthly figure</a>
+    <a href="#ex-restore" class="sub">Prove a backup restores</a>
+    <a href="#ex-migrate" class="sub">Move data from an old system</a>
+    <a href="#analysis">Data analysis</a>
+    <a href="#ex-question" class="sub">Answer a question</a>
+    <a href="#ex-define" class="sub">Define a metric</a>
+    <a href="#ex-odd" class="sub">Explain a strange number</a>
+    <a href="#checks">What nexus checks</a>
+
+    <div class="nav-section">Links</div>
+    <a href="/">← Home</a>
+    <a href="/docs">Docs</a>
+    <a href="/docs#v4">nexus v4 (preview)</a>
+    <a href="/v3-vs-v4">v3 vs v4</a>
+    <a href="/product-guide">Product guide</a>
+    <a href="/architect-guide">Architect guide</a>
+    <a href="/designer-guide">Designer guide</a>
+    <a href="/devops-guide">DevOps guide</a>
+    <a href="/data-guide">Data guide</a>
+    <a href="/git-guide">Git guide</a>
+    <a href="/example">Example: CareSlot</a>
+    <a href="/training">Team Training</a>
+    <a href="/factory">AI Software Factory</a>
+    <a href="/changelog#v4">Changelog</a>
+  </nav>
+
+  <main>
+    <a href="/" class="back">← back to home</a>
+
+    <div class="badge">nexus v4 — preview (pre-release)</div>
+    <h1>nexus for Data Engineers and Data Analysts</h1>
+    <p class="lead">Data engineers make the data correct, fast and recoverable; data analysts turn it into answers people
+      act on. With nexus both run the same four steps developers use — <code>/evaluate</code>, <code>/plan</code>,
+      <code>/apply</code>, <code>/validate</code> — on SQL, pipelines, notebooks and reports, and both take part from the
+      first requirements: every success metric the business sets is yours to define and measure.</p>
+    <div class="callout warn"><strong>Preview.</strong> nexus v4 isn't on PyPI yet. This page runs it as <code>nexus4</code>, next to your nexus 3, which stays exactly as it is. Set it up with one line: <a href="#setup" style="color:var(--cyan)">Set Up Once</a>.</div>
+
+    <h2 id="who">Who This Is For</h2>
+    <p>Data engineers (models, migrations, pipelines, backups, performance) and data analysts (questions, metric
+      definitions, queries, notebooks, reports and dashboards) — in a product team (the
+      <a href="/training" style="color:var(--cyan)">team training</a>) or on your own data repository.</p>
+
+    <h2 id="setup">Set Up Once</h2>
+    <pre><code><span class="comment"># 1. install the nexus 4 preview</span>
+<span class="prompt">$</span> <span class="cmd">alias</span> nexus4="uvx --refresh --from 'git+https://github.com/rcdelacruz/nexus-dev-toolkit@v4-preview' nexus"   <span class="comment"># the nexus 4 preview</span>
+
+<span class="comment"># 2. in your data (or app) repository</span>
+<span class="prompt">$</span> <span class="cmd">nexus4 init</span> . --role data
+
+<span class="comment"># 3. open Claude Code there and type /evaluate with your question or task</span></code></pre>
+    <p><code>--role data</code> installs every command and the reviewers (<code>/database-review</code> for schemas,
+      migrations and queries). It also writes the checks your repository's files call for into <code>AGENTS.md</code> →
+      <code>## Commands</code>, so <code>/validate</code> runs them:</p>
+    <table>
+      <thead><tr><th>Your repository has</th><th>Check written</th></tr></thead>
+      <tbody>
+        <tr><td><code>dbt_project.yml</code></td><td><code>dbt parse</code> (no warehouse), <code>dbt build</code> (staging, never production)</td></tr>
+        <tr><td><code>.sqlfluff</code></td><td><code>uvx sqlfluff lint .</code></td></tr>
+        <tr><td>notebooks (<code>*.ipynb</code>)</td><td>every notebook runs top to bottom (<code>jupyter nbconvert --execute</code>) — measured: a notebook that raises fails the check (exit 1), even with a space in its name</td></tr>
+        <tr><td><code>pyproject.toml</code> with ruff, a <code>tests/</code> folder</td><td><code>uv run ruff check .</code>, <code>uv run pytest</code></td></tr>
+      </tbody>
+    </table>
+    <p>An existing <code>## Commands</code> section is never touched. Queries in your checks and tasks read staging or a read
+      replica — never production, never a write, unless someone with the right to decide says so.</p>
+
+    <h2 id="flow">Where You Fit</h2>
+    <div class="diagram">
+<pre class="mermaid">
+flowchart TB
+  B["/brd · success metrics MET-001 … · you define them"] --> P["/prd · the data each metric needs is a requirement"]
+  P --> A["/architect · data model, backups · you review"]
+  A --> T["/dev-tasks-planner · ROLE Data tasks cite MET- and FR-"]
+  T --> E["/evaluate · /plan · /apply · /validate"]
+  Q(["a question, a slow query, a strange number"]) --> E
+  CR(["/change-request changes a metric"]) -.->|"only the work that measures it"| T
+  class B,P,A,T,E step
+  class Q,CR human
+</pre>
+    </div>
+    <ul>
+      <li><strong>At <code>/brd</code>:</strong> every success metric gets an ID (<code>MET-001</code>), says what is counted
+        and which data measures it. A metric whose data nothing records goes to Open Questions with an owner.</li>
+      <li><strong>At <code>/prd</code>:</strong> that data becomes a requirement with acceptance criteria.</li>
+      <li><strong>At <code>/architect</code>:</strong> you review the data model, retention and personal data, and the backups.</li>
+      <li><strong>Tasks:</strong> yours carry <code>ROLE Data</code> and cite the metric they measure, so a change request
+        that changes a metric re-plans exactly that work — measured: lowering the no-show target changed only
+        <code>MET-001</code> and re-planned only the task that computes it, not every task tracing the same business rule.</li>
+    </ul>
+
+    <h2 id="epav">EPAV for Data</h2>
+    <table>
+      <thead><tr><th>Step</th><th>Data engineering</th><th>Data analysis</th></tr></thead>
+      <tbody>
+        <tr><td><code>/evaluate</code></td><td>The tables or models, their size, every consumer (reports, APIs, jobs), whether existing rows need a backfill.</td><td>The question in one sentence and who asks it; the metric (<code>MET-</code>) and its definition; sources, grain, date range, time zone; known caveats.</td></tr>
+        <tr><td><code>/plan</code></td><td>Reversible or not; the backfill and its size; locks on large tables; who sees the change; a restore point before anything irreversible.</td><td>The definition and every assumption; the query or notebook approach; the cross-checks you will run; the output and what the answer will look like.</td></tr>
+        <tr><td><code>/apply</code></td><td>Files only — never a migration or a write against a shared database from here.</td><td>Queries, notebooks and reports are files in the repo; queries only read.</td></tr>
+        <tr><td><code>/validate</code></td><td><code>dbt build</code>/tests on staging; the migration up and down on a scratch database; row counts and freshness; for backups, a restore with a marker row.</td><td>Run twice — same numbers; totals reconcile with the source; no join multiplies rows; nulls and time zones handled; no value that can't be right; the answer states question, number, definition and caveats.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="engineering">Data Engineering — Worked Examples (measured)</h2>
+    <h3 id="ex-slow">1. A slow query</h3>
+    <p>CareSlot's free-slot lookup — one doctor, one day — on 600,000 made-up appointments in PostgreSQL 18.</p>
+    <table>
+      <tbody>
+        <tr><td>Evaluate</td><td><code>EXPLAIN ANALYZE</code>: a parallel sequential scan of the whole table, 23–29 ms per call (5 runs). The page calls it once per doctor and day.</td></tr>
+        <tr><td>Plan</td><td>An index on <code>(doctor_id, starts_at)</code> — the column order of the filter. Cost: index size and slower writes; reversible (drop it). On a large live table: <code>CREATE INDEX CONCURRENTLY</code> in its own migration.</td></tr>
+        <tr><td>Validate</td><td>Bitmap index scan; <strong>0.27–2.08 ms</strong> (5 runs); same 51 rows returned; index 7.6 MB on a 36 MB table.</td></tr>
+      </tbody>
+    </table>
+    <h3 id="ex-monthly">2. A monthly figure, written once</h3>
+    <table>
+      <tbody>
+        <tr><td>Plan</td><td><code>no_show_month</code> keyed by month and doctor; one <code>GROUP BY</code> per month in the clinic's time zone; <code>ON CONFLICT DO NOTHING</code> so a month is written once and never changes when old rows are edited (CareSlot AC-015).</td></tr>
+        <tr><td>Validate</td><td>First run: 30 rows — 45,993 due, 6,195 no-shows (13.47 %). Second run: 0 rows inserted, figures unchanged. 100 old no-shows edited to "booked", third run: stored figure still 6,195 (the live table now says 6,095). Stored "due" reconciles with the live table: 45,993 = 45,993.</td></tr>
+      </tbody>
+    </table>
+    <h3 id="ex-restore">3. Prove a backup restores</h3>
+    <table>
+      <tbody>
+        <tr><td>Plan</td><td>A marker row in the live database, the write-ahead log forced to the archive, then a restore into a <em>scratch</em> cluster from the backups; compare; delete the scratch cluster.</td></tr>
+        <tr><td>Validate</td><td>On CareSlot staging: healthy in <strong>58 s</strong> against a 4-hour target; the marker row was there; row counts equal (22 = 22 migrations, 44 = 44 permissions); scratch cluster, its disk and the two temporary network rules gone afterwards.</td></tr>
+      </tbody>
+    </table>
+    <h3 id="ex-migrate">4. Move the data from an old system</h3>
+    <p>CareSlot task <code>PLAT-004</code>: every patient and future booking in the clinics' old booking program must be
+      in CareSlot on launch day, none lost or doubled (<code>BR-007</code>), while the old program is stopped for at most
+      2 hours (<code>NFR-005</code>). The input is the client pack's made-up export — <code>old-system/</code>: three CSV
+      files and clinic IT's notes on them.</p>
+<pre><code><span class="prompt">&gt;</span> <span class="skill">/evaluate</span> PLAT-004 — profile docs/requirements/sources/old-system/ before planning: encoding, rows, status codes, phone formats, duplicates, doubled slots</code></pre>
+    <table>
+      <tbody>
+        <tr><td>Evaluate</td><td>The profile (under 1 s) found what IT's notes don't say: <code>patients.csv</code> isn't UTF-8 (byte <code>0xf1</code>, an "ñ" — it is Windows-1252); <code>appointments.csv</code> has 6,692 lines for 6,688 rows (3 reasons contain a line break, so <code>wc -l</code> is wrong); 3 future bookings belong to a retired doctor; 48 are off the 20-minute grid or outside working hours. Some of it matters to the business: 1,460 of 14,930 patients (9.8 %) have no usable mobile number, so no reminder can reach them (<code>BR-004</code>), and 112 hold more than 2 future bookings, which <code>BR-002</code> doesn't allow. That last one is the clinic manager's decision, so it went into the PRD as an Open Question, not into the code. The front desk said "lots of patients are in twice"; the profile counted 262 (1.8 %).</td></tr>
+        <tr><td>Plan</td><td>Every row keyed by its old number, so the import can stop halfway and run again. A doubled slot goes through the double-booking constraint: the booking entered first wins, the other is listed. <code>--dry-run</code> does everything inside a transaction and rolls it back. Every row not imported goes on a problem list with its reason. A check per doctor and day compares the export with the database. Undo before online booking opens: delete the rows with an old number. After it opens, fixes go forward. Rehearse on staging with the made-up sample only; the real export stays in the clinic's region.</td></tr>
+        <tr><td>Validate</td><td>A stand-in script with the same tables and constraints, not the task's code, on PostgreSQL 18 on a laptop. <strong>Dry run</strong> 9.2–13.3 s, 0 rows left behind. <strong>Import</strong> 9.5–10.7 s: 30 doctors, 14,668 patients (262 merged), 5,801 appointments. Every future booking accounted for: 5,861 = 5,801 imported + 48 + 9 + 3 listed; 619 doctor-days, 0 mismatched. The 9 doubled slots were refused by the unique index, not by extra code. <strong>Second run</strong> 3.1–5.1 s: 0 rows added, and the problem list (1,771 lines) is byte-for-byte the same. The 2-hour window isn't tight here; the staging rehearsal must time it again.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="analysis">Data Analysis — Worked Examples (measured)</h2>
+    <h3 id="ex-question">1. Answer a question: did the reminders reduce no-shows?</h3>
+    <p>The clinic manager's question, measured by <code>MET-001</code> (no-shows ÷ appointments that were due, per month,
+      in the clinic's time zone). Staging has no appointments until the booking tasks are built, so this runs on made-up
+      data from a fixed seed — the script is in the CareSlot example:</p>
+    <pre><code><span class="prompt">$</span> <span class="cmd">uv run</span> analysis/no_shows.py   <span class="comment"># in a copy of examples/clinic-appointments; DuckDB 2.0.1, ~3 s</span></code></pre>
+    <pre><code>Before reminders (Jan–Jun): 20.3 %   After (Jul–Dec): 10.1 %   change: -10.2 points
+
+Checks
+  PASS  same numbers on a second run
+  PASS  months add up to the table (due, no-shows)
+  PASS  no status is null
+  PASS  every rate is between 0 and 100 %
+  PASS  time zone: 0 appointments fall in a different month in UTC — months use Asia/Manila
+  PASS  join fan-out: no-shows with a reminder = 5334 rows but 4598 appointments — count DISTINCT</code></pre>
+    <p>The answer states the question, the number, its definition and its caveats: a before/after comparison is not proof
+      the reminders caused it, and the target (≤ 8 %) isn't met yet.</p>
+
+    <h3 id="ex-define">2. Define how a success metric is measured</h3>
+    <p>Giving CareSlot's four success metrics IDs found a gap: <code>MET-002</code>, "bookings made online", is measured by
+      "the booking channel", but nothing in the requirements records who made a booking — the patient online or the front
+      desk. It went into the BRD as an Open Question owned by the data analyst and the product owner. Found at
+      <code>/brd</code>, it is one sentence; found after launch, it is a month of data nobody can get back.</p>
+
+    <h3 id="ex-odd">3. Explain a strange number</h3>
+    <p>All three are real, from making the examples above:</p>
+    <ul>
+      <li><strong>0 no-shows in October</strong> where about 12 % was expected. Count by status: all 600,000 rows "booked". The
+        data generator's random number sat in a subquery that ran once, not once per row. Caught by "no value that can't be
+        right".</li>
+      <li><strong>Exactly twice as many reminder rows as no-shows</strong> where ~15 % retries were expected. DuckDB evaluated
+        the <code>random()</code> filter once per attempt number, not once per appointment. A ratio that is exactly 2 is a
+        reason to look.</li>
+      <li><strong>5,334 "no-shows with a reminder" for 4,598 no-shows.</strong> Correct data this time: a retried reminder adds a
+        row, so the join multiplies appointments. Count <code>DISTINCT</code> appointments, and compare row counts before and
+        after every join.</li>
+    </ul>
+
+    <h2 id="checks">What nexus Checks</h2>
+    <ul>
+      <li>Every success metric has an ID, says what is counted and which data measures it (requirements rule R7).</li>
+      <li>Your repository's own checks, from <code>AGENTS.md</code> → <code>## Commands</code> — not run is reported as not run.</li>
+      <li>The plan says whether a change is reversible, how big the backfill is, and how an answer will be cross-checked.</li>
+      <li><code>/apply</code> changes files only; queries read.</li>
+      <li>A change to a metric's definition or target re-plans the work that measures it.</li>
+    </ul>
+
+  </main>
+
+  <script>
+    function toggleTheme() {
+      var root = document.documentElement;
+      var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      if (next === 'light') { root.setAttribute('data-theme', 'light'); }
+      else { root.removeAttribute('data-theme'); }
+      localStorage.setItem('nexus-theme', next);
+      if (window.renderDiagrams) window.renderDiagrams();
+    }
+  </script>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs';
+    var blocks = Array.prototype.slice.call(document.querySelectorAll('pre.mermaid'));
+    blocks.forEach(function (b) { b.dataset.src = b.textContent; });
+    function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+    window.renderDiagrams = async function () {
+      var font = getComputedStyle(document.body).fontFamily;
+      mermaid.initialize({
+        startOnLoad: false, theme: 'base', securityLevel: 'strict',
+        flowchart: { curve: 'basis', htmlLabels: true, padding: 10, useMaxWidth: false, nodeSpacing: 30, rankSpacing: 35 },
+        themeVariables: {
+          fontFamily: font, fontSize: '13px',
+          background: css('--surface'), primaryColor: css('--surface2'), primaryTextColor: css('--white'),
+          primaryBorderColor: css('--border'), lineColor: css('--muted'), textColor: css('--text2'),
+          clusterBkg: css('--bg'), clusterBorder: css('--cyan-dim'), edgeLabelBackground: css('--surface'),
+          titleColor: css('--cyan')
+        },
+        themeCSS: '.node.step rect{stroke:' + css('--cyan') + ';}' +
+                  '.node.gate polygon{stroke:' + css('--yellow') + ';}' +
+                  '.node.human rect{stroke:' + css('--green') + ';}' +
+                  '.edgeLabel{color:' + css('--text2') + ';}'
+      });
+      blocks.forEach(function (b) { b.removeAttribute('data-processed'); b.innerHTML = ''; b.textContent = b.dataset.src; });
+      try { await mermaid.run({ nodes: blocks }); } catch (e) { /* CDN or parse failure: the diagram source stays visible as text */ }
+    };
+    window.renderDiagrams();
+  </script>
+  <script>
+    // Copy buttons on every command block: copies the commands themselves (no prompts, no comments).
+    (function () {
+      function clean(code) {
+        var c = code.cloneNode(true);
+        c.querySelectorAll('.prompt, .comment').forEach(function (n) { n.remove(); });
+        return c.textContent.split('\n').map(function (l) { return l.trim(); }).filter(Boolean).join('\n');
+      }
+      document.querySelectorAll('pre > code').forEach(function (code) {
+        var pre = code.parentNode;
+        if (pre.querySelector('.copy-btn')) return;
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'copy-btn'; b.textContent = 'copy';
+        b.addEventListener('click', function () {
+          var done = function () { b.textContent = 'copied!'; b.classList.add('copied');
+            setTimeout(function () { b.textContent = 'copy'; b.classList.remove('copied'); }, 2000); };
+          if (navigator.clipboard) navigator.clipboard.writeText(clean(code)).then(done, function () { b.textContent = 'select and copy'; });
+        });
+        pre.appendChild(b);
+      });
+    })();
+    // Role picker (training page): show only the steps for the chosen role; the init command follows it.
+    (function () {
+      var bar = document.querySelector('.role-picker');
+      if (!bar) return;
+      function pick(role) {
+        bar.querySelectorAll('button').forEach(function (b) { b.classList.toggle('active', b.dataset.role === role); });
+        var n = 0;
+        document.querySelectorAll('.step[data-roles]').forEach(function (s) {
+          var show = role === 'all' || s.dataset.roles.split(' ').indexOf(role) >= 0 || s.dataset.roles === 'everyone';
+          s.hidden = !show;
+          if (show) s.querySelector('.step-num').textContent = ++n;
+        });
+        var arg = { all: 'product', product: 'product', architect: 'architect', designer: 'designer', lead: 'developer', developer: 'developer', facilitator: 'developer' }[role];
+        document.querySelectorAll('.role-arg').forEach(function (s) { s.textContent = arg; });
+        try { localStorage.setItem('nexus-training-role', role); } catch (e) {}
+      }
+      bar.addEventListener('click', function (e) { if (e.target.dataset.role) pick(e.target.dataset.role); });
+      var saved = 'all';
+      try { saved = localStorage.getItem('nexus-training-role') || 'all'; } catch (e) {}
+      pick(bar.querySelector('[data-role="' + saved + '"]') ? saved : 'all');
+    })();
+  </script>
+</body>
+</html>

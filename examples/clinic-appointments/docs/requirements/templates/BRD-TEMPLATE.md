@@ -46,9 +46,9 @@
 
 ## 7. Success Metrics
 
-| Metric | Today | Target | Measured by | Serves |
-|---|---|---|---|---|
-| <metric> | <baseline> | <target and date> | <how> | BR-001 |
+| ID | Metric | Today | Target | Measured by | Serves |
+|---|---|---|---|---|---|
+| MET-001 | <metric: what is counted, over what> | <baseline> | <target and date> | <the data or report that measures it> | BR-001 |
 
 ## 8. Assumptions
 

@@ -35,6 +35,18 @@ Blast radius:    <from the active knowledge graph — what else references these
 God nodes touched: <list any with degree > 10>
 ```
 
+Add the part that fits the kind of work:
+
+- **Infrastructure:** `Diff:` the read-only command that shows the change and what you expect it to print (`tofu plan` →
+  "N to add, M to change, **0 to destroy**"; `kubectl diff -k <dir>`; the GitOps tool's diff). `Rollout:` how it reaches the
+  environment — the pull request and the pipeline or GitOps sync, never a command from here. `Rollback:` the revert and
+  what it does *not* undo (state, data, a sent email). Anything destroyed or replaced is named on its own line.
+- **Data engineering:** reversible or not (a down migration, or why there is none); the backfill and how many rows;
+  locks on large tables; the consumers that see the change; a backup or restore point before an irreversible step.
+- **Data analysis:** the question; the metric's definition (from its `MET-` row) and every assumption; the query or
+  notebook approach; the cross-checks you will run (totals against the source, row counts before and after each join,
+  nulls, time zone, values that can't be right); the output files and what the answer will look like.
+
 ### 3 — State constraints
 
 List which AGENTS.md rules and architecture decisions apply to this plan.
