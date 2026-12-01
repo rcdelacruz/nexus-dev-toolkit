@@ -345,7 +345,8 @@
 
     <h2 id="repo">The Team Repository <span class="time">part of the setup</span></h2>
     <p>On a real project this is your first job, before anyone else clones. In your copy, do it once so you know the steps:</p>
-    <pre><code><span class="comment"># name the reviewers: replace the team names with your people's GitHub names, then</span>
+    <pre><code><span class="comment"># name the reviewers: replace each @your-org/… team (developers, product, architects,</span>
+<span class="comment"># designers, devops, data) with your people's GitHub names, then</span>
 <span class="prompt">$</span> <span class="cmd">git mv</span> .github/CODEOWNERS.nexus-template .github/CODEOWNERS
 <span class="prompt">$</span> <span class="cmd">git</span> add -A &amp;&amp; git commit -m "chore: add code owners" &amp;&amp; git push</code></pre>
     <p>Then on GitHub: the repository's <strong>Settings → Branches</strong> → a rule for <code>main</code>: require a pull request and a

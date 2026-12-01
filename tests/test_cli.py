@@ -1218,6 +1218,20 @@ def test_codeowners_is_a_template_not_live(tmp_project):
     assert not (tmp_project / ".github" / "CODEOWNERS").exists()
 
 
+def test_codeowners_template_has_an_owner_for_every_role():
+    """Every role nexus init knows owns at least one path, and the catch-all comes first (last match wins)."""
+    from nexus_cli import _ROLES
+    team = {"developer": "developers", "product": "product", "architect": "architects",
+            "designer": "designers", "devops": "devops", "data": "data"}
+    assert set(team) == set(_ROLES), "a new role needs a team in this test and a line in the template"
+    lines = [ln.split() for ln in (Path(__file__).parent.parent / "tools" / "templates" / "CODEOWNERS").read_text().splitlines()
+             if ln.strip() and not ln.startswith("#")]
+    assert lines[0][0] == "*"
+    owners = {o for ln in lines for o in ln[1:]}
+    for role, t in team.items():
+        assert f"@your-org/{t}" in owners, f"no path is owned by the {role} role"
+
+
 def test_existing_codeowners_means_no_template(tmp_project):
     (tmp_project / ".github").mkdir()
     (tmp_project / ".github" / "CODEOWNERS").write_text("* @me\n")

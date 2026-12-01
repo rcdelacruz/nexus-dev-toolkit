@@ -467,7 +467,7 @@ flowchart TB
       <li><strong>The plan waits.</strong> <code>/plan</code> stops until a person approves it; nothing is written before that.</li>
       <li><strong>Validation is against the task, not a feeling.</strong> <code>/validate</code> checks each acceptance criterion as PASS / FAIL / PARTIAL and sorts issues into BLOCKER, FIX NOW and BACKLOG. A BLOCKER means the task is not done.</li>
       <li><strong>Every role has its own checks.</strong> The product, architect and designer commands validate their documents against a per-project guide — for example, every story cites the business rule it serves, and every design colour is a token.</li>
-      <li><strong>Owners review.</strong> <code>nexus init</code> writes a CODEOWNERS template, so a change to requirements, architecture, designs or code waits for the person who owns that folder.</li>
+      <li><strong>Owners review.</strong> <code>nexus init</code> writes a CODEOWNERS template, so a change to requirements, architecture, designs, Docker/CI/deployment, migrations or code waits for the person who owns that folder.</li>
     </ul>
     <h3>4. Traceability — the record the controls need</h3>
     <p>Every task row cites the IDs it implements. When a change request arrives, <code>record_change_request</code>
