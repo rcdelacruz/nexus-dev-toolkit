@@ -55,6 +55,9 @@ Open questions: <what's still unknown, owner>
 
 > Plan ready. Reply **go** to write the BRD, or correct anything above.
 
+A correction is not a go: change the plan, show it again and wait for **go** (measured on /design: a narrower scope
+was taken as the go-ahead and files were written).
+
 ## APPLY
 
 1. Stay on the current branch — don't create one (`/commit` does, when the user commits).

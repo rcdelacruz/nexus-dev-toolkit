@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tech Lead Guide — nexus v4</title>
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <meta name="description" content="The tech lead on a nexus v4 team: the team repository, the Day 0 app with /scaffold, and the task lists with /dev-tasks-planner — with a training: read a worked run, scaffold CareSlot with a guide card, plan its tasks alone." />
+  <script>
+    (function () {
+      var t = localStorage.getItem('nexus-theme');
+      if (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) t = 'light';
+      if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+    })();
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 110%; }
+
+    :root {
+      --bg: #121419;
+      --surface: #181b22;
+      --surface2: #1e222b;
+      --border: #2b303b;
+      --cyan: #22c3dc;
+      --cyan-dim: #4fb3c8;
+      --white: #e4e8ee;
+      --muted: #8a94a3;
+      --green: #3fd47a;
+      --yellow: #e8b931;
+      --text2: #aab3c0;
+      --row-border: #20242c;
+      --red: #ef4444;
+    }
+
+    :root[data-theme="light"] {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface2: #eef2f6;
+      --border: #d9e2ec;
+      --cyan: #0e7490;
+      --cyan-dim: #0b6578;
+      --white: #0f172a;
+      --green: #15803d;
+      --yellow: #946200;
+      --text2: #3d4a5c;
+      --row-border: #e5eaf0;
+      --red: #b91c1c;
+      --muted: #556275;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--white);
+      transition: background 0.2s, color 0.2s;
+      font-family: "SF Mono", "Fira Code", "JetBrains Mono", monospace;
+      min-height: 100vh;
+      display: flex;
+    }
+
+    nav {
+      width: 220px;
+      min-height: 100vh;
+      border-right: 1px solid var(--border);
+      padding: 2rem 1.25rem;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+
+    .nav-logo { color: var(--cyan); font-size: 1rem; font-weight: bold; margin-bottom: 0.25rem; }
+    .nav-version { color: var(--muted); font-size: 0.65rem; margin-bottom: 2rem; }
+
+    .nav-section {
+      color: var(--muted);
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.5rem;
+      margin-top: 1.5rem;
+    }
+
+    nav a {
+      display: block;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.75rem;
+      padding: 0.3rem 0;
+      transition: color 0.15s;
+    }
+
+    nav a:hover, nav a.active { color: var(--cyan); }
+    nav a.sub { padding-left: 1rem; font-size: 0.7rem; }
+
+    main {
+      flex: 1;
+      padding: 3rem 3rem 5rem;
+      max-width: 1100px;
+      min-width: 0; /* wide code blocks scroll inside their own box instead of widening the page */
+    }
+
+    h1 { color: var(--white); font-size: 1.5rem; margin-bottom: 0.5rem; }
+
+    h2 {
+      color: var(--white);
+      font-size: 1rem;
+      margin-top: 3rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h3 { color: var(--cyan); font-size: 0.85rem; margin-top: 1.75rem; margin-bottom: 0.75rem; }
+
+    p { color: var(--muted); font-size: 0.8rem; line-height: 1.7; margin-bottom: 1rem; }
+
+    .lead { color: var(--text2); font-size: 0.85rem; margin-bottom: 2rem; }
+
+    ul { margin: 0 0 1rem 1.25rem; }
+    li { color: var(--muted); font-size: 0.8rem; line-height: 1.7; margin-bottom: 0.35rem; }
+    li strong { color: var(--text2); font-weight: normal; }
+
+    pre {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.25rem;
+      overflow-x: auto;
+      position: relative;
+    }
+
+    pre code { color: var(--white); font-size: 0.8rem; line-height: 1.6; }
+
+    .prompt { color: var(--muted); }
+    .cmd { color: var(--cyan); }
+    .comment { color: var(--muted); }
+    .str { color: var(--green); }
+    .skill { color: var(--yellow); }
+    .fail { color: var(--red); }
+    .pass { color: var(--green); }
+
+    .callout {
+      background: var(--surface);
+      border-left: 3px solid var(--cyan);
+      border-radius: 0 6px 6px 0;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.25rem;
+      font-size: 0.78rem;
+      color: var(--text2);
+      line-height: 1.6;
+    }
+
+    .callout.warn { border-color: var(--yellow); }
+
+    table { width: 100%; border-collapse: collapse; margin-bottom: 1.25rem; font-size: 0.78rem; }
+
+    th {
+      color: var(--muted);
+      text-align: left;
+      padding: 0.4rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      font-weight: normal;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-size: 0.65rem;
+    }
+
+    td {
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--row-border);
+      color: var(--text2);
+      vertical-align: top;
+    }
+
+    td code, p code, li code { color: var(--cyan); font-size: 0.78rem; }
+    tr:last-child td { border-bottom: none; }
+
+    .back {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.72rem;
+      margin-bottom: 2rem;
+      transition: color 0.15s;
+    }
+
+    .back:hover { color: var(--cyan); }
+
+    .badge {
+      display: inline-block;
+      border: 1px solid var(--yellow);
+      color: var(--yellow);
+      border-radius: 4px;
+      padding: 0.15rem 0.55rem;
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 1rem;
+    }
+
+    .theme-btn {
+      position: fixed;
+      top: 0.75rem;
+      right: 0.75rem;
+      z-index: 20;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 4px;
+      padding: 0.25rem 0.6rem;
+      font-family: inherit;
+      font-size: 0.7rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .theme-btn:hover { color: var(--cyan); border-color: var(--cyan); }
+    .theme-btn::after { content: "light"; }
+    :root[data-theme="light"] .theme-btn::after { content: "dark"; }
+
+    .diagram { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 1rem; margin-bottom: 1.25rem; overflow-x: auto; }
+    .diagram pre.mermaid { background: none; border: 0; padding: 0; margin: 0; color: var(--muted); font-size: 0.75rem; white-space: pre; }
+    .diagram svg { display: block; margin: 0 auto; }
+
+    @media (max-width: 640px) {
+      nav { display: none; }
+      main { padding: 2rem 1.25rem 4rem; }
+      table { display: block; overflow-x: auto; } /* wide tables scroll inside their own box */
+    }
+    /* Readability: paragraphs in a text font, body text at ~8.5:1 contrast in both themes
+       (was 4.2:1 dark / 4.5:1 light), monospace kept for code, commands and headings. */
+    p, li, td, .lead, .callout { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif; }
+    p, li { color: var(--text2); font-size: 0.875rem; }
+    td { font-size: 0.82rem; }
+    p strong, li strong { color: var(--white); }
+    code, pre, kbd, samp { font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; }
+      .copy-btn { position: absolute; top: 0.5rem; right: 0.5rem; background: var(--surface); border: 1px solid var(--border); color: var(--muted); padding: 0.2rem 0.5rem; border-radius: 3px; font-family: inherit; font-size: 0.65rem; cursor: pointer; transition: all 0.15s; }
+    .copy-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    .copy-btn.copied { border-color: var(--green); color: var(--green); }
+    pre { position: relative; padding-right: 4.5rem; }
+    .steps { display: flex; flex-direction: column; gap: 1.25rem; margin-bottom: 1.5rem; }
+    .step { display: flex; gap: 1rem; align-items: flex-start; }
+    .step[hidden] { display: none; }
+    .step-num { background: var(--cyan-dim); color: var(--bg); width: 1.5rem; height: 1.5rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; flex-shrink: 0; margin-top: 0.1rem; }
+    .step-content { flex: 1; min-width: 0; }
+    .step-title { color: var(--white); font-size: 0.82rem; margin-bottom: 0.35rem; }
+    .step-desc { color: var(--text2); font-size: 0.85rem; line-height: 1.7; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif; }
+    .step-desc code { font-size: 0.8rem; }
+    .step-desc strong { color: var(--white); }
+    .step-who { color: var(--cyan); font-size: 0.72rem; margin-left: 0.5rem; }
+    .step-content pre { margin: 0.5rem 0 0.75rem; }
+    .role-picker { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 1.75rem; }
+    .role-picker button { background: var(--surface); border: 1px solid var(--border); color: var(--text2); padding: 0.4rem 0.8rem; border-radius: 999px; font-family: inherit; font-size: 0.75rem; cursor: pointer; }
+    .role-picker button.active { border-color: var(--cyan); color: var(--cyan); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.25rem 0.25rem; margin-bottom: 1.25rem; }
+    .card h3 { margin-top: 0; }
+    .card table { margin-bottom: 0.75rem; }
+    .card td:first-child { width: 7.5rem; color: var(--white); font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; font-size: 0.75rem; }
+    .time { color: var(--muted); font-size: 0.72rem; font-weight: normal; margin-left: 0.5rem; }
+</style>
+</head>
+
+<body>
+
+  <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle light/dark mode"></button>
+
+  <nav>
+    <div class="nav-logo">NEXUS</div>
+    <div class="nav-version">v3.2.1</div>
+
+    <div class="nav-section">Tech Lead Guide</div>
+    <a href="#who">What you'll be able to do</a>
+    <a href="#setup">Before the session</a>
+    <a href="#repo">The team repository</a>
+    <a href="#watch">1 · Read a worked run</a>
+    <a href="#card">2 · /scaffold with the card</a>
+    <a href="#c-evaluate" class="sub">the summary</a>
+    <a href="#c-plan" class="sub">the plan</a>
+    <a href="#c-apply" class="sub">/apply and the build gate</a>
+    <a href="#c-use" class="sub">use it, then commit</a>
+    <a href="#alone">3 · The task lists alone</a>
+    <a href="#check">4 · Check yourself</a>
+    <a href="#facilitator">For the facilitator</a>
+    <a href="#measured">Our own run (measured)</a>
+
+    <div class="nav-section">Links</div>
+    <a href="/">← Home</a>
+    <a href="/docs">Docs</a>
+    <a href="/docs#v4">nexus v4 (preview)</a>
+    <a href="/v3-vs-v4">v3 vs v4</a>
+    <a href="/training">Team Training</a>
+
+    <div class="nav-section">Role guides</div>
+    <a href="/product-guide">Product owner</a>
+    <a href="/architect-guide">Architect</a>
+    <a href="/designer-guide">Designer</a>
+    <a href="/techlead-guide">Tech lead</a>
+    <a href="/developer-guide">Developer</a>
+    <a href="/devops-guide">DevOps</a>
+    <a href="/data-guide">Data engineer, analyst</a>
+    <a href="/git-guide">Git guide</a>
+
+    <div class="nav-section">More</div>
+    <a href="/example">Example: CareSlot</a>
+    <a href="/factory">AI Software Factory</a>
+    <a href="/changelog#v4">Changelog</a>
+  </nav>
+
+  <main>
+    <a href="/" class="back">← back to home</a>
+
+    <div class="badge">nexus v4 — preview (pre-release)</div>
+    <h1>Tech Lead Guide</h1>
+    <p class="lead">Your part of a nexus v4 team: you set up the repository, turn the approved architecture and screens into
+      a working Day 0 app with <code>/scaffold</code>, and split the work into task lists with <code>/dev-tasks-planner</code>.
+      This page is also your training — about 2.5–3 hours, most of it Claude building while you read. You read how the scaffold was built in our own run, build it yourself with a guide card,
+      then plan the tasks alone.</p>
+    <div class="callout warn"><strong>Preview.</strong> nexus v4 isn't on PyPI yet. This page runs it as <code>nexus4</code>, next to your nexus 3, which stays exactly as it is.</div>
+
+    <h2 id="who">What You'll Be Able to Do</h2>
+    <ul>
+      <li>Set up the team's repository so every change reaches <code>main</code> through a reviewed pull request.</li>
+      <li>Run <code>/scaffold</code> once and tell a working Day 0 app from a set of empty screens.</li>
+      <li>Send the gaps the scaffold finds back to the architect and designer instead of inventing answers.</li>
+      <li>Plan one task list per epic that developers, DevOps and data people can pick up the next morning.</li>
+    </ul>
+    <p>You work on <strong>CareSlot</strong>, the made-up clinic booking app from the <a href="/example" style="color:var(--cyan)">example</a>, at the point where the tech lead starts:
+      the client's notes, the BRD and PRD, the architecture with its epics, and the screens are written and merged. There is no code yet.</p>
+
+    <h2 id="setup">Before the Session <span class="time">10 min</span></h2>
+    <p>Install once: Claude Code, git, the GitHub CLI (<code>gh auth login</code>), <a href="https://docs.astral.sh/uv/" style="color:var(--cyan)">uv</a>, Node.js, Docker, and the nexus 4 preview —
+      the first step of the <a href="/training" style="color:var(--cyan)">team training</a> has the commands. Then make your own copy of CareSlot at the tech lead's starting point:</p>
+    <pre><code><span class="prompt">$</span> <span class="cmd">gh repo create</span> careslot-lead --private --clone &amp;&amp; <span class="cmd">cd</span> careslot-lead
+<span class="prompt">$</span> <span class="cmd">curl</span> -fLO https://v4-preview.nexus-coderstudio.pages.dev/careslot-techlead-start.zip &amp;&amp; unzip -q careslot-techlead-start.zip &amp;&amp; rm careslot-techlead-start.zip
+<span class="prompt">$</span> <span class="cmd">nexus4 init</span> . --role developer
+<span class="prompt">$</span> <span class="cmd">git</span> add -A &amp;&amp; git commit -m "chore: add client pack, docs and nexus setup" &amp;&amp; git branch -M main &amp;&amp; git push -u origin main
+<span class="prompt">$</span> <span class="cmd">claude</span></code></pre>
+    <p>The zip holds what the tech lead receives: <code>docs/requirements/</code> (the client's notes, BRD, PRD),
+      <code>docs/arch-docs/careslot/</code> (the architecture and one ADR file per epic) and <code>docs/designs/</code>
+      (the design system and the CareSlot screens). <code>nexus4 init</code> asks which knowledge graph to use — <em>none</em> is fine here.</p>
+
+    <h2 id="repo">The Team Repository <span class="time">part of the setup</span></h2>
+    <p>On a real project this is your first job, before anyone else clones. In your copy, do it once so you know the steps:</p>
+    <pre><code><span class="comment"># name the reviewers: replace the team names with your people's GitHub names, then</span>
+<span class="prompt">$</span> <span class="cmd">git mv</span> .github/CODEOWNERS.nexus-template .github/CODEOWNERS
+<span class="prompt">$</span> <span class="cmd">git</span> add -A &amp;&amp; git commit -m "chore: add code owners" &amp;&amp; git push</code></pre>
+    <p>Then on GitHub: the repository's <strong>Settings → Branches</strong> → a rule for <code>main</code>: require a pull request and a
+      review from code owners. Invite the team under <strong>Settings → Collaborators</strong>. From now on nobody — you included —
+      pushes to <code>main</code> directly.</p>
+
+    <h2 id="watch">1 · Read a worked run <span class="time">15 min</span></h2>
+    <p>Self-paced: before you type anything, read how this step went in our own run — the measured results are at the end of
+      this page. These three moments are what to look for in Claude's output when you do it yourself:</p>
+    <ul>
+      <li><strong>The first summary lists gaps</strong> — requirements with nowhere to live in the data model, screens with no frame. In our run: no column for the visit reason the schedule shows, nowhere to store the sign-in lockout, no frame for the doctor's own day. The scaffold doesn't invent answers; it lists them.</li>
+      <li><strong>The plan stops and asks</strong> — for example to confirm the clinics' time zone. Nothing is written before <code>/apply</code>.</li>
+      <li><strong>The build gate finds real problems</strong> — in our run <code>/validate</code> fixed a failing format check, a schedule table the keyboard couldn't reach, and a header 4 px shorter than the frame, then broke its two new checks on purpose to prove they can fail.</li>
+    </ul>
+
+    <h2 id="card">2 · /scaffold With the Card <span class="time">about 75 min</span></h2>
+    <p>Now you scaffold your copy. One card per stop: what to type, what to read, how to answer, and what done looks like.
+      The answers are examples — say it your own way. Most of this time is Claude building; read its output while it works.</p>
+
+    <div class="card" id="c-evaluate">
+      <h3>/scaffold — the summary</h3>
+      <table><tbody>
+        <tr><td>type</td><td><code>/scaffold</code></td></tr>
+        <tr><td>read</td><td><strong>EVALUATE</strong>: the stack it read from the architecture's Choice lines, the data model, the design tokens and components, the four screens — and <strong>Gaps to raise with the architect and designer</strong>. In our run it listed 7, for example "No visit-reason column on <code>appointment</code>: AC-014 requires a visit reason".</td></tr>
+        <tr><td>answer</td><td><code>yes, that summary is right</code> — or correct what it misread. Don't answer a gap by inventing the missing decision: note it for the architect or designer (it goes back through <code>/change-request</code>).</td></tr>
+        <tr><td>done</td><td>You can say which stack it will build, which screens, and which gaps you'll send back.</td></tr>
+      </tbody></table>
+    </div>
+
+    <div class="card" id="c-plan">
+      <h3>The plan</h3>
+      <table><tbody>
+        <tr><td>type</td><td>nothing new — it answers your confirmation with the <strong>PLAN</strong> and stops</td></tr>
+        <tr><td>read</td><td>The project structure, the database schema (does it match the architecture's data model?), the environment variables, the mock sign-in (which email gives which role), every screen with what works on Day 0, <code>AGENTS.md</code>'s commands, Docker and CI. Then the questions it ends with.</td></tr>
+        <tr><td>answer</td><td>Answer its questions in the same message as the approval: <code>/apply — the time zone is Asia/Manila</code>. Change anything now: it's the cheapest moment.</td></tr>
+        <tr><td>done</td><td>You agree with the screen table — every screen, every role, what each action answers.</td></tr>
+      </tbody></table>
+    </div>
+
+    <div class="card" id="c-apply">
+      <h3>/apply, then /validate — the build gate</h3>
+      <table><tbody>
+        <tr><td>type</td><td><code>/apply</code>; when it says "Ready to /validate", <code>/validate</code></td></tr>
+        <tr><td>read</td><td>Claude Code asks before it edits files and runs commands — read and approve. <strong>Approve the change to <code>.pre-commit-config.yaml</code></strong> (it adds the stack's formatter, linter and type check next to the commit-message check). <strong>APPLY COMPLETE</strong>: created, changed, "Changed from the plan", "Skipped or blocked". <strong>VALIDATE COMPLETE</strong>: every command in <code>AGENTS.md</code> with its result, the criteria, what it fixed, what it couldn't run.</td></tr>
+        <tr><td>answer</td><td>A check it couldn't run is "not run", never passed — if <code>docker build</code> needs your approval or your Docker is off, say <code>run docker build now</code> or note it for CI. When it asks to delete its own temporary files outside the repository, approve.</td></tr>
+        <tr><td>done</td><td>Every <code>AGENTS.md</code> command exits 0; the gaps are written down (our run: <code>knowledge/design-system.md</code>, 13 of them).</td></tr>
+      </tbody></table>
+    </div>
+
+    <div class="card" id="c-use">
+      <h3>Use it, then commit</h3>
+      <table><tbody>
+        <tr><td>type</td><td>The dev server line from <code>AGENTS.md</code> → <code>## Commands</code> (ours: <code>uv run python manage.py migrate &amp;&amp; uv run python manage.py tailwind runserver</code>), then open it in your browser</td></tr>
+        <tr><td>read</td><td>Sign in as each demo account the sign-in page lists. Click every link; submit every form, wrong and right. Our run: the patient booked a slot ("Booked: Tue 1 Dec, 09:00") and cancelled with a reason; the front desk marked a no-show and downloaded the report CSV; the doctor saw only their own day, read-only.</td></tr>
+        <tr><td>answer</td><td><code>the doctor can see the Book link — hide it</code> for anything that looks or behaves unlike the frame.</td></tr>
+        <tr><td>done</td><td>Every screen shows its frame's content and every action answers — nothing saved. Then <code>/code-review</code>, read the diff, <code>/commit</code>, <code>/create-pr</code>; merge after review. Day 0 is a working app, not a set of empty screens.</td></tr>
+      </tbody></table>
+    </div>
+
+    <h2 id="alone">3 · The Task Lists Alone <span class="time">45 min</span></h2>
+    <p>No card. Once your scaffold is committed, plan the work:</p>
+    <pre><code><span class="prompt">&gt;</span> <span class="skill">/dev-tasks-planner</span> careslot based on docs/arch-docs/careslot/</code></pre>
+    <p>You're done when:</p>
+    <ul>
+      <li>there is <strong>one CSV per epic</strong> in <code>docs/dev-tasks/careslot/</code> (CareSlot has four: booking, schedule, notifications, platform);</li>
+      <li>every task's description <strong>names files that exist</strong> in your scaffold — or a folder the task itself creates — and every row has <code>TRACE_IDS</code>;</li>
+      <li>the <code>ROLE</code> column gives the staging and alert tasks to <code>DevOps</code> and the figures, restore and import to <code>Data</code>;</li>
+      <li>work the scaffold already built is in the lists as <code>Done</code>, saying what replaces its mock later;</li>
+      <li><code>/evaluate</code> with no task ID (as a developer would run it) lists tasks that are ready to start — ask Claude <code>which tasks are ready?</code>;</li>
+      <li>you've read every file, and they're in a pull request.</li>
+    </ul>
+    <p>Stuck? Ask Claude, not the facilitator: <code>which epic is this story in?</code>, <code>which file does this task change, and does it exist?</code>, <code>which tasks can start tomorrow morning?</code></p>
+
+    <h2 id="check">4 · Check Yourself <span class="time">15 min</span></h2>
+    <p>Answer in your own words, then open the answer.</p>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">1. Why does the scaffold run only after the architecture and the designs are merged?</summary><p>It reads both: the stack comes from the architecture's Choice lines and every screen from the frames. Scaffolding earlier means guessing either — and rebuilding when they land.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">2. The scaffold found a requirement with no column for it. Why not just add one?</summary><p>The data model is the architect's decision, recorded in the architecture and an ADR. A column added in the scaffold is a decision nobody reviewed — send it back as a gap instead.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">3. The build gate passed. Why still click through every screen as every role?</summary><p>The gate proves the pages answer 200; only using them shows a page that reloads itself, a form that goes nowhere or a role that sees the wrong screen. Day 0 is a working app, not a set of shells.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">4. Why plan the tasks after the scaffold is merged, not before?</summary><p>Every task names the files it changes. Before the scaffold those files don't exist, so the plan would point at guesses.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">5. Why one task list per epic, with IDs unique across the module?</summary><p>An epic is a module someone owns; one file each keeps their reviews apart. Unique IDs let a task depend on one in another file, and let a change request name exactly the tasks it touches.</p></details>
+    <p>Then the facilitator reviews your scaffold and task-list pull requests with you.</p>
+
+    <h2 id="facilitator">For the Facilitator</h2>
+    <p>The training is self-paced: each trainee works through the page at their own speed. The facilitator guides — answers a question with a question, notices who is stuck and for how long, and reviews each pull request. They don't run the steps for anyone.</p>
+    <table>
+      <thead><tr><th>Part</th><th>Your job</th><th>Watch for</th></tr></thead>
+      <tbody>
+        <tr><td>Before</td><td>Have every trainee finish the setup and the repository steps before the session.</td><td>Docker not running; Node.js missing (the scaffold's CSS build may need it); <code>gh auth login</code> not done.</td></tr>
+        <tr><td>1 · Worked run</td><td>Be there for questions; point to the three moments if someone skims them.</td><td>Skipping straight to typing — the worked run shows what to read.</td></tr>
+        <tr><td>2 · Card</td><td>Walk the room while <code>/apply</code> runs (ours took 22 minutes). Make sure everyone reads the gaps list.</td><td>A gap "fixed" by inventing a column or a screen; the <code>.pre-commit-config.yaml</code> approval declined; a trainee who never opens the app in a browser.</td></tr>
+        <tr><td>3 · Alone</td><td>Answer questions with a question: "what did the planner's summary say about that?"</td><td>Tasks that name files that don't exist; a task list nobody read; write down where each person got stuck and for how long.</td></tr>
+        <tr><td>4 · Check</td><td>Review the scaffold and task-list pull requests with each author.</td><td>Unsent gaps; a scaffold committed with a check "not run" and nobody noting it for CI.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="measured">Our Own Run (measured)</h2>
+    <p>We ran this guide end to end on 1 December 2026: the setup above in an empty repository, then every step through Claude Code
+      (2.1.333, non-interactive, nobody reading — so these are Claude's times, not yours).</p>
+    <table>
+      <thead><tr><th>Step</th><th>Claude's time</th><th>What it produced</th></tr></thead>
+      <tbody>
+        <tr><td><code>/scaffold</code> — summary</td><td>114 s</td><td>stack, data model, design, 4 screens; 7 gaps for the architect and designer</td></tr>
+        <tr><td>the plan</td><td>132 s</td><td>structure, schema, mock sign-in, screen table; asked to confirm the time zone</td></tr>
+        <tr><td><code>/apply</code></td><td>1,354 s (22 min 34 s)</td><td>Django project with 6 apps, 4 screens on mock data, Docker, CI, <code>AGENTS.md</code>; 33 tests. Blocked: the <code>.pre-commit-config.yaml</code> change (we then applied it, as your approval would) and <code>docker build</code></td></tr>
+        <tr><td><code>/validate</code></td><td>765 s (12 min 45 s)</td><td>every check passed (ruff, format, mypy, 37 tests on SQLite and on PostgreSQL 16, migrations, <code>check --deploy</code>); fixed a format failure, a keyboard-access problem and a header height; criteria 23 of 25, 2 partial because <code>docker build</code> could not run on our machine (not run)</td></tr>
+        <tr><td>Used in Chrome (by hand)</td><td>—</td><td>patient, front desk and doctor each landed on their own screen; booking, cancelling with a reason, marking a no-show and the CSV download all answered; 0 console errors, 0 failed requests</td></tr>
+        <tr><td><code>/dev-tasks-planner</code></td><td>245 s + 57 s + 447 s</td><td>4 CSVs, 40 tasks (11 Done for Day 0 work); every row with <code>TRACE_IDS</code>; ROLE DevOps and Data on the platform list; the task board showed 6 ready tasks and no unknown dependency</td></tr>
+      </tbody>
+    </table>
+    <p>About 40 minutes of Claude's time for the scaffold and 12½ for the task lists. Your own time adds the reading and the
+      browser check — not measured yet; the first pilot will. Not run: <code>docker build</code> (our machine's Docker builder
+      failed; CI's first run builds the image) and <code>/code-review</code> on the scaffold.</p>
+
+  </main>
+
+  <script>
+    function toggleTheme() {
+      var root = document.documentElement;
+      var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      if (next === 'light') { root.setAttribute('data-theme', 'light'); }
+      else { root.removeAttribute('data-theme'); }
+      localStorage.setItem('nexus-theme', next);
+      if (window.renderDiagrams) window.renderDiagrams();
+    }
+  </script>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs';
+    var blocks = Array.prototype.slice.call(document.querySelectorAll('pre.mermaid'));
+    blocks.forEach(function (b) { b.dataset.src = b.textContent; });
+    function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+    window.renderDiagrams = async function () {
+      var font = getComputedStyle(document.body).fontFamily;
+      mermaid.initialize({
+        startOnLoad: false, theme: 'base', securityLevel: 'strict',
+        flowchart: { curve: 'basis', htmlLabels: true, padding: 10, useMaxWidth: false, nodeSpacing: 30, rankSpacing: 35 },
+        themeVariables: {
+          fontFamily: font, fontSize: '13px',
+          background: css('--surface'), primaryColor: css('--surface2'), primaryTextColor: css('--white'),
+          primaryBorderColor: css('--border'), lineColor: css('--muted'), textColor: css('--text2'),
+          clusterBkg: css('--bg'), clusterBorder: css('--cyan-dim'), edgeLabelBackground: css('--surface'),
+          titleColor: css('--cyan')
+        },
+        themeCSS: '.node.step rect{stroke:' + css('--cyan') + ';}' +
+                  '.node.gate polygon{stroke:' + css('--yellow') + ';}' +
+                  '.node.human rect{stroke:' + css('--green') + ';}' +
+                  '.edgeLabel{color:' + css('--text2') + ';}'
+      });
+      blocks.forEach(function (b) { b.removeAttribute('data-processed'); b.innerHTML = ''; b.textContent = b.dataset.src; });
+      try { await mermaid.run({ nodes: blocks }); } catch (e) { /* CDN or parse failure: the diagram source stays visible as text */ }
+    };
+    window.renderDiagrams();
+  </script>
+  <script>
+    // Copy buttons on every command block: copies the commands themselves (no prompts, no comments).
+    (function () {
+      function clean(code) {
+        var c = code.cloneNode(true);
+        c.querySelectorAll('.prompt, .comment').forEach(function (n) { n.remove(); });
+        return c.textContent.split('\n').map(function (l) { return l.trim(); }).filter(Boolean).join('\n');
+      }
+      document.querySelectorAll('pre > code').forEach(function (code) {
+        var pre = code.parentNode;
+        if (pre.querySelector('.copy-btn')) return;
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'copy-btn'; b.textContent = 'copy';
+        b.addEventListener('click', function () {
+          var done = function () { b.textContent = 'copied!'; b.classList.add('copied');
+            setTimeout(function () { b.textContent = 'copy'; b.classList.remove('copied'); }, 2000); };
+          if (navigator.clipboard) navigator.clipboard.writeText(clean(code)).then(done, function () { b.textContent = 'select and copy'; });
+        });
+        pre.appendChild(b);
+      });
+    })();
+    // Role picker (training page): show only the steps for the chosen role; the init command follows it.
+    (function () {
+      var bar = document.querySelector('.role-picker');
+      if (!bar) return;
+      function pick(role) {
+        bar.querySelectorAll('button').forEach(function (b) { b.classList.toggle('active', b.dataset.role === role); });
+        var n = 0;
+        document.querySelectorAll('.step[data-roles]').forEach(function (s) {
+          var show = role === 'all' || s.dataset.roles.split(' ').indexOf(role) >= 0 || s.dataset.roles === 'everyone';
+          s.hidden = !show;
+          if (show) s.querySelector('.step-num').textContent = ++n;
+        });
+        var arg = { all: 'product', product: 'product', architect: 'architect', designer: 'designer', lead: 'developer', developer: 'developer', facilitator: 'developer' }[role];
+        document.querySelectorAll('.role-arg').forEach(function (s) { s.textContent = arg; });
+        try { localStorage.setItem('nexus-training-role', role); } catch (e) {}
+      }
+      bar.addEventListener('click', function (e) { if (e.target.dataset.role) pick(e.target.dataset.role); });
+      var saved = 'all';
+      try { saved = localStorage.getItem('nexus-training-role') || 'all'; } catch (e) {}
+      pick(bar.querySelector('[data-role="' + saved + '"]') ? saved : 'all');
+    })();
+  </script>
+</body>
+</html>

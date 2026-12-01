@@ -1,0 +1,17 @@
+{# DES-001 Book Appointment — the #slots part of "Frame - Book Appointment.dc.html": messages, free times, the Book button. A booking posted by htmx swaps this fragment (BOOK-003). #}
+<div id="slots">
+  {% if booked %}{% include "components/success.html" with message="Booked: "|add:booked %}{% endif %}
+  {% if error %}{% include "components/field_error.html" with message=error %}{% endif %}
+  <p class="field-label">Free times · {{ day|date:"D j M" }}</p>
+  {% if slots %}
+  <div class="slots">
+    {% for s in slots %}{% if s.taken %}<button class="slot" disabled title="Taken">{{ s.label }}</button>{% else %}<a class="slot" href="?doctor={{ doctor.id }}&day={{ day|date:'Y-m-d' }}&slot={{ s.label }}"{% if s.label == chosen %} aria-pressed="true"{% endif %}>{{ s.label }}</a>{% endif %}{% endfor %}
+  </div>
+  <form method="post" hx-post="{% url 'booking:book' %}" hx-target="#slots" hx-swap="outerHTML" hx-disabled-elt="find button">{% csrf_token %}
+    <input type="hidden" name="doctor" value="{{ doctor.id }}"><input type="hidden" name="day" value="{{ day|date:'Y-m-d' }}"><input type="hidden" name="slot" value="{{ chosen }}">
+    {% if chosen %}<button class="btn btn-block">Book {{ day|date:"D j M" }}, {{ chosen }}</button>{% else %}<button class="btn btn-block" disabled>Pick a time</button>{% endif %}
+  </form>
+  {% else %}
+  {% include "components/empty_state.html" with message="No free slots on this day" hint="Try another day — new slots open every morning." %}
+  {% endif %}
+</div>

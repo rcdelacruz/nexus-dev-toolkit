@@ -13,7 +13,7 @@ services:
   beat:
     build: .
     env_file: .env
-    command: celery -A careslot beat -l info   # exactly one instance (ADR-…-E001-003)
+    command: celery -A careslot beat -l info   # exactly one instance (ADR-CARESLOT-E003-001)
     depends_on: [redis]
   db:
     image: postgres:16

@@ -38,6 +38,20 @@ from tools.epav.formats import ids, tasks  # noqa: E402
 EXAMPLE = ROOT / "examples" / "clinic-appointments"
 PACK = ROOT / "examples" / "careslot-client-pack"
 PACK_ZIP = ROOT / "public" / "careslot-client-pack.zip"
+# The developer training starts from the example as it is: Day 0 built, tasks planned, BOOK-001 To Do.
+DEV_ZIP = ROOT / "public" / "careslot-developer-start.zip"
+# Role trainings that start before the code exists: the client pack plus only what was written before that
+# role's step (the example's files under these prefixes). Unzipped in an empty repository root.
+ROLE_STARTS = {
+    "architect": ("docs/requirements/",),
+    "designer": ("docs/requirements/", "docs/arch-docs/"),
+    "techlead": ("docs/requirements/", "docs/arch-docs/", "docs/designs/"),
+}
+ROLE_ZIP = {role: ROOT / "public" / f"careslot-{role}-start.zip" for role in ROLE_STARTS}
+# The data engineer's training starts later: BOOK-001/003/004 built (written with nexus, checked on PostgreSQL).
+DATA_OVERLAY = ROOT / "examples" / "careslot-training" / "data-engineer"
+DATA_OVERLAY_DONE = ("BOOK-001", "BOOK-003", "BOOK-004")
+DATA_ZIP = ROOT / "public" / "careslot-data-engineer-start.zip"
 _SKIP_NAMES = ("__pycache__", ".ruff_cache", ".DS_Store", "node_modules", ".venv", "db.sqlite3", "graphify-out")
 _COPY_SKIP = shutil.ignore_patterns("__pycache__", ".ruff_cache", ".DS_Store", "node_modules", ".venv", "db.sqlite3", "graphify-out")
 MODULE = "careslot"
@@ -209,6 +223,68 @@ def pack_zip_bytes(pack: Path) -> bytes:
     return buf.getvalue()
 
 
+def _zip(files: dict[str, bytes]) -> bytes:
+    """A byte-for-byte reproducible zip: sorted entries, fixed timestamps, 0644."""
+    import io
+    import zipfile
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for name in sorted(files):
+            info = zipfile.ZipInfo(name, date_time=(2026, 12, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            z.writestr(info, files[name])
+    return buf.getvalue()
+
+
+def _tracked(example: Path, *paths: str) -> dict[str, bytes]:
+    out = subprocess.run(["git", "ls-files", "-z", "--", *(paths or (".",))], cwd=example, check=True,
+                         capture_output=True).stdout.decode()
+    return {r: (example / r).read_bytes() for r in sorted(out.split("\0"))
+            if r and (example / r).is_file() and not {"graphify-out", "__pycache__"} & set(Path(r).parts)}
+
+
+def _pack_sources(pack: Path) -> dict[str, bytes]:
+    """The client pack at its project paths (no later/: the change request arrives mid-build)."""
+    return {_pack_target(f.relative_to(pack)): f.read_bytes()
+            for f in sorted(p for p in pack.rglob("*") if p.is_file() and p.name != ".DS_Store"
+                            and "later" not in p.relative_to(pack).parts
+                            and not {"graphify-out", "__pycache__"} & set(p.relative_to(pack).parts))}
+
+
+def dev_files(example: Path, pack: Path) -> dict[str, bytes]:
+    """The team repository as developers receive it: the client pack's notes and old-system export (the real
+    repository has them from day one) plus the example's tracked files (git ls-files: no caches, no build
+    output, no local tool output)."""
+    return {**_pack_sources(pack), **_tracked(example)}
+
+
+def dev_zip_bytes(example: Path, pack: Path = PACK) -> bytes:
+    """careslot-developer-start.zip — unzipped in an empty repository root."""
+    return _zip(dev_files(example, pack))
+
+
+def data_engineer_zip_bytes(example: Path, pack: Path = PACK, overlay: Path = DATA_OVERLAY) -> bytes:
+    """careslot-data-engineer-start.zip — the developer start with BOOK-001/003/004 built (the overlay's files)
+    and marked Done: PLAT-004's import needs the double-booking rule BOOK-004 adds."""
+    files = dev_files(example, pack)
+    files.update({f.relative_to(overlay).as_posix(): f.read_bytes() for f in sorted(overlay.rglob("*"))
+                  if f.is_file() and f.name != ".DS_Store" and "__pycache__" not in f.parts})
+    rel = "docs/dev-tasks/careslot/booking-tasks.csv"
+    with tempfile.TemporaryDirectory() as tmp:
+        csv_path = Path(tmp) / "booking-tasks.csv"
+        csv_path.write_bytes(files[rel])
+        for task_id in DATA_OVERLAY_DONE:
+            tasks.set_cells(csv_path, task_id, {"status": "Done"})
+        files[rel] = csv_path.read_bytes()
+    return _zip(files)
+
+
+def role_zip_bytes(example: Path, pack: Path, prefixes: tuple[str, ...]) -> bytes:
+    """careslot-<role>-start.zip — the client pack plus the example's tracked files under `prefixes`."""
+    return _zip({**_pack_sources(pack), **_tracked(example, *prefixes)})
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--check", action="store_true", help="regenerate into a temp copy and compare")
@@ -217,7 +293,12 @@ def main(argv=None) -> int:
         build(EXAMPLE)
         build_pack(EXAMPLE, PACK)
         PACK_ZIP.write_bytes(pack_zip_bytes(PACK))
-        print(f"rebuilt generated parts of {EXAMPLE.relative_to(ROOT)}, {PACK.relative_to(ROOT)} and {PACK_ZIP.relative_to(ROOT)}")
+        DEV_ZIP.write_bytes(dev_zip_bytes(EXAMPLE))
+        DATA_ZIP.write_bytes(data_engineer_zip_bytes(EXAMPLE))
+        for role, prefixes in ROLE_STARTS.items():
+            ROLE_ZIP[role].write_bytes(role_zip_bytes(EXAMPLE, PACK, prefixes))
+        print(f"rebuilt generated parts of {EXAMPLE.relative_to(ROOT)}, {PACK.relative_to(ROOT)}, "
+              f"{PACK_ZIP.relative_to(ROOT)} and {DEV_ZIP.relative_to(ROOT)}")
         return 0
 
     def tree_diff(built: Path, committed: Path) -> list[str]:
@@ -235,6 +316,13 @@ def main(argv=None) -> int:
         build_pack(copy, pack)
         diffs = tree_diff(copy, EXAMPLE) + [f"client-pack/{d}" for d in tree_diff(pack, PACK)]
         new = [] if PACK_ZIP.is_file() and PACK_ZIP.read_bytes() == pack_zip_bytes(pack) else [str(PACK_ZIP.relative_to(ROOT))]
+        if not (DEV_ZIP.is_file() and DEV_ZIP.read_bytes() == dev_zip_bytes(EXAMPLE)):
+            new.append(str(DEV_ZIP.relative_to(ROOT)))
+        if not (DATA_ZIP.is_file() and DATA_ZIP.read_bytes() == data_engineer_zip_bytes(EXAMPLE)):
+            new.append(str(DATA_ZIP.relative_to(ROOT)))
+        for role, prefixes in ROLE_STARTS.items():
+            if not (ROLE_ZIP[role].is_file() and ROLE_ZIP[role].read_bytes() == role_zip_bytes(EXAMPLE, PACK, prefixes)):
+                new.append(str(ROLE_ZIP[role].relative_to(ROOT)))
     if diffs or new:
         print("example out of date — run python3 scripts/build_example.py:\n  " + "\n  ".join(diffs + new), file=sys.stderr)
         return 1

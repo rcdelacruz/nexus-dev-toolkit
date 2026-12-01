@@ -143,3 +143,60 @@ def test_client_pack_zip_is_what_the_team_gets_on_day_one():
     assert not any("later" in n for n in names)                           # the change request arrives later
     assert (pack / "later" / "cr-001-client-email.md").is_file()
     assert (pack / "design-system" / "tokens.css").read_text() == (DOCS / "designs" / "design-system" / "tokens.css").read_text()
+
+
+def test_developer_start_zip_is_careslot_where_developers_start():
+    """public/careslot-developer-start.zip — the developer training's starting point: the whole
+    repository (no caches or tool output), Day 0 built, BOOK-001 ready, the checks listed for /validate."""
+    import io
+    import zipfile
+    z = zipfile.ZipFile(ROOT / "public" / "careslot-developer-start.zip")
+    names = set(z.namelist())
+    assert {"AGENTS.md", "manage.py", "careslot/mock_data.py", "docs/dev-tasks/careslot/booking-tasks.csv"} <= names
+    assert not any(p in n for n in names for p in ("__pycache__", "graphify-out", ".venv/", "db.sqlite3", ".ruff_cache"))
+    assert "## Commands" in z.read("AGENTS.md").decode()
+    import csv
+    reader = csv.DictReader(io.StringIO(z.read("docs/dev-tasks/careslot/booking-tasks.csv").decode()))
+    book = {r["TASK_ID"]: r for r in reader}
+    assert book["BOOK-001"]["STATUS"] == "To Do" and book["BOOK-001"]["DEPENDENCIES"] == "None"
+    # no criterion a unit test can't check: the load target is measured on staging, not in BOOK-001
+    assert not any(line.strip().startswith("- p95") for line in book["BOOK-001"]["ACCEPTANCE_CRITERIA"].splitlines())
+    assert book["BOOK-002"]["DEPENDENCIES"] == "BOOK-001"                                          # the task done alone
+
+
+@pytest.mark.parametrize("role,must_have,must_not", [
+    ("architect", "docs/requirements/PRD.md", "docs/arch-docs/careslot/"),
+    ("designer", "docs/arch-docs/careslot/ARCH-CARESLOT-v1.0.md", "docs/designs/careslot/"),
+    ("techlead", "docs/designs/careslot/design.json", "docs/dev-tasks/"),
+])
+def test_role_start_zips_hold_only_what_was_written_before_that_role(role, must_have, must_not):
+    import zipfile
+    names = zipfile.ZipFile(ROOT / "public" / f"careslot-{role}-start.zip").namelist()
+    assert "docs/requirements/sources/kickoff-notes.md" in names and must_have in names
+    assert not any(n.startswith(must_not) for n in names)
+    assert not any(n.endswith(".py") for n in names)                       # no code before the scaffold
+
+
+def test_data_engineer_start_zip_has_the_booking_rules_built():
+    """PLAT-004's import needs BOOK-004's double-booking rule: the start has BOOK-001/003/004 built and Done."""
+    import csv
+    import io
+    import zipfile
+    z = zipfile.ZipFile(ROOT / "public" / "careslot-data-engineer-start.zip")
+    names = set(z.namelist())
+    assert {"booking/services.py", "booking/migrations/0003_appointment_one_booking_per_slot.py",
+            "docs/requirements/sources/old-system/appointments.csv"} <= names
+    book = {r["TASK_ID"]: r["STATUS"] for r in csv.DictReader(io.StringIO(z.read("docs/dev-tasks/careslot/booking-tasks.csv").decode()))}
+    assert [book[t] for t in ("BOOK-001", "BOOK-003", "BOOK-004")] == ["Done"] * 3 and book["BOOK-002"] == "To Do"
+
+
+def test_every_role_guide_has_its_training():
+    pub = ROOT / "public"
+    for page, anchors in {"product-guide": ["training"], "architect-guide": ["training"], "designer-guide": ["training"],
+                          "devops-guide": ["training"], "data-guide": ["training-engineer", "training-analyst"]}.items():
+        html = (pub / f"{page}.html").read_text()
+        for a in anchors:
+            assert f'id="{a}"' in html, (page, a)
+    for page in ("developer-guide", "techlead-guide"):
+        assert (pub / f"{page}.html").is_file()
+    assert not list(pub.glob("*-training.html"))                             # one page per role, named <role>-guide

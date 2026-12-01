@@ -48,6 +48,27 @@ def test_epic_dependency_waits_for_every_task_of_the_epic(tmp_path, monkeypatch)
     assert b["waiting"][0]["task_id"] == "B-1" and b["waiting"][0]["waiting_on"][0]["id"] == "EPIC-A"
 
 
+def test_a_note_after_a_dependency_id_is_not_part_of_it(tmp_path, monkeypatch):
+    """Measured on the CareSlot example: four tasks whose dependency cells carry a note — "BOOK-003
+    (booking-tasks.csv — creates booking/services.py)" — were read as unknown IDs and never became ready."""
+    monkeypatch.chdir(tmp_path)
+    _write(tmp_path, [
+        "A-1,Task,x,s,d,ac,High,,Done,EPIC-A,None",
+        "A-2,Task,y,s,d,ac,High,,Done,EPIC-A,None",
+        'B-1,Task,z,s,d,ac,High,,To Do,EPIC-B,"A-1 (a-tasks.csv — adds x, y), A-2 (the model)"',
+    ])
+    b = task_loader.board(task_id="B-1")
+    assert [t["task_id"] for t in b["ready"]] == ["B-1"]
+    assert b["task"]["dependencies"] == [{"id": "A-1", "status": "Done"}, {"id": "A-2", "status": "Done"}]
+
+
+def test_no_dependency_on_the_example_is_an_unknown_id(monkeypatch):
+    monkeypatch.chdir(EXAMPLE)
+    b = task_loader.board("careslot")
+    unknown = [(w["task_id"], d["id"]) for w in b["waiting"] for d in w["waiting_on"] if d["status"] == "unknown ID"]
+    assert unknown == []
+
+
 @pytest.mark.parametrize("newline,bom", [("\n", False), ("\r\n", True)])
 def test_set_cells_changes_one_row_and_nothing_else(tmp_path, newline, bom):
     f = _write(tmp_path, [

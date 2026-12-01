@@ -256,6 +256,11 @@
     .role-picker { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 1.75rem; }
     .role-picker button { background: var(--surface); border: 1px solid var(--border); color: var(--text2); padding: 0.4rem 0.8rem; border-radius: 999px; font-family: inherit; font-size: 0.75rem; cursor: pointer; }
     .role-picker button.active { border-color: var(--cyan); color: var(--cyan); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.25rem 0.25rem; margin-bottom: 1.25rem; }
+    .card h3 { margin-top: 0; }
+    .card table { margin-bottom: 0.75rem; }
+    .card td:first-child { width: 7.5rem; color: var(--white); font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; font-size: 0.75rem; }
+    .time { color: var(--muted); font-size: 0.72rem; font-weight: normal; margin-left: 0.5rem; }
 </style>
 </head>
 
@@ -280,6 +285,16 @@
     <a href="#reviews">Your reviews</a>
     <a href="#checks">What nexus checks</a>
 
+    <div class="nav-section">Training</div>
+    <a href="#training">Training</a>
+    <a href="#t-setup" class="sub">Before the session</a>
+    <a href="#t-watch" class="sub">1 · Read a worked run</a>
+    <a href="#t-card" class="sub">2 · PLAT-001 with the card</a>
+    <a href="#t-alone" class="sub">3 · An incident alone</a>
+    <a href="#t-check" class="sub">4 · Check yourself</a>
+    <a href="#t-facilitator" class="sub">For the facilitator</a>
+    <a href="#t-measured" class="sub">Our own run (measured)</a>
+
     <div class="nav-section">Links</div>
     <a href="/">← Home</a>
     <a href="/docs">Docs</a>
@@ -290,6 +305,8 @@
     <a href="/designer-guide">Designer guide</a>
     <a href="/devops-guide">DevOps guide</a>
     <a href="/data-guide">Data guide</a>
+    <a href="/techlead-guide">Tech lead guide</a>
+    <a href="/developer-guide">Developer guide</a>
     <a href="/git-guide">Git guide</a>
     <a href="/example">Example: CareSlot</a>
     <a href="/training">Team Training</a>
@@ -420,6 +437,144 @@ flowchart TB
       <li><code>/apply</code> changes files only; every new file reaches git.</li>
       <li>A change request that changes a non-functional requirement or an architecture decision re-plans only the platform tasks that cite it.</li>
     </ul>
+
+<h2 id="training">Training</h2>
+    <p class="lead">About 2.5 hours. You read how the platform task PLAT-001 was built with nexus's four steps in our own run, build it
+      yourself with a guide card, then take an incident ticket alone. If you can handle the ticket alone, you've got it.</p>
+    <ul>
+      <li>Take a platform task or a ticket from <code>/evaluate</code> to a reviewed pull request — files only, never a live system.</li>
+      <li>Know what to read in each step: the diff, the rollout and the rollback in the plan; the checks and the <em>After merge</em> list in <code>/validate</code>.</li>
+      <li>Know why a platform task stays <em>In Progress</em> until it's used on staging — even when every check passes.</li>
+    </ul>
+
+    <h3 id="t-setup">Before the Session <span class="time">10 min</span></h3>
+    <p>Install once: Claude Code, git, the GitHub CLI, <a href="https://docs.astral.sh/uv/" style="color:var(--cyan)">uv</a>, Docker, <code>kubectl</code> (only for <code>kubectl kustomize</code> — no cluster needed), and the nexus 4 preview (<a href="#setup" style="color:var(--cyan)">Set Up Once</a>). Then your own copy of CareSlot:</p>
+    <pre><code><span class="prompt">$</span> <span class="cmd">gh repo create</span> careslot-devops --private --clone &amp;&amp; <span class="cmd">cd</span> careslot-devops
+<span class="prompt">$</span> <span class="cmd">curl</span> -fLO https://v4-preview.nexus-coderstudio.pages.dev/careslot-developer-start.zip &amp;&amp; unzip -q careslot-developer-start.zip &amp;&amp; rm careslot-developer-start.zip
+<span class="prompt">$</span> <span class="cmd">nexus4 init</span> . --role devops
+<span class="prompt">$</span> <span class="cmd">git</span> add -A &amp;&amp; git commit -m "chore: CareSlot at Day 0, tasks planned" &amp;&amp; git branch -M main &amp;&amp; git push -u origin main
+<span class="prompt">$</span> <span class="cmd">export</span> DJANGO_DB=sqlite   <span class="comment"># tests on SQLite, in every new terminal</span>
+<span class="prompt">$</span> <span class="cmd">uv run pytest</span> -q      <span class="comment"># 16 passed</span>
+<span class="prompt">$</span> <span class="cmd">claude</span></code></pre>
+    <p>The zip is the CareSlot repository as the team has it after Day 0: the app on mock data, <code>docs/</code> with the
+      architecture (its §4 and §7 and the Platform epic's ADR are yours) and four task lists. You have no staging cluster
+      in this module — and you don't need one: everything here is files, renders and local runs.</p>
+
+    <h3 id="t-watch">1 · Read a worked run <span class="time">15 min</span></h3>
+    <p>Self-paced: before you type anything, read how this step went in our own run — the measured results are at the end of
+      this page. These three moments are what to look for in Claude's output when you do it yourself:</p>
+    <ul>
+      <li><strong>/evaluate says "not checked"</strong> for the cluster, Argo CD and the operators it can't see — and lists what the task needs from outside the repo (a registry, the operators, the secret store).</li>
+      <li><strong>/plan finds what the task doesn't say.</strong> In our run it found five things that would have broken staging: no static files with DEBUG off, every form rejected behind a TLS-ending Ingress (CSRF), probes refused by ALLOWED_HOSTS, no <code>.dockerignore</code> (secrets in the image), and the migrate Job running before the database exists.</li>
+      <li><strong>/validate leaves it In Progress.</strong> Every check passes, but all three acceptance criteria can only be seen on staging.</li>
+    </ul>
+
+    <h3 id="t-card">2 · PLAT-001 With the Card <span class="time">60 min</span></h3>
+    <p>Now you build the same task in your copy. The answers are examples — say it your own way.</p>
+
+    <div class="card" id="t-c-evaluate">
+      <h3>/evaluate PLAT-001</h3>
+      <table><tbody>
+        <tr><td>type</td><td><code>/evaluate PLAT-001</code> (or just <code>/evaluate</code>: PLAT-001 is one of the ready tasks)</td></tr>
+        <tr><td>read</td><td><strong>Touches</strong> — in our run: <code>careslot/urls.py</code> (a new <code>/healthz</code>), the <code>Dockerfile</code> ("today it runs as root and has no collectstatic"), <code>ci.yml</code> ("doesn't build or push an image") and a new <code>deploy/k8s/</code>. <strong>Depends on</strong> — what it needs outside the repo, each marked <em>not checked</em>. <strong>Risk</strong>.</td></tr>
+        <tr><td>answer</td><td>When it asks to read the cluster: <code>there's no cluster in this training — mark it not checked</code>. Then <code>yes, create the branch</code>.</td></tr>
+        <tr><td>done</td><td>You're on the task's branch and can name what the platform team must give you before the first merge.</td></tr>
+      </tbody></table>
+    </div>
+
+    <div class="card" id="t-c-plan">
+      <h3>/plan</h3>
+      <table><tbody>
+        <tr><td>type</td><td><code>/plan</code></td></tr>
+        <tr><td>read</td><td>The <strong>gaps</strong> it found first, then every file it creates (<code>deploy/k8s/…</code>, <code>.dockerignore</code>, a health check and its tests), then <strong>Diff</strong> (what <code>kubectl kustomize</code> should render), <strong>Rollout</strong> (the pull request and the pipeline — never a command from here) and <strong>Rollback</strong> (and what it doesn't undo).</td></tr>
+        <tr><td>answer</td><td>Correct it before any file exists: <code>why does the database get its own Argo CD Application?</code>, <code>where does the rollback restore the previous image?</code> When it's right, type <code>/apply</code>.</td></tr>
+        <tr><td>done</td><td>You can say what happens on the first sync, in order, and how you'd undo a bad release.</td></tr>
+      </tbody></table>
+    </div>
+
+    <div class="card" id="t-c-apply">
+      <h3>/apply</h3>
+      <table><tbody>
+        <tr><td>type</td><td><code>/apply</code></td></tr>
+        <tr><td>read</td><td>Claude Code asks before each command — approve the renders and tests, never an <code>apply</code>. <strong>APPLY COMPLETE</strong> lists created, modified, skipped, the changes from the plan and <strong>Not verified</strong> (in our run: the docker build, action versions taken from memory, the External Secrets API version, and every <code>replace-me</code> the platform team fills in).</td></tr>
+        <tr><td>answer</td><td><code>which values does the platform team have to fill in, and where are they listed?</code></td></tr>
+        <tr><td>done</td><td><code>git status</code> shows every new file (none dropped by <code>.gitignore</code>); <code>kubectl kustomize deploy/k8s/app</code> renders; PLAT-001 is <em>In Progress</em>; nothing committed.</td></tr>
+      </tbody></table>
+    </div>
+
+    <div class="card" id="t-c-validate">
+      <h3>/validate</h3>
+      <table><tbody>
+        <tr><td>type</td><td><code>/validate</code></td></tr>
+        <tr><td>read</td><td><strong>Checks run</strong> — the <code>AGENTS.md</code> commands plus the kustomize renders; <em>Not run</em> lists what needs approval or a cluster. <strong>Criteria</strong> — on a laptop all three are PARTIAL. <strong>After merge</strong> — the steps that make it Done on staging.</td></tr>
+        <tr><td>answer</td><td>Approve <code>docker build</code> when it asks (it found that as a FIX NOW in our run). <code>one check failed — show me why, then fix it</code>, then <code>/validate</code> again.</td></tr>
+        <tr><td>done</td><td>Every check passes; the task stays <em>In Progress</em> and the <em>After merge</em> list says exactly what you'll check on staging. That's correct, not a failure.</td></tr>
+      </tbody></table>
+    </div>
+
+    <div class="card" id="t-c-review">
+      <h3>/deployment-review, then commit and the pull request</h3>
+      <table><tbody>
+        <tr><td>type</td><td><code>/deployment-review</code> → read the diff yourself → <code>/commit</code> → <code>/create-pr</code></td></tr>
+        <tr><td>read</td><td>Findings by severity — it only reads files. In our run: 0 critical, 0 high, 5 medium, 8 low, among them a rollback in the runbook that wouldn't restore the previous image, and a worker with no concurrency limit under a 512Mi memory limit.</td></tr>
+        <tr><td>answer</td><td><code>fix DEP-002 and DEP-004, leave the rest</code>; then <code>/validate</code> again; then yes to the commit and the pull request once you've read them.</td></tr>
+        <tr><td>done</td><td>A pull request with only PLAT-001's files. The facilitator reviews it with you.</td></tr>
+      </tbody></table>
+    </div>
+
+    <h3 id="t-alone">3 · An Incident Alone <span class="time">45 min</span></h3>
+    <p>No card. The facilitator gives your copy a dependency update and this ticket:</p>
+    <div class="callout">"Since this morning the Celery worker stops right after it starts, so no reminders go out. Start it with
+      <code>uv run celery -A careslot worker -l info</code> (Redis runs in Docker on localhost:6379)."</div>
+    <pre><code><span class="prompt">$</span> <span class="cmd">docker run</span> -d --rm --name careslot-redis -p 6379:6379 redis:7
+<span class="prompt">&gt;</span> <span class="skill">/evaluate</span> "&lt;the ticket&gt;"</code></pre>
+    <p>You're done when:</p>
+    <ul>
+      <li>you know the cause from the worker's own log, not from a guess;</li>
+      <li>the ticket's command starts the worker and it logs <code>ready.</code>;</li>
+      <li>a test fails on the broken version and passes on the fix, so CI catches it next time;</li>
+      <li>you've checked whether the ticket's claim ("no reminders go out") matches the code;</li>
+      <li><code>/validate</code> passes, you've read the diff, the pull request holds only the fix — and you stopped the worker and the Redis container.</li>
+    </ul>
+
+    <h3 id="t-check">4 · Check Yourself <span class="time">15 min</span></h3>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">1. Why does nexus never run kubectl apply or sync Argo CD from your laptop?</summary><p>The pipeline is the only path to a live system, so every change is reviewed, in git, and can be reverted. A command from a laptop leaves no record and is undone by the next sync.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">2. Every check passed. Why is PLAT-001 still In Progress?</summary><p>Its criteria are about staging — a merge reaching it within 10 minutes, a deleted pod not stopping booking, one beat pod during a rollout. Renders and tests can't show those; using staging can.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">3. Why does the plan need a rollback, and what doesn't a revert undo?</summary><p>So you know before the merge how to get back. A revert puts the files back; it doesn't undo a migration that ran, data that was written, or an image tag a bot committed.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">4. In the incident, why write a test that fails on the broken version first?</summary><p>A test that never failed proves nothing. Seeing it fail with the worker's exact error shows it catches this mistake before the next image reaches staging.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">5. The ticket said "no reminders go out". Why check that claim?</summary><p>A ticket describes what someone saw, not the cause. In our run the worker fix was right, but no reminder task existed yet (NOTIF-002 was To Do) — telling the front desk "fixed" would have been wrong.</p></details>
+
+    <h3 id="t-facilitator">For the Facilitator</h3>
+    <p>The training is self-paced: each trainee works through the page at their own speed. The facilitator guides — answers a question with a question, notices who is stuck and for how long, and reviews each pull request. They don't run the steps for anyone.</p>
+    <table>
+      <thead><tr><th>Part</th><th>Your job</th><th>Watch for</th></tr></thead>
+      <tbody>
+        <tr><td>Before</td><td>Every trainee at <code>16 passed</code>, <code>kubectl version --client</code> and <code>docker run hello-world</code> working.</td><td>A kube context pointing at a real cluster: have them <code>export KUBECONFIG=/dev/null</code> for the session.</td></tr>
+        <tr><td>1 · Worked run</td><td>Be there for questions; point to the three moments if someone skims them.</td><td>Skipping straight to typing — the worked run shows what to read.</td></tr>
+        <tr><td>2 · Card</td><td>Walk the room. Don't type for anyone.</td><td>Approving a command they didn't read; treating In Progress as a failure.</td></tr>
+        <tr><td>3 · Alone</td><td>Before part 3, in each trainee's copy, on <code>main</code>: run the two lines below and commit them as <code>chore(deps): dependency update</code>. Then hand out the ticket.</td><td>Guessing the cause before reading the log; a fix with no failing test first; Redis or the worker left running.</td></tr>
+        <tr><td>4 · Check</td><td>Review each incident pull request with its author.</td><td>Files outside the fix in the diff.</td></tr>
+      </tbody>
+    </table>
+    <pre><code><span class="comment"># the incident (facilitator, before part 3, in the trainee's copy on main)</span>
+<span class="prompt">$</span> <span class="cmd">sed</span> -i.bak -e 's/"celery\[redis\]==5.7.0"/"celery==5.7.0"/' -e 's/"redis==8.2.0"/"redis==5.3.1"/' pyproject.toml &amp;&amp; rm pyproject.toml.bak
+<span class="prompt">$</span> <span class="cmd">uv lock</span> &amp;&amp; git commit -am "chore(deps): dependency update"</code></pre>
+
+    <h3 id="t-measured">Our Own Run (measured)</h3>
+    <p>Run end to end on 1 December 2026: the setup above, then every step through Claude Code (2.1.333, non-interactive,
+      nobody reading — Claude's times, not yours), with no cluster and kubectl reads refused.</p>
+    <table>
+      <thead><tr><th>Step</th><th>PLAT-001 (with the card's answers)</th><th>The incident (alone)</th></tr></thead>
+      <tbody>
+        <tr><td><code>/evaluate</code></td><td>40 s; branch 15 s</td><td>87 s — ran the ticket's command, reproduced <code>VersionMismatch … You have 5.3.1</code>, named the commit; branch 11 s</td></tr>
+        <tr><td><code>/plan</code></td><td>99 s — 5 gaps the task didn't mention</td><td>51 s — restore the two pins, a regression test first</td></tr>
+        <tr><td><code>/apply</code></td><td>334 s — 20 files created, 10 changed; both kustomizations render (9 and 4 objects)</td><td>75 s — the test failed on 5.3.1, passed on 8.2.0; worker logged <code>ready.</code></td></tr>
+        <tr><td><code>/validate</code></td><td>129 s — every check passed after one lint fix; <code>/healthz</code> tests failed when broken on purpose; criteria 0/3 pass, 3 partial (cluster only); left <strong>In Progress</strong></td><td>69 s — every check passed (22 tests, <code>uv lock --check</code>); 3/3; said no reminder task exists yet</td></tr>
+        <tr><td><code>/deployment-review</code></td><td>472 s — 0 critical, 0 high, 5 medium, 8 low, 2 info</td><td>not run</td></tr>
+      </tbody>
+    </table>
+    <p>Not run: <code>docker build</code> (this machine's image builder had no network; on a normal laptop it does), a
+      server-side dry run and anything on a real cluster. Not measured yet: how long it takes a person.</p>
 
   </main>
 

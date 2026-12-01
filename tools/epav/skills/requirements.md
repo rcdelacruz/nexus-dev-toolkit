@@ -48,7 +48,8 @@ Questions: <every gap the user must answer before APPLY>
 
 > Plan ready. Reply **go** to write these files, or answer the questions first.
 
-Do not write anything before the user approves.
+Do not write anything before the user approves. A correction, a narrower scope or a question is not approval: change the plan, show it again and wait for a
+clear go — measured on /design: "only the Booking epic's screens this time" was taken as the go-ahead and frames were written.
 
 ## APPLY
 

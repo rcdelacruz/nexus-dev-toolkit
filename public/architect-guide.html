@@ -256,6 +256,11 @@
     .role-picker { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 1.75rem; }
     .role-picker button { background: var(--surface); border: 1px solid var(--border); color: var(--text2); padding: 0.4rem 0.8rem; border-radius: 999px; font-family: inherit; font-size: 0.75rem; cursor: pointer; }
     .role-picker button.active { border-color: var(--cyan); color: var(--cyan); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.25rem 0.25rem; margin-bottom: 1.25rem; }
+    .card h3 { margin-top: 0; }
+    .card table { margin-bottom: 0.75rem; }
+    .card td:first-child { width: 7.5rem; color: var(--white); font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; font-size: 0.75rem; }
+    .time { color: var(--muted); font-size: 0.72rem; font-weight: normal; margin-left: 0.5rem; }
 </style>
 </head>
 
@@ -276,6 +281,16 @@
     <a href="#guide">Your guide</a>
     <a href="#checks">What nexus checks</a>
 
+    <div class="nav-section">Training</div>
+    <a href="#training">Training</a>
+    <a href="#t-setup" class="sub">Before the session</a>
+    <a href="#t-watch" class="sub">1 · Read a worked run</a>
+    <a href="#t-card" class="sub">2 · Architecture with the card</a>
+    <a href="#t-alone" class="sub">3 · A change alone</a>
+    <a href="#t-check" class="sub">4 · Check yourself</a>
+    <a href="#t-facilitator" class="sub">For the facilitator</a>
+    <a href="#t-measured" class="sub">Our own run</a>
+
     <div class="nav-section">Links</div>
     <a href="/">← Home</a>
     <a href="/docs">Docs</a>
@@ -286,6 +301,8 @@
     <a href="/designer-guide">Designer guide</a>
     <a href="/devops-guide">DevOps guide</a>
     <a href="/data-guide">Data guide</a>
+    <a href="/techlead-guide">Tech lead guide</a>
+    <a href="/developer-guide">Developer guide</a>
     <a href="/git-guide">Git guide</a>
     <a href="/example">Example: CareSlot</a>
     <a href="/training">Team Training</a>
@@ -406,6 +423,125 @@ Affected dev tasks: core/login-tasks.csv — TASK-001 (NFR-SEC-003), TASK-002 (U
     <div style="margin-top:4rem;padding-top:1.5rem;border-top:1px solid var(--border);color:var(--muted);font-size:0.7rem;">
       built by <a href="https://coderstudio.co" target="_blank" style="color:var(--cyan-dim);text-decoration:none;">CoderStudio Labs</a>
     </div>
+    <h2 id="training">Training</h2>
+    <p class="lead">About 2.5 hours. You read how the CareSlot architecture was written in our own run, write it yourself with a guide
+      card, then take a client change through the architecture alone. If you can do the change alone, you've got it.</p>
+
+    <h3 id="t-who">What You'll Be Able to Do</h3>
+    <ul>
+      <li>Turn the product's BRD and PRD into an architecture document, ADRs and epics with <code>/architect</code>.</li>
+      <li>Read the plan before anything is written: the Choice lines, the epics and the questions only the client can answer.</li>
+      <li>Take a client change through the requirements and the architecture with <code>/change-request</code>, and check its record.</li>
+    </ul>
+    <p>You start where the architect starts on <strong>CareSlot</strong>: the client's notes and the team's constraints
+      (<code>docs/requirements/sources/</code>), the design system, and the product owner's merged BRD and PRD.</p>
+
+    <h3 id="t-setup">Before the Session <span class="time">10 min</span></h3>
+    <p>Install once: Claude Code, git, the GitHub CLI (<code>gh auth login</code>), <a href="https://docs.astral.sh/uv/" style="color:var(--cyan)">uv</a>
+      and the nexus 4 preview (the first step of the <a href="/training" style="color:var(--cyan)">team training</a>). Then make your own copy:</p>
+    <pre><code><span class="prompt">$</span> <span class="cmd">gh repo create</span> careslot-arch --private --clone &amp;&amp; <span class="cmd">cd</span> careslot-arch
+<span class="prompt">$</span> <span class="cmd">curl</span> -fLO https://v4-preview.nexus-coderstudio.pages.dev/careslot-architect-start.zip &amp;&amp; unzip -q careslot-architect-start.zip &amp;&amp; rm careslot-architect-start.zip
+<span class="prompt">$</span> <span class="cmd">nexus4 init</span> . --role architect
+<span class="prompt">$</span> <span class="cmd">git</span> add -A &amp;&amp; git commit -m "chore: CareSlot requirements and nexus setup" &amp;&amp; git branch -M main &amp;&amp; git push -u origin main
+<span class="prompt">$</span> <span class="cmd">claude</span></code></pre>
+    <p><code>--role architect</code> installs <code>/architect</code>, <code>/change-request</code>, <code>/commit</code> and
+      <code>/create-pr</code> — no code tooling — and writes <code>docs/arch-docs/ARCHITECTURE-GUIDE.md</code>, the rules
+      <code>/architect</code> checks against. <code>nexus4 init</code> asks which knowledge graph to use: <em>none</em> is fine here.</p>
+
+    <h3 id="t-watch">1 · Read a worked run <span class="time">15 min</span></h3>
+    <p>Self-paced: before you type anything, read how this step went in our own run — the measured results are at the end of
+      this page. These three moments are what to look for in Claude's output when you do it yourself:</p>
+    <ul>
+      <li><strong>The plan ends with questions</strong> only you or the client can settle — six in our run, from the cancel link inside the 2-hour cut-off to which AWS region. They go into §9 as Open Questions either way.</li>
+      <li><strong>A question changes nothing.</strong> "Why this stack, and not React?" gets an answer from the team's constraints and the requirements, and the plan is still waiting for <em>go</em>.</li>
+      <li><strong>The Choice lines carry versions</strong> — and versions that each install fine can still clash. In our run the plan paired Celery 5.7.0 with redis-py 5.3.1; kombu 5.7.0, which Celery 5.7.0 uses, needs redis-py 6.4 or newer. Nothing in the check caught it: read them yourself.</li>
+    </ul>
+
+    <h3 id="t-card">2 · The Architecture With the Card <span class="time">60 min</span></h3>
+    <p>Now in your copy. One card per step: what to type, what to read, how to answer, what done looks like. The answers are examples — say it your own way.</p>
+
+    <div class="card" id="t-c-plan">
+      <h3>/architect careslot</h3>
+      <table><tbody>
+        <tr><td>type</td><td><code>/architect careslot — the team's constraints are in docs/requirements/sources/team-constraints.md</code></td></tr>
+        <tr><td>read</td><td><strong>EVALUATE</strong>: how many requirements of each kind it read (in our run 59 IDs: 7 BR, 4 MET, 10 US, 21 AC, 10 FR, 7 NFR) and which are uncovered. <strong>PLAN</strong>: the 9 sections, every <em>Choice</em> with its reason and requirement IDs, the epics with their <code>Covers:</code> lists, Coverage, and Questions.</td></tr>
+        <tr><td>answer</td><td><code>why this stack, and not React?</code> · <code>pin redis-py to a version kombu accepts (6.4 or newer)</code> · for each question: answer it, or <code>leave it open, owner: the clinic manager</code>. When the plan is right: <code>go</code>.</td></tr>
+        <tr><td>done</td><td>You agree with every Choice line and every epic, and each question has an answer or an owner.</td></tr>
+      </tbody></table>
+    </div>
+
+    <div class="card" id="t-c-apply">
+      <h3>go — write and check</h3>
+      <table><tbody>
+        <tr><td>type</td><td><code>go</code></td></tr>
+        <tr><td>read</td><td><strong>ARCHITECT — VALIDATE COMPLETE</strong>: Sections (9/9), Stack, Coverage (every requirement ID cited), Epics (each with its story count), Checks A1–A9 and anything it FIXED. Then the decisions that need the client, now in §9.</td></tr>
+        <tr><td>answer</td><td><code>which stories ended up in which epic?</code> — the table the tech lead's task files will follow. <code>why is FR-BOOK-003 in E002 and not with the schedule?</code></td></tr>
+        <tr><td>done</td><td><code>docs/arch-docs/careslot/</code> holds <code>ARCH-CARESLOT-v1.md</code> and one ADR file per epic; no BLOCKER or FIX NOW left; you've read the Choice lines once more.</td></tr>
+      </tbody></table>
+    </div>
+
+    <div class="card" id="t-c-commit">
+      <h3>/commit, then /create-pr</h3>
+      <table><tbody>
+        <tr><td>type</td><td><code>git diff</code> (read it) → <code>/commit</code> → <code>/create-pr</code></td></tr>
+        <tr><td>read</td><td>Both show exactly what they'll commit or push and wait. The pull request lists the Choices, the epics and the new ADRs.</td></tr>
+        <tr><td>answer</td><td><code>yes</code> once you've read them.</td></tr>
+        <tr><td>done</td><td>A pull request titled <code>Architecture: careslot</code>. On a team, DevOps and the data engineer review it before it's merged; here, the facilitator does. Merge, then <code>git switch main &amp;&amp; git pull</code>.</td></tr>
+      </tbody></table>
+    </div>
+
+    <h3 id="t-alone">3 · A Change Alone <span class="time">45 min</span></h3>
+    <p>No card. The clinic manager writes: <em>"We'd like each patient to be able to hold <strong>3</strong> future appointments instead of 2."</em> Take it through:</p>
+    <pre><code><span class="prompt">&gt;</span> <span class="skill">/change-request</span> CR-002 "Allow 3 future appointments"</code></pre>
+    <p>On a team the product owner changes the requirements first and you then update the architecture; alone, you do both in one change. You're done when:</p>
+    <ul>
+      <li>the record <code>docs/change-requests/CR-002.json</code> lists exactly <code>AC-006</code>, <code>BR-002</code>, <code>FR-BOOK-002</code> and <code>US-003</code> as changed, and nothing added or removed;</li>
+      <li>every ADR and section that enforced or described the cap of 2 now says 3 — and nothing else in them changed;</li>
+      <li>the architecture check passes again, you've read the diff, and the pull request holds only CR-002.</li>
+    </ul>
+    <p>Stuck? Ask Claude first: <code>which ADRs cite BR-002?</code>, <code>why is US-003 in the record when I didn't change it?</code></p>
+
+    <h3 id="t-check">4 · Check Yourself <span class="time">15 min</span></h3>
+    <p>Answer in your own words, then open the answer.</p>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">1. Why must every decision be on a Choice line?</summary><p><code>/scaffold</code> reads the Choice lines as the project's stack. A technology that's only mentioned is not a decision, and a dropped option is written as a superseded choice, never as a Choice.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">2. Why does every story belong to exactly one epic?</summary><p>Screens, task files and change requests all follow the epics. A story in two epics gets built twice; a story in none gets built by nobody.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">3. Why write down an option you rejected — the designer's React export?</summary><p>So nobody reopens it next month without new facts. The ADR also says when it should be revisited — a native app or an API client, for example.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">4. The requirements don't say something the architecture needs. What do you do?</summary><p>Ask, and record it as an Open Question with an owner. The architecture never invents a requirement.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">5. The check passed. Why read the versions on the Choice lines yourself?</summary><p>Each package can install on its own and still clash at run time. Celery 5.7.0 with redis-py 5.3.1 is exactly the pair that crash-looped CareSlot's worker on staging.</p></details>
+    <p>Then the facilitator reviews your CR-002 pull request with you.</p>
+
+    <h3 id="t-facilitator">For the Facilitator</h3>
+    <p>The training is self-paced: each trainee works through the page at their own speed. The facilitator guides — answers a question with a question, notices who is stuck and for how long, and reviews each pull request. They don't run the steps for anyone.</p>
+    <table>
+      <thead><tr><th>Part</th><th>Your job</th><th>Watch for</th></tr></thead>
+      <tbody>
+        <tr><td>Before</td><td>Everyone has their copy pushed and <code>claude</code> open in it.</td><td>A missing <code>gh auth login</code>; <code>nexus4</code> not on the path.</td></tr>
+        <tr><td>1 · Worked run</td><td>Be there for questions; point to the three moments if someone skims them.</td><td>Skipping straight to typing — the worked run shows what to read.</td></tr>
+        <tr><td>2 · Card</td><td>Walk the room. Don't answer the plan's questions for anyone.</td><td><code>go</code> without reading the Choice lines; questions answered with a guess instead of an owner.</td></tr>
+        <tr><td>3 · Alone</td><td>Answer questions with a question: "what does the record say, and why?"</td><td>Write down where each person got stuck and for how long.</td></tr>
+        <tr><td>4 · Check</td><td>Review each CR-002 pull request with its author.</td><td>A record with an extra or missing ID; an ADR that still says 2.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="t-measured">Our Own Run (measured)</h3>
+    <p>We ran this training end to end on 1 December 2026: the setup above (from the local start zip), then every step through
+      Claude Code 2.1.333, non-interactive, nobody reading — so these are Claude's times, not yours.</p>
+    <table>
+      <thead><tr><th>Step</th><th>Time</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td><code>/architect careslot …</code></td><td>116 s</td><td>Read 59 requirement IDs; planned 9 sections, 14 decisions, 6 epics, 12 ADRs; asked 6 questions</td></tr>
+        <tr><td><code>why this stack, and not React?</code></td><td>20 s</td><td>An answer from the constraints and the requirements; nothing written</td></tr>
+        <tr><td><code>go</code></td><td>334 s</td><td><code>ARCH-CARESLOT-v1.md</code> + 6 epic ADR files; 9/9 sections, 59/59 IDs cited, A1–A9 pass; fixed one uncited ID itself</td></tr>
+        <tr><td><code>which stories ended up in which epic?</code></td><td>11 s</td><td>The epic table, each story and FR in exactly one epic</td></tr>
+        <tr><td><code>/change-request CR-002 …</code></td><td>52 s</td><td>Planned the edits; counted the old program's export: 12 patients over a cap of 3 (112 over 2)</td></tr>
+        <tr><td><code>go</code></td><td>117 s</td><td>Record: <code>AC-006</code>, <code>BR-002</code>, <code>FR-BOOK-002</code>, <code>US-003</code> changed, nothing added or removed — what the example's walkthrough expects</td></tr>
+      </tbody>
+    </table>
+    <p>What the run showed, and this training now covers: the plan paired Celery 5.7.0 with redis-py 5.3.1, which kombu 5.7.0
+      refuses (it needs <code>redis&gt;=6.4.0,&lt;9</code>), and the architecture check passed it — hence the third worked-run moment
+      and question 5. The change-request tool also listed <code>MET-004</code>, cited on the same line as the cap; Claude removed it
+      from the record by hand and said so — read the record, don't just trust it. Not measured yet: how long it takes a person.</p>
+
   </main>
 
   <script>

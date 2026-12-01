@@ -85,7 +85,9 @@ def board(module: str = "", task_id: str = "") -> dict:
 
     def deps(r: dict) -> list[dict]:
         out = []
-        for d in re.split(r"[,;\n]", r.get("dependencies", "")):
+        # A note after an ID — "BOOK-003 (booking-tasks.csv — creates booking/services.py)" — is not part of it.
+        text = re.sub(r"\([^)]*\)", "", r.get("dependencies", ""))
+        for d in re.split(r"[,;\n]", text):
             if d.strip().lower() in _NO_DEPS:
                 continue
             out.append({"id": d.strip(), "status": dep_status(d)})

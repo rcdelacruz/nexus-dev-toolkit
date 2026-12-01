@@ -286,6 +286,8 @@
     <a href="/designer-guide">Designer guide</a>
     <a href="/devops-guide">DevOps guide</a>
     <a href="/data-guide">Data guide</a>
+    <a href="/techlead-guide">Tech lead guide</a>
+    <a href="/developer-guide">Developer guide</a>
     <a href="/git-guide">Git guide</a>
     <a href="/example">Example: CareSlot</a>
     <a href="/training">Team Training</a>
@@ -322,6 +324,16 @@
     <p>Small group? One person can hold two roles — the tech lead can also be a developer, the product owner can also
       review designs. No DevOps or data people? The tech lead takes their tasks and the product owner the success metrics — the steps are the same. Each person
       still works in their own clone with their own role. Plan for a day.</p>
+    <div class="callout"><strong>Before the team day: the training in your role's guide.</strong> About 2.5 hours each, on the finished
+      CareSlot example, so nobody waits for another role: read how the step went in a worked run, do it with a guide card, then do a second one
+      alone. <a href="/product-guide#training" style="color:var(--cyan)">Product owner</a> ·
+      <a href="/data-guide#training-analyst" style="color:var(--cyan)">Data analyst</a> ·
+      <a href="/architect-guide#training" style="color:var(--cyan)">Architect</a> ·
+      <a href="/designer-guide#training" style="color:var(--cyan)">Designer</a> ·
+      <a href="/techlead-guide" style="color:var(--cyan)">Tech lead</a> ·
+      <a href="/developer-guide" style="color:var(--cyan)">Developer</a> ·
+      <a href="/devops-guide#training" style="color:var(--cyan)">DevOps</a> ·
+      <a href="/data-guide#training-engineer" style="color:var(--cyan)">Data engineer</a></div>
 
     <div class="diagram">
 <pre class="mermaid">
@@ -478,7 +490,7 @@ flowchart TB
         <div class="step-num">·</div>
         <div class="step-content">
           <div class="step-title">Day 0 — the scaffold<span class="step-who">tech lead</span></div>
-<pre><code><span class="prompt">&gt;</span> <span class="skill">/scaffold</span></code></pre>          <div class="step-desc">Run this once, after the architecture and designs are merged. Claude builds a working Day 0 app on mock data: every screen from the designs with a mock sign-in (any password, the email picks the role), the stack from the Choice lines with exact versions, the theme from the design tokens, Docker, CI, <code>AGENTS.md</code>, the stack's lines added to <code>.gitignore</code> (dependencies, build output, <code>.env</code> — never <code>.env.example</code>) and a build check that must pass. No business logic yet. Merge it before planning the tasks. Allow about an hour: CareSlot's took about 70 minutes in our own team run. When Claude Code asks to change <code>.pre-commit-config.yaml</code> (it adds the stack's formatter and linter next to the commit-message check), approve it.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> yes, that summary is right   <span class="comment"># after its first summary</span>
+<pre><code><span class="prompt">&gt;</span> <span class="skill">/scaffold</span></code></pre>          <div class="step-desc">Run this once, after the architecture and designs are merged. Claude builds a working Day 0 app on mock data: every screen from the designs with a mock sign-in (any password, the email picks the role), the stack from the Choice lines with exact versions, the theme from the design tokens, Docker, CI, <code>AGENTS.md</code>, the stack's lines added to <code>.gitignore</code> (dependencies, build output, <code>.env</code> — never <code>.env.example</code>) and a build check that must pass. No business logic yet. Merge it before planning the tasks. Allow about an hour: in our run on 1 December 2026, Claude itself took about 40 minutes (the build 22½ minutes, the checks 13), plus your reading — the <a href="/techlead-guide" style="color:var(--cyan)">tech lead guide</a> walks it step by step. When Claude Code asks to change <code>.pre-commit-config.yaml</code> (it adds the stack's formatter and linter next to the commit-message check), approve it.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> yes, that summary is right   <span class="comment"># after its first summary</span>
 <span class="prompt">&gt;</span> /apply   <span class="comment"># approves the plan</span>
 <span class="prompt">&gt;</span> the build gate failed — show me the error and fix it
 <span class="prompt">&gt;</span> /commit   <span class="comment"># shows the files and message; say yes once you have reviewed them</span>
@@ -513,7 +525,7 @@ flowchart TB
 <span class="prompt">&gt;</span> <span class="skill">/plan</span>
 <span class="prompt">&gt;</span> <span class="skill">/apply</span>
 <span class="prompt">&gt;</span> <span class="skill">/validate</span>
-<span class="prompt">&gt;</span> <span class="skill">/code-review</span>   <span class="comment"># recommended: a separate reviewer reads your changes</span></code></pre>          <div class="step-desc">Run them one after the other and read each result before the next. <code>/apply</code> marks your task In Progress in its task file and <code>/validate</code> runs the project's lint, tests and build, then marks it Done when everything passes — those changes go into your pull request with the code. <code>/evaluate</code> also recommends a branch named after your task (for example <code>feat/BOOK-004-free-slots</code>) — say yes, so the task's pull request holds only that task. <code>/validate</code> ends by recommending <code>/code-review</code> — do it: a second reader often finds what the checks miss. It only reports; you decide which findings to fix, then run <code>/validate</code> and <code>/code-review</code> again. Then read the changes yourself before <code>/commit</code>. Pick different tasks so you don't collide; the tech lead reviews the pull requests.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> yes, create the branch   <span class="comment"># after /evaluate recommends one</span>
+<span class="prompt">&gt;</span> <span class="skill">/code-review</span>   <span class="comment"># recommended: a separate reviewer reads your changes</span></code></pre>          <div class="step-desc">First time with these four? Do the training in the <a href="/developer-guide" style="color:var(--cyan)">developer guide</a> before the team day: the same steps on CareSlot, with a guide card. Run them one after the other and read each result before the next. <code>/apply</code> marks your task In Progress in its task file and <code>/validate</code> runs the project's lint, tests and build, then marks it Done when everything passes — those changes go into your pull request with the code. <code>/evaluate</code> also recommends a branch named after your task (for example <code>feat/BOOK-004-free-slots</code>) — say yes, so the task's pull request holds only that task. <code>/validate</code> ends by recommending <code>/code-review</code> — do it: a second reader often finds what the checks miss. It only reports; you decide which findings to fix, then run <code>/validate</code> and <code>/code-review</code> again. Then read the changes yourself before <code>/commit</code>. Pick different tasks so you don't collide; the tech lead reviews the pull requests.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> yes, create the branch   <span class="comment"># after /evaluate recommends one</span>
 <span class="prompt">&gt;</span> why these files?   <span class="comment"># after /plan</span>
 <span class="prompt">&gt;</span> keep the change smaller: no refactoring outside the task   <span class="comment"># before /apply</span>
 <span class="prompt">&gt;</span> one check failed — show me why, then fix it   <span class="comment"># after /validate</span>

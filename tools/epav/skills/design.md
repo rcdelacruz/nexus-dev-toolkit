@@ -64,7 +64,8 @@ Ask the designer to confirm the screen list, the screen ↔ requirement links, a
 
 > Plan ready. Reply **go**, or send an updated design system / export.
 
-Do not write anything before the designer approves.
+Do not write anything before the designer approves. A correction, a narrower scope or a question is not approval: change the plan, show it again and wait for a
+clear go — measured on /design: "only the Booking epic's screens this time" was taken as the go-ahead and frames were written.
 
 ## APPLY
 

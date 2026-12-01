@@ -54,7 +54,8 @@ Questions:    <anything only the user can decide>
 
 > Plan ready. Reply **go** to write these files, or give feedback.
 
-Do not write anything before the user approves.
+Do not write anything before the user approves. A correction, a narrower scope or a question is not approval: change the plan, show it again and wait for a
+clear go — measured on /design: "only the Booking epic's screens this time" was taken as the go-ahead and frames were written.
 
 ## APPLY
 
@@ -67,6 +68,11 @@ Do not write anything before the user approves.
 
 1. Run `ingest_architecture_doc` again (`module=<app>`, `save_summary=false`): `required_sections_missing` must be empty, `stack_source` must be `choices`, and `epics` lists every epic.
 2. Check every guide rule and report BLOCKER / FIX NOW / BACKLOG — at least: every functional requirement covered (list any ID not cited), every required section present, decisions on Choice lines, an ADR per major decision, pattern breaks justified by an ADR, each client's stack stated and consistent with the design, every NFR ID in NFR Fulfillment, every user story and functional requirement in exactly one epic (A9).
+   Versions on Choice lines must work together, not only exist: when one package uses another through an extra or a
+   plugin (Celery's Redis transport is `celery[redis]`, which pulls kombu's own redis range), name the extra and check
+   the pair against the newer package's declared requirements — `resolve_package_versions` resolves each package on its
+   own. Measured: Choice lines pinning Celery 5.7.0 with redis-py 5.3.1 passed this check, but kombu 5.7.0 needs
+   redis>=6.4.0, and that same pair crash-looped CareSlot's worker on staging. An incompatible pair is a BLOCKER.
 3. Fix every BLOCKER and FIX NOW, then:
    - Stop — don't commit. Suggested commit message: `docs(<app>): architecture …`.
    - For the pull request (`/create-pr`): title `Architecture: <app>`, listing the Choices, the epics and new ADRs.
