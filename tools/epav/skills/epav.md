@@ -15,7 +15,10 @@ EVALUATE → PLAN → [approval gate] → APPLY → VALIDATE
 The same cycle runs DevOps, data engineering and data analysis work — infrastructure, pipelines, SQL, notebooks,
 reports. `/evaluate`, `/plan`, `/apply` and `/validate` each have a part for that work: what to read, what the plan must
 show (diff, rollback, backfill, metric definition), the rule that only files change — never a live system — and the
-checks, including what to verify after the merge.
+checks, including what to verify after the merge. Infrastructure work builds exactly the product's platform document
+(`load_platform`) — the architect's choices, never re-decided. Every step's output ends with **Blockers** — what only
+someone else can clear (`[BLOCKED]` stops the step; `[ROADBLOCK]` will stop the task later — ask now), with who
+clears it.
 
 ## Steps
 

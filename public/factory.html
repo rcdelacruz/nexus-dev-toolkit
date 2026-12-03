@@ -454,7 +454,8 @@ flowchart TB
       memory: <code>docs/requirements</code>, <code>docs/arch-docs</code>, <code>docs/designs</code> and
       <code>docs/dev-tasks</code>, the team's rules in <code>AGENTS.md</code>, lessons in <code>knowledge/</code>, and a
       code graph (graphify or codegraph) for the blast radius of a change. An MCP server gives every agent the same
-      tools to read them: <code>load_task</code>, <code>ingest_architecture_doc</code>, <code>ingest_design_export</code>,
+      tools to read them: <code>load_task</code>, <code>next_task</code>, <code>set_task_status</code>, <code>ingest_architecture_doc</code>,
+      <code>load_platform</code> (the platform document DevOps builds from), <code>ingest_design_export</code>,
       <code>trace_tasks</code>, <code>record_change_request</code>, <code>resolve_package_versions</code> and
       <code>generate_project_rules</code>.</p>
     <h3>2. Agents and the harness</h3>

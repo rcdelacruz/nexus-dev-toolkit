@@ -110,6 +110,8 @@ flowchart LR
 
 ## 7. Deployment Topology
 
+Where and how CareSlot is built, deployed and run — hosting, CI, registry, deployment, secrets, environments and the pipeline — is decided in the platform document, `../ARCH-CARESLOT-PLATFORM-v1.0.md`; this section only adds what is specific to this app.
+
 - `web` (Django + gunicorn) ×2, `worker` (Celery) ×1, `beat` ×1, managed PostgreSQL and Redis — all in the clinic's region.
 - One pipeline: tests → image build → deploy; migrations run before the new web containers start.
 - **Staging** (company Kubernetes, ADR-CARESLOT-E004-001): the same containers as Deployments (`web` ×2, `worker` ×1,

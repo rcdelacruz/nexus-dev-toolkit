@@ -238,7 +238,10 @@ NEVER write patch versions from AI memory — training data is always stale.
   - `Dockerfile` — multi-stage, the production build, runs as a non-root user, a `HEALTHCHECK` on the health-check endpoint. Base image tags looked up on the registry (Docker Hub / the vendor's), never from memory; pin the exact tag.
   - `docker-compose.yml` — local development: the app plus every backing service the architecture doc names (database, cache, queue, worker…), each with a healthcheck; configuration from `.env` (documented in `.env.example`), no real secrets.
   - `.dockerignore` — dependencies, build output, `.env*` (keep `!.env.example`), `.git`, the tool folders, `graphify-out/`.
-- CI pipeline config (GitHub Actions or equivalent) — the same commands as `AGENTS.md` → `## Commands`: install, lint, format check, type check, tests, build, and `docker build` when there's a Dockerfile.
+- CI pipeline config **for the CI system the platform document names** (`load_platform` → Source Control and CI: a
+  `.gitlab-ci.yml` for GitLab CI, a `Jenkinsfile` for Jenkins, `.github/workflows/` for GitHub Actions …). No platform
+  document, or that area open → write none, and list it under Blockers as `[ROADBLOCK]` — CI system not decided,
+  cleared by the architect. The same commands as `AGENTS.md` → `## Commands`: install, lint, format check, type check, tests, build, and `docker build` when there's a Dockerfile.
   - **No secrets and no live systems:** CI never deploys, never runs migrations or `db push` against a real database, and needs no credentials. Tests that need a database use a CI service container (e.g. `services: postgres:` with a throw-away password) or the stack's in-memory/SQLite test setting.
 
 **2. UI shell (matching the HTML frames exactly):**
@@ -379,7 +382,7 @@ Review everything against the architecture doc AND the design frames.
 
 **Docker + CI:**
 22. `docker compose config -q` passes and `docker build .` succeeds — or, if Docker isn't installed here, say "not run (no Docker)", never "passed".
-23. The CI config runs the same commands as `## Commands`, and has no deploy step, no migration or `db push` against a real database, and no secret it needs to pass.
+23. The CI config is for the platform document's CI system (`load_platform` lists no `departures` for it), runs the same commands as `## Commands`, and has no deploy step, no migration or `db push` against a real database, and no secret it needs to pass.
 
 **Git hygiene:**
 24. Pre-commit hooks configured and working? (the stack's Pre-commit hooks column — e.g. husky executable + lint-staged for npm, `pre-commit install` done for the pre-commit framework) — and commit messages still checked, without committing anything: write `bad message` to a temp file and `git hook run commit-msg -- <file>` must fail; the same with `chore: check commit messages` must pass
@@ -387,5 +390,9 @@ Review everything against the architecture doc AND the design frames.
 
 Classify every issue: [BLOCKER] / [FIX NOW] / [BACKLOG]
 Fix every [BLOCKER] and [FIX NOW] before calling Day 0 complete.
+
+End with **Blockers** — what only someone else can clear, `none` when nothing: `[BLOCKED]` (Day 0 can't be finished)
+or `[ROADBLOCK]` (Day 0 is done, but a later task will stop on it — e.g. the CI system isn't decided), each with who
+clears it and `checked` / `not checked`.
 
 **Never commit, push or open a pull request.** When done, stop: the user reviews the changes (`git diff`) and runs `/commit` (it makes a branch when they're on `main`) and then `/create-pr`. Suggested commit message: `chore: day 0 scaffold`.

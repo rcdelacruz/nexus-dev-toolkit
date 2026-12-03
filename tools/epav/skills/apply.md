@@ -22,6 +22,10 @@ Before the first file, run the `set_task_status` MCP tool: `task_id=<id>`, `stat
   shared environment — the change reaches it through the pull request and the pipeline. Read-only commands (`tofu plan`,
   `kubectl get`/`diff`/`logs`, `SELECT` on staging) are fine. A file name `.gitignore` drops (e.g. `secrets.yaml`) never
   reaches git: check `git status` shows every new file.
+- **Infrastructure follows the platform document** (`load_platform`): only the CI system, registry, deployment
+  method, secret store and services it names. If a choice turns out not to work as written (a version it pins can't
+  run, a service it names isn't there), don't work around it with another tool: stop and report it as `[BLOCKED]`,
+  cleared by the architect.
 - **Data analysis:** queries, notebooks and reports are files in the repo; queries only read.
 
 ### 2 — The knowledge graph stays current automatically
@@ -47,6 +51,7 @@ APPLY COMPLETE
 Created:   <files>
 Modified:  <files>
 Skipped:   <anything intentionally deferred>
+Blockers:  none | [BLOCKED] … | [ROADBLOCK] …   (what, why, who clears it, checked / not checked)
 ```
 
 Then prompt:

@@ -276,6 +276,8 @@
     <a href="#who">Who this is for</a>
     <a href="#setup">Set up once</a>
     <a href="#flow">Where you fit</a>
+    <a href="#platform">The platform document</a>
+    <a href="#blockers">Blockers</a>
     <a href="#epav">EPAV for infrastructure</a>
     <a href="#examples">Worked examples</a>
     <a href="#ex-app" class="sub">Add an app</a>
@@ -357,7 +359,7 @@
     <div class="diagram">
 <pre class="mermaid">
 flowchart TB
-  A["/architect · hosting, deployment, NFRs"] -->|"you review"| S["/scaffold · Docker, CI · tech lead"]
+  A["/architect · the platform document"] -->|"you review"| S["/scaffold · Docker, CI · tech lead"]
   S -->|"/deployment-review"| T["/dev-tasks-planner · your PLAT tasks"]
   T --> E["/evaluate · /plan · /apply · /validate"]
   I(["a ticket or an incident"]) --> E
@@ -368,18 +370,49 @@ flowchart TB
   class I,V human
 </pre>
     </div>
-    <p>In a product team you review the architect's hosting and deployment sections and the scaffold's Docker and CI,
+    <p>In a product team you review the architect's platform document and the scaffold's Docker and CI,
       then build the platform tasks the tech lead plans for you (<code>ROLE DevOps</code>). Day to day the same loop takes a
       ticket or an incident as its task: <code>/evaluate "the worker restarts every few minutes"</code>.</p>
+
+    <h2 id="platform">The Platform Document</h2>
+    <p>The architect decides where and how the product is built, deployed and run, in one file per product:
+      <code>docs/arch-docs/ARCH-&lt;PROJECT&gt;-PLATFORM-v&lt;N&gt;.md</code>. You build exactly what it says and never re-decide
+      it. Your commands read it with the <code>load_platform</code> tool before anything else.</p>
+    <table>
+      <thead><tr><th>It holds</th><th>What it means for you</th></tr></thead>
+      <tbody>
+        <tr><td>One choice per area: Hosting, Region and Data Residency, Source Control and CI, Container Registry, Deployment Method, Infrastructure as Code, Secrets, Database and Backups, Networking and TLS, Observability, Access and Approvals</td><td>Only these tools. If it says GitLab CI, <code>/plan</code> writes a <code>.gitlab-ci.yml</code> even when a GitHub Actions workflow would be easier.</td></tr>
+        <tr><td><em>Prescribed</em> (the client's choice, with its source) or <em>Decision</em> (the architect's, with an ADR or a rationale)</td><td>You can see why a choice is there. If it's wrong, tell the architect; don't change it in the code.</td></tr>
+        <tr><td>Environments and the Pipeline</td><td>Your platform tasks: each environment that doesn't exist yet, each stage that has to.</td></tr>
+        <tr><td>Open Questions (<code>OQ-P1</code> …) with an owner</td><td>A task that needs an open choice is <strong>blocked</strong>. <code>/plan</code> writes the question for the architect; it never picks.</td></tr>
+      </tbody>
+    </table>
+    <p>Within those choices nexus suggests the best way to build it: pipeline stages and caching, image tags, rollout and
+      rollback, probes, limits, alerts. Files in your repo that use a tool the document doesn't name (a GitHub Actions
+      workflow when it says GitLab CI, Terraform where it says none, Flux where it says Argo CD) are listed as
+      <strong>departures</strong>. <code>/validate</code> stops on one in a file your task changed, and the deployment reviewer
+      reports it as critical.</p>
+
+    <h2 id="blockers">Blockers</h2>
+    <p>Every step ends with <strong>Blockers</strong>: what only someone else can clear, each with who clears it and how it
+      was found out (<em>checked</em>, with the command, or <em>not checked</em>). It says <code>none</code> when there are none.</p>
+    <pre><code>Blockers:    [BLOCKED]   Container Registry is not decided (OQ-P2) — the CI can't push the image — clears it: architect, with the platform team — checked: load_platform
+             [ROADBLOCK] read access to careslot-staging — needed to verify on staging after the merge — clears it: platform team — ask now — not checked</code></pre>
+    <ul>
+      <li><code>[BLOCKED]</code>: this step can't go on until it's cleared.</li>
+      <li><code>[ROADBLOCK]</code>: this step can go on, but the task can't reach Done until it's cleared. Ask for it now.</li>
+    </ul>
+    <p>A failing check you can fix yourself is an issue, not a blocker. A task with something <code>[BLOCKED]</code> is never
+      marked Done.</p>
 
     <h2 id="epav">EPAV for Infrastructure</h2>
     <table>
       <thead><tr><th>Step</th><th>What it does for infrastructure</th></tr></thead>
       <tbody>
-        <tr><td><code>/evaluate</code></td><td>Reads — never changes — what runs where: the environment, namespace and apps, their state (<code>kubectl get</code>, <code>describe</code>, <code>logs</code>, the GitOps tool's status), and what depends on them.</td></tr>
-        <tr><td><code>/plan</code></td><td>Adds <strong>Diff</strong> (the read-only command and what you expect it to print — <code>tofu plan</code> "N to add, M to change, 0 to destroy", <code>kubectl diff</code>), <strong>Rollout</strong> (the pull request and the pipeline, never a command from here), <strong>Rollback</strong> (the revert and what it doesn't undo). Anything destroyed or replaced gets its own line.</td></tr>
+        <tr><td><code>/evaluate</code></td><td>Reads the platform document first: the choices this task needs, and anything it leaves open (<code>[BLOCKED]</code>). Then reads, never changes, what runs where: the environment, namespace and apps, their state (<code>kubectl get</code>, <code>describe</code>, <code>logs</code>, the GitOps tool's status), and what depends on them.</td></tr>
+        <tr><td><code>/plan</code></td><td>Builds only on the platform document's choices, cites the area for each, and recommends the best way to build within them. Adds <strong>Diff</strong> (the read-only command and what you expect it to print — <code>tofu plan</code> "N to add, M to change, 0 to destroy", <code>kubectl diff</code>), <strong>Rollout</strong> (the pull request and the pipeline, never a command from here), <strong>Rollback</strong> (the revert and what it doesn't undo). Anything destroyed or replaced gets its own line.</td></tr>
         <tr><td><code>/apply</code></td><td>Changes files, never a live system: no <code>tofu apply</code>, <code>kubectl apply</code>/<code>delete</code>/<code>scale</code>, <code>helm upgrade</code> or GitOps sync from here. Checks <code>git status</code> shows every new file — a name <code>.gitignore</code> drops never reaches git.</td></tr>
-        <tr><td><code>/validate</code></td><td>Runs your checks (format, validate, every kustomization builds, <code>helm lint</code>, a server-side dry run when you have read access); an unexpected destroy is a <code>[BLOCKER]</code>. A new check is broken once on purpose to see it fail. Ends with <strong>After merge</strong>: what to check where it runs.</td></tr>
+        <tr><td><code>/validate</code></td><td>Runs your checks (format, validate, every kustomization builds, <code>helm lint</code>, a server-side dry run when you have read access); an unexpected destroy is a <code>[BLOCKER]</code>, and so is a file your task changed that departs from the platform document. A new check is broken once on purpose to see it fail. Ends with <strong>After merge</strong>: what to check where it runs.</td></tr>
       </tbody>
     </table>
 
@@ -476,9 +509,9 @@ flowchart TB
       <h3>/evaluate PLAT-001</h3>
       <table><tbody>
         <tr><td>type</td><td><code>/evaluate PLAT-001</code> (or just <code>/evaluate</code>: PLAT-001 is one of the ready tasks)</td></tr>
-        <tr><td>read</td><td><strong>Touches</strong> — in our run: <code>careslot/urls.py</code> (a new <code>/healthz</code>), the <code>Dockerfile</code> ("today it runs as root and has no collectstatic"), <code>ci.yml</code> ("doesn't build or push an image") and a new <code>deploy/k8s/</code>. <strong>Depends on</strong> — what it needs outside the repo, each marked <em>not checked</em>. <strong>Risk</strong>.</td></tr>
+        <tr><td>read</td><td><strong>Touches</strong> — in our run: <code>careslot/urls.py</code> (a new <code>/healthz</code>), the <code>Dockerfile</code> ("today it runs as root and has no collectstatic"), <code>ci.yml</code> ("doesn't build or push an image") and a new <code>deploy/k8s/</code>. <strong>Depends on</strong> — what it needs outside the repo, each marked <em>not checked</em>. <strong>Risk</strong>. <strong>Platform</strong> — each area the task needs and the platform document's choice: GitHub Actions, <code>ghcr.io/careslot-clinic/careslot</code>, Argo CD with Image Updater, External Secrets, CloudNativePG; production (<code>OQ-P1</code>) isn't this task's. <strong>Blockers</strong> — in our run nothing <code>[BLOCKED]</code>, four <code>[ROADBLOCK]</code>s: no git remote yet, access to <code>careslot-staging</code>, the values the platform team fills in (secret paths, the hostname, the ingress class, Image Updater's credentials), and CODEOWNERS still a template.</td></tr>
         <tr><td>answer</td><td>When it asks to read the cluster: <code>there's no cluster in this training — mark it not checked</code>. Then <code>yes, create the branch</code>.</td></tr>
-        <tr><td>done</td><td>You're on the task's branch and can name what the platform team must give you before the first merge.</td></tr>
+        <tr><td>done</td><td>You're on the task's branch and can name what the platform team must give you before the first merge — the roadblocks — and who clears each.</td></tr>
       </tbody></table>
     </div>
 
@@ -486,7 +519,7 @@ flowchart TB
       <h3>/plan</h3>
       <table><tbody>
         <tr><td>type</td><td><code>/plan</code></td></tr>
-        <tr><td>read</td><td>The <strong>gaps</strong> it found first, then every file it creates (<code>deploy/k8s/…</code>, <code>.dockerignore</code>, a health check and its tests), then <strong>Diff</strong> (what <code>kubectl kustomize</code> should render), <strong>Rollout</strong> (the pull request and the pipeline — never a command from here) and <strong>Rollback</strong> (and what it doesn't undo).</td></tr>
+        <tr><td>read</td><td><strong>Platform</strong> — every infrastructure choice in the plan with the document's area; nothing the document doesn't name. The <strong>gaps</strong> it found first, then every file it creates (<code>deploy/k8s/…</code>, <code>.dockerignore</code>, a health check and its tests), then <strong>Diff</strong> (what <code>kubectl kustomize</code> should render), <strong>Rollout</strong> (the pull request and the pipeline — never a command from here) and <strong>Rollback</strong> (and what it doesn't undo).</td></tr>
         <tr><td>answer</td><td>Correct it before any file exists: <code>why does the database get its own Argo CD Application?</code>, <code>where does the rollback restore the previous image?</code> When it's right, type <code>/apply</code>.</td></tr>
         <tr><td>done</td><td>You can say what happens on the first sync, in order, and how you'd undo a bad release.</td></tr>
       </tbody></table>
@@ -575,6 +608,24 @@ flowchart TB
     </table>
     <p>Not run: <code>docker build</code> (this machine's image builder had no network; on a normal laptop it does), a
       server-side dry run and anything on a real cluster. Not measured yet: how long it takes a person.</p>
+    <p><strong>With the platform document</strong> (3 December 2026, Claude Code 2.1.335, the same setup):
+      <code>/evaluate PLAT-001</code> 55 s and <code>/plan</code> 138 s. Both read the document with <code>load_platform</code>, listed its
+      choice for every area the task needs, and planned nothing outside it. Nothing was <code>[BLOCKED]</code>; there were
+      four <code>[ROADBLOCK]</code>s, listed on the card above. We then changed the document twice:</p>
+    <ul>
+      <li><strong>The client prescribes GitLab CI.</strong> <code>/evaluate</code> was <code>[BLOCKED]</code>: the task text says to build in
+        <code>.github/workflows/ci.yml</code>. It named that workflow as a departure from the document. <code>/plan</code>
+        wrote no CI and wrote the question for the architect.</li>
+      <li><strong>The registry left open (<code>OQ-P2</code>).</strong> <code>/evaluate</code> was <code>[BLOCKED]</code> on
+        <code>OQ-P2</code>, cleared by the architect with the platform team. <code>/plan</code> planned everything else and left the
+        push step and the image name until it's answered.</li>
+    </ul>
+    <p>In those two runs the nexus MCP server didn't connect, so Claude read the document itself instead of using
+      <code>load_platform</code>. Those two runs, and a first run on the unchanged document, all found a real gap in our own first platform document: it said a new image
+      reaches staging "with no manual step" but not how. Every run flagged it as a blocker or roadblock, and the plan
+      wrote the question with three options. The
+      document now names Argo CD Image Updater. <code>/apply</code> and <code>/validate</code> haven't been re-run with the
+      platform document.</p>
 
   </main>
 

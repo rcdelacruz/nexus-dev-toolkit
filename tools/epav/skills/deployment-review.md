@@ -20,6 +20,9 @@ Default scope is "what changed": uncommitted/staged changes plus any commits ahe
 The reviewer checks the change against what the project decided, not only against general good practice. Collect, and pass in the agent's prompt (paths and IDs, not whole files — it reads them itself):
 - **The task** — the branch name or the conversation gives the task ID (`feat/BOOK-004-…`) → `load_task`: acceptance criteria, `trace_ids`, dependencies. No task → say so.
 - **Requirements** — the files in `docs/requirements/` that hold those trace IDs (`grep -rl "US-003" docs/requirements`).
+- **Platform** — the product's platform document (`load_platform` → `file`): the architect's hosting, CI, registry,
+  deployment, secrets, networking and observability choices, and its `departures`. The reviewer checks the change
+  against it — it decides, not the reviewer's own preference.
 - **Architecture** — the epic's ADR file(s) and the ARCH doc in `docs/arch-docs/<module>/` (`ingest_architecture_doc` with `module=` lists them); the decisions are the `**Choice**` lines.
 - **Design** — for UI changes: `docs/designs/<module>/design.json` (screens by DES ID, tokens) or the exported frames and the token file the scaffold uses.
 - **Rules** — `AGENTS.md` (Commands, Coding standards, Design system) and `knowledge/rules/`.

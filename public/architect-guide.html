@@ -277,6 +277,7 @@
     <a href="#setup">Set up once</a>
     <a href="#flow">Where you fit</a>
     <a href="#architect" class="sub">/architect</a>
+    <a href="#platform" class="sub">The platform document</a>
     <a href="#change-request" class="sub">/change-request</a>
     <a href="#guide">Your guide</a>
     <a href="#checks">What nexus checks</a>
@@ -382,6 +383,25 @@ Covers: US-002, US-003, US-004, US-005, FR-BOOK-001, FR-BOOK-002, FR-BOOK-003, F
 
 ## ADR-CARESLOT-E001-002: Prevent double bookings with a database constraint</code></pre>
 
+    <h2 id="platform">The Platform Document</h2>
+    <p><code>/architect</code> also writes the product's platform document, one per product:
+      <code>docs/arch-docs/ARCH-&lt;PROJECT&gt;-PLATFORM-v&lt;N&gt;.md</code>. It says where and how the product is built,
+      deployed and run, in eleven areas: Hosting, Region and Data Residency, Source Control and CI, Container Registry,
+      Deployment Method, Infrastructure as Code, Secrets, Database and Backups, Networking and TLS, Observability, Access
+      and Approvals. It also holds the Environments table and the Pipeline. <strong>DevOps builds exactly what it says and
+      never re-decides it</strong>, so a gap here becomes a blocker for them, not their choice.</p>
+    <pre><code>### Source Control and CI
+- **Choice**: GitLab CI (the client's self-hosted GitLab 17)
+- **Type**: Prescribed                                  <span class="comment">← the client dictates it</span>
+- **Source**: client IT standard, §3 "Build and release"  <span class="comment">← required for Prescribed</span>
+
+### Container Registry
+- **Choice**: Open — OQ-P2                              <span class="comment">← undecided: an Open Question with an owner</span></code></pre>
+    <p>What the client prescribes needs its source (their document in <code>docs/requirements/sources/</code>, their
+      standard, a contract). Your own choices are a <em>Decision</em> with an ADR or a rationale. Anything you can't decide
+      yet goes in Open Questions with its owner and the areas and tasks it blocks. Each app's Deployment Topology cites
+      the document instead of repeating it.</p>
+
     <h2 id="change-request">/change-request CR-004 "…"</h2>
     <p>A change request goes upstream first: requirements, then architecture, then (via designers) designs. When
       the docs are updated, nexus reads the git diff and records exactly which IDs changed, were added or removed —
@@ -416,6 +436,13 @@ Affected dev tasks: core/login-tasks.csv — TASK-001 (NFR-SEC-003), TASK-002 (U
         <tr><td>A6</td><td>FIX NOW</td><td>Each client (web, mobile, API) states its stack, consistent with the design</td></tr>
         <tr><td>A7</td><td>FIX NOW</td><td>Every NFR has a line in NFR Fulfillment</td></tr>
         <tr><td>A8</td><td>BACKLOG</td><td>Diagrams are Mermaid, not images</td></tr>
+        <tr><td>A9</td><td>FIX NOW</td><td>The product is split into epics; every story and functional requirement is in exactly one</td></tr>
+        <tr><td>P1</td><td>BLOCKER</td><td>The product has a platform document with every required section</td></tr>
+        <tr><td>P2</td><td>BLOCKER</td><td>Every platform area has a Choice, a "Not used — why", or "Open — OQ-P&lt;n&gt;"</td></tr>
+        <tr><td>P3</td><td>FIX NOW</td><td>Every Prescribed choice names its Source; every Decision has an ADR or a Rationale</td></tr>
+        <tr><td>P4</td><td>FIX NOW</td><td>Each environment says where it runs, how a change reaches it and who approves it</td></tr>
+        <tr><td>P5</td><td>FIX NOW</td><td>Every platform Open Question names its owner and what it blocks</td></tr>
+        <tr><td>P6</td><td>FIX NOW</td><td>Each app's Deployment Topology cites the platform document and doesn't contradict it</td></tr>
       </tbody>
     </table>
     <p>BLOCKER and FIX NOW must be resolved before the pull request is opened; BACKLOG items are listed for later.</p>
@@ -525,7 +552,8 @@ Affected dev tasks: core/login-tasks.csv — TASK-001 (NFR-SEC-003), TASK-002 (U
 
     <h3 id="t-measured">Our Own Run (measured)</h3>
     <p>We ran this training end to end on 1 December 2026: the setup above (from the local start zip), then every step through
-      Claude Code 2.1.333, non-interactive, nobody reading — so these are Claude's times, not yours.</p>
+      Claude Code 2.1.333, non-interactive, nobody reading — so these are Claude's times, not yours. This run was before
+      <code>/architect</code> wrote the platform document; with it, the run hasn't been repeated yet.</p>
     <table>
       <thead><tr><th>Step</th><th>Time</th><th>Result</th></tr></thead>
       <tbody>

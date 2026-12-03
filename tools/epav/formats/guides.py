@@ -34,6 +34,14 @@ DEFAULT_ARCH_SECTIONS = [
     "Data Model", "Integration and API Design", "Deployment Topology", "NFR Fulfillment",
     "Open Questions and Deferred Decisions",
 ]
+# The product's platform document (ARCH-<PROJECT>-PLATFORM-v<N>.md): where and how it is built, deployed and run.
+DEFAULT_PLATFORM_SECTIONS = ["Document Metadata", "Constraints", "Platform Choices", "Environments", "Pipeline",
+                             "Open Questions"]
+DEFAULT_PLATFORM_AREAS = [
+    "Hosting", "Region and Data Residency", "Source Control and CI", "Container Registry", "Deployment Method",
+    "Infrastructure as Code", "Secrets", "Database and Backups", "Networking and TLS", "Observability",
+    "Access and Approvals",
+]
 
 
 @dataclass
@@ -45,6 +53,7 @@ class Guide:
     stack_section: str = ""
     documents: dict[str, list[str]] = field(default_factory=dict)   # doc type → its required sections (BRD, PRD)
     rules: list[dict] = field(default_factory=list)
+    platform_areas: list[str] = field(default_factory=list)          # architecture: the platform doc's areas
     source: str = "default"
     problems: list[str] = field(default_factory=list)
 
@@ -54,6 +63,8 @@ class Guide:
             "id_patterns": self.id_patterns, "required_sections": self.required_sections,
             "stack_section": self.stack_section, "documents": self.documents, "rules": self.rules,
         }
+        if self.platform_areas:
+            data["platform_areas"] = self.platform_areas
         return "```nexus-guide\n" + json.dumps(data, indent=2) + "\n```"
 
 
@@ -68,6 +79,8 @@ def default_guide(kind: str) -> Guide:
     g = Guide(kind)
     if kind == "architecture":
         g.required_sections, g.stack_section = list(DEFAULT_ARCH_SECTIONS), "Technology Choices"
+        g.documents = {"platform": list(DEFAULT_PLATFORM_SECTIONS)}
+        g.platform_areas = list(DEFAULT_PLATFORM_AREAS)
     tpl = _TEMPLATES / _TEMPLATE_FILES.get(kind, "")
     m = _BLOCK.search(tpl.read_text(encoding="utf-8")) if tpl.is_file() else None
     if m:
@@ -77,7 +90,9 @@ def default_guide(kind: str) -> Guide:
             g.required_sections = list(data.get("required_sections") or g.required_sections)
             g.stack_section = data.get("stack_section") or g.stack_section
             if isinstance(data.get("documents"), dict):
-                g.documents = {str(k): [str(x) for x in v] for k, v in data["documents"].items() if isinstance(v, list)}
+                g.documents = {**g.documents, **{str(k): [str(x) for x in v] for k, v in data["documents"].items() if isinstance(v, list)}}
+            if isinstance(data.get("platform_areas"), list):
+                g.platform_areas = [str(a) for a in data["platform_areas"]]
         except json.JSONDecodeError:
             pass
     return g
@@ -115,7 +130,9 @@ def parse_guide(text: str, kind: str, source: str = "") -> Guide:
     if data.get("stack_section"):
         base.stack_section = str(data["stack_section"])
     if isinstance(data.get("documents"), dict):
-        base.documents = {str(k): [str(x) for x in v] for k, v in data["documents"].items() if isinstance(v, list)}
+        base.documents = {**base.documents, **{str(k): [str(x) for x in v] for k, v in data["documents"].items() if isinstance(v, list)}}
+    if isinstance(data.get("platform_areas"), list):
+        base.platform_areas = [str(a) for a in data["platform_areas"]]
     rules = []
     for r in data.get("rules", []) if isinstance(data.get("rules"), list) else []:
         sev = str(r.get("severity", "")).upper()

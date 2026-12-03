@@ -26,7 +26,9 @@ Run every check the project defines and read the output — never report a check
 - A check that can't fail proves nothing: when you add one, break its input once and see it fail.
 
 The checks that fit the kind of work (when `## Commands` lacks them, run them and say so):
-- **Infrastructure:** format and validate (`tofu fmt -check`, `tofu validate`), every kustomization builds, `helm lint`,
+- **Infrastructure:** `load_platform` again — a `departures` entry in a file this task created or changed is a
+  `[BLOCKER]` (the document decides; change the file, or the architect changes the document); departures elsewhere are
+  listed, not fixed here. Then format and validate (`tofu fmt -check`, `tofu validate`), every kustomization builds, `helm lint`,
   a server-side dry run (`kubectl apply --dry-run=server`) when you have read access, and the plan or diff you expected —
   an unexpected destroy or replace is a `[BLOCKER]`.
 - **Data engineering:** `dbt build`/tests on staging; a migration run up (and down) on a scratch database; row counts and
@@ -73,7 +75,9 @@ in VALIDATE COMPLETE under `After merge:`.
 
 ### 7 — When clean
 
-Every check passed and every criterion is PASS → run `set_task_status` with `task_id=<id>`, `status="Done"` (only that row changes; it reaches `main` with this task's pull request). Anything left FAIL/PARTIAL or not run → leave the status as it is and say why.
+A blocker someone else must clear (see Blockers in `/evaluate`) keeps the task from Done just like a failing check.
+
+Every check passed, every criterion is PASS, nothing is `[BLOCKED]` and no `[ROADBLOCK]` holds up a criterion → run `set_task_status` with `task_id=<id>`, `status="Done"` (only that row changes; it reaches `main` with this task's pull request). Anything left FAIL/PARTIAL or not run → leave the status as it is and say why.
 
 ```
 VALIDATE COMPLETE
@@ -83,6 +87,8 @@ Criteria passed:  N/N
 Issues fixed:     <list>
 Backlog items:    <list added to knowledge/retros/>
 After merge:      <infra/data/deployed changes: what to check where it runs — sync, health, use it, the logs>
+Platform:         <infrastructure: every file follows the platform document ✓ — or the departures>
+Blockers:         none | [BLOCKED] … | [ROADBLOCK] …   (what, why, who clears it, checked / not checked)
 ```
 
 > "Validate passed. Recommended next: `/code-review` — a separate reviewer reads your changes and often finds what the checks above don't. Then review the changes yourself (`git diff`), `/commit` and `/create-pr`."

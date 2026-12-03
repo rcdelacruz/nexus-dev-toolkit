@@ -200,11 +200,22 @@ def classify(path: Path) -> str:
     return "other"
 
 
-def analyse_doc(text: str, guide: guides.Guide) -> dict:
-    """Everything nexus reads from one architecture doc, following the guide."""
+_PLATFORM_DOC = re.compile(r"(?i)^ARCH-.+-PLATFORM(-v\d+(\.\d+)*)?\.md$")
+
+
+def is_platform_doc(path: Path) -> bool:
+    """The product's platform document (ARCH-<PROJECT>-PLATFORM-v<N>.md) — its own sections, not an app's."""
+    return bool(_PLATFORM_DOC.match(path.name))
+
+
+def analyse_doc(text: str, guide: guides.Guide, platform: bool = False) -> dict:
+    """Everything nexus reads from one architecture doc, following the guide. A platform document is
+    checked against the guide's platform sections, its stack read from Platform Choices."""
     sections = split_sections(text)
-    found, missing = match_required(sections, guide.required_sections)
-    stack_key = found.get(guide.stack_section) if guide.stack_section else None
+    required = (guide.documents.get("platform") or list(guides.DEFAULT_PLATFORM_SECTIONS)) if platform else guide.required_sections
+    stack_section = "Platform Choices" if platform else guide.stack_section
+    found, missing = match_required(sections, required)
+    stack_key = found.get(stack_section) if stack_section else None
     stack_text = sections.get(stack_key, "") if stack_key else ""
     stack = stack_catalog.detect_from_choices(stack_text or text)
     source = "choices" if stack else ""
@@ -303,7 +314,7 @@ def register_arch_ingest_tool(mcp: FastMCP) -> None:
                     continue
                 files_read.append(str(f))
                 is_adr = f.name.upper().startswith("ADR")
-                a = analyse_doc(text, guide)
+                a = analyse_doc(text, guide, platform=is_platform_doc(f))
                 epic = epic_of(f, text) if is_adr else None
                 if epic:
                     covers_line = _COVERS_LINE.search(text[:3000])
@@ -324,6 +335,8 @@ def register_arch_ingest_tool(mcp: FastMCP) -> None:
                     a["sections"], sections_from = await _sections_for_unguided_doc(text)
                 entry = {"file": str(f), "sections_from": sections_from, "stack": a["stack"], "stack_source": a["stack_source"],
                          "adr_ids": a["adr_ids"][:200], "requirement_ids": a["requirement_ids"][:500]}
+                if is_platform_doc(f):
+                    entry["kind"] = "platform"
                 if not is_adr:
                     entry["required_sections_found"] = list(a["required_found"])
                     entry["required_sections_missing"] = a["required_missing"]

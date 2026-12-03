@@ -36,8 +36,18 @@ Note which communities/symbols and high-degree nodes are in the blast radius.
 
 **Infrastructure, data and analysis work** (DevOps, data engineers, data analysts — often a ticket or an incident, passed as
 a description). Name the kind of work, then read what it needs — read-only, never a change:
-- **Infrastructure** (`*.tf`, kustomize, Helm, CI, Dockerfiles): which environment, cluster/namespace and apps it touches;
-  their current state (`kubectl get`/`describe`/`logs`, the GitOps tool's status); what depends on them.
+- **Infrastructure** (`*.tf`, kustomize, Helm, CI, Dockerfiles): first the **platform document** — run the `load_platform`
+  MCP tool. It is the architect's decision on where and how the product is built, deployed and run, and DevOps builds
+  exactly what it says. Name the areas this task needs (Hosting, Source Control and CI, Container Registry, Deployment
+  Method, Secrets, …) and each one's choice and whether it is Prescribed (by the client — with its source) or a
+  Decision. An area the task needs that the document leaves open (`undecided`, or the open part of a `partly decided`
+  one) is `[BLOCKED]`, cleared by the question's owner; areas the task doesn't need are not its blockers. A
+  `departures` entry in a file the task touches means the repository already departs from the document — say so. No
+  platform document (`not_found`) → `[BLOCKED]`, cleared by the architect (`/architect` writes it).
+  Then: which environment, cluster/namespace and apps it touches; their current state (`kubectl get`/`describe`/`logs`,
+  the GitOps tool's status); what depends on them. List what the work needs from outside the repository — read access
+  to the cluster, a registry it can push to, a secret's path in the store, a namespace, DNS. Check what you can
+  read-only (`kubectl auth can-i get pods -n <ns>`); what you can't check is a `[ROADBLOCK]`, `not checked`.
 - **Data engineering** (migrations, pipelines, dbt models, backups): the tables or models, their size (`count(*)` on
   staging), every consumer (reports, APIs, other jobs), whether existing rows need a backfill.
 - **Data analysis** (a question, a metric, a report): the question in one sentence and who asks it; the success metric it
@@ -51,6 +61,17 @@ If `load_task` returns a status other than `found` (`empty_fields`, `ambiguous`,
 - STATUS `In Progress` with someone else's ASSIGNEE, or `Done` → say so and ask before going on.
 - STATUS `Blocked` → show the row's **Fallback** and ask.
 
+**Blockers** — every summary ends with them, `none` when there are none. A blocker is what only someone else can
+clear: a platform area the task needs that the platform document leaves open, an access the work needs and doesn't
+have, a dependency task that isn't Done, two documents that contradict each other. A failing check you can fix yourself
+is an issue, not a blocker.
+- `[BLOCKED]` — this step can't go on until it's cleared.
+- `[ROADBLOCK]` — this step can go on, but the task can't reach Done (or be verified where it runs) until it's cleared;
+  ask for it now.
+
+Each names what, why, who clears it (architect, platform team, client, tech lead, product owner…) and how you know —
+`checked` (the command and what it printed) or `not checked`.
+
 ### 3 — Output this summary, nothing else
 
 ```
@@ -61,10 +82,16 @@ Kind:        <code / infrastructure / data engineering / data analysis>
 Touches:     <files / modules / graph communities or symbols — infra: environments, apps; data: tables, consumers; analysis: question, MET-, sources>
 Depends on:  <what must already exist>
 Constraints: <from AGENTS.md, arch doc, acceptance criteria>
+Platform:    <infrastructure: each area the task needs → the document's choice (Prescribed: <source> / Decision: <ADR>)>
 Risk:        <god nodes or high-degree nodes in blast radius>
 Ready:       <yes / waits on: BOOK-003 (To Do)>
 Branch:      <current branch> — <"this task's branch" / "recommended: a new branch, see below">
+Blockers:    none
+             | [BLOCKED]   <what> — <why this step can't go on> — clears it: <who> — <checked: … | not checked>
+             | [ROADBLOCK] <what> — <when it stops the task> — clears it: <who> — ask now — <checked | not checked>
 ```
+
+Leave out the Platform line for work that isn't infrastructure.
 
 ### 4 — Recommend a branch for this task
 

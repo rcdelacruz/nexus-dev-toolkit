@@ -46,6 +46,12 @@ Only once both checks pass — confirmed by actually looking, not inferred from 
 
 Read the ARCH doc's own Component Breakdown section (usually §3) end to end, and every per-epic ADR file completely — not a grep for keywords. Each epic (from `ingest_architecture_doc` → `epics`) maps to one output CSV; a story or requirement no epic covers is a gap to send back to the architect, not a task to invent; each component in the breakdown maps to roughly one task row. Also check:
 
+- **The platform document** (`load_platform`) for every DevOps task: each task names the platform areas it builds and
+  uses only their choices (the CI system, registry, deployment method, secret store the document names). The
+  Environments table and the Pipeline give the platform tasks: each environment that isn't there yet, and each stage
+  that has to exist. A task that needs an area the document leaves open is `Blocked` on that `OQ-P<n>` (cited like any
+  Open Question, with its Fallback); a task for an environment that is entirely open (e.g. production `OQ-P1`) is not
+  invented — list it as a gap for the architect.
 - `knowledge/prompts/dev/` for existing "wire real X" templates (e.g. `wire-real-auth.md`) — match their acceptance-criteria style for any "Day 1: wire real X" task you write, don't invent a different shape.
 - Every sibling module's own `docs/dev-tasks/<module>/*.csv` for the closest precedent to copy conventions from — check header rows directly with `head -1` across a few files rather than assuming they all match. Column count and casing can drift between an older module's CSVs and a newer one in the same repo; prefer whichever convention is more recently updated over the oldest file you find.
 - If CSVs already exist for this module, read them in full (`csv.DictReader`, not `head`/`cat` guessing at columns) — this is the "before" state PLAN will diff against.
@@ -203,6 +209,7 @@ Rows checked:     <total>
 Checks passed:    header / column-count / STATUS-enum / Fallback / Day-1 / no-BOM / unique-IDs
 Issues fixed:     <list, if any>
 Backlog items:    <retro file added, if any>
+Blockers:         none | each Blocked row → its Open Question and who clears it; gaps sent back to the architect
 ```
 
 > "Task complete. Review the CSVs, then `/commit` and `/create-pr`."

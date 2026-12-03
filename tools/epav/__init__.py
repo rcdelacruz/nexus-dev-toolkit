@@ -6,6 +6,7 @@ from tools.epav.design_ingest import register_design_ingest_tool
 from tools.epav.task_loader import register_task_loader_tool
 from tools.epav.project_rules import register_project_rules_tool
 from tools.epav.package_resolver import register_package_resolver_tool
+from tools.epav.platform import register_platform_tool
 
 
 def register_epav_tools(mcp: FastMCP) -> None:
@@ -16,3 +17,4 @@ def register_epav_tools(mcp: FastMCP) -> None:
     register_package_resolver_tool(mcp)
     register_design_ingest_tool(mcp)
     register_change_request_tools(mcp)
+    register_platform_tool(mcp)

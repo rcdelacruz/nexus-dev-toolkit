@@ -13,6 +13,7 @@ def test_epav_tools_register():
     assert "resolve_package_versions" in tool_names
     assert "ingest_design_export" in tool_names
     assert "record_change_request" in tool_names and "trace_tasks" in tool_names
+    assert "load_platform" in tool_names
 
 
 def test_epav_tools_register_idempotent():

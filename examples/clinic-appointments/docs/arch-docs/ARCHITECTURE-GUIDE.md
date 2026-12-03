@@ -17,8 +17,9 @@ a rule's severity. Only the block at the bottom is read by nexus; the rest is fo
   with `Epic: E<NNN> — <name>` and `Covers: US-…, FR-…` (the stories and functional requirements it
   delivers), then one `## ADR-…-E<NNN>-NNN` heading per decision. Every story and functional
   requirement belongs to exactly one epic. Designs and dev tasks follow the epics (one task CSV per epic).
-- A shared platform document (`ARCH-<PROJECT>-PLATFORM-v<N>.md`) holds choices every app
-  inherits; app docs cite it instead of re-arguing.
+- **The platform document** (`docs/arch-docs/ARCH-<PROJECT>-PLATFORM-v<N>.md`, one per product, next to this
+  guide) says where and how the product is built, deployed and run. Every app inherits it; an app's Deployment
+  Topology cites it instead of re-arguing. DevOps builds exactly what it says — see *The platform document* below.
 - Requirements (BRD, PRD, epic briefs) do **not** go here — they live in `docs/requirements/`, one
   set for the whole product.
 
@@ -57,6 +58,36 @@ Covers: US-001, US-002, FR-BOOK-001 …
 ### Architecture Document Reference
 ```
 
+## The platform document
+
+Written by the architect, from what the client prescribes (their cloud, their CI, their security standard, a
+contract) and the architect's own decisions. DevOps implements it and never re-decides it: a choice it lacks is an
+Open Question for the architect, not something the DevOps commands pick.
+
+Sections, in order:
+
+1. Document Metadata — version, date, owner (the architect), sources (the client's documents)
+2. Constraints — what the client prescribes and why (data residency, compliance, their accounts and tools), each
+   with its source
+3. Platform Choices — one `### <area>` per area below, each with:
+   - `- **Choice**: <technology and version>` — more than one when environments differ (`Staging: …`, `Production: …`);
+     `- **Choice**: Not used — <why>` when the product doesn't need it; `- **Choice**: Open — OQ-P<n>` while it's undecided
+   - `- **Type**: Prescribed` (the client or their platform dictates it) with `- **Source**: <their document>`, or
+     `- **Type**: Decision` with `- **ADR**: <id>` or `- **Rationale**: …`
+4. Environments — a table: Environment | Runs on | Deployed by | Promotion | Approval | Data
+5. Pipeline — the stages from a commit to production and the gate before each
+6. Open Questions — `OQ-P<n>`: the question, its owner, and the areas and tasks it blocks
+
+Areas: Hosting · Region and Data Residency · Source Control and CI · Container Registry · Deployment Method ·
+Infrastructure as Code · Secrets · Database and Backups · Networking and TLS · Observability · Access and Approvals.
+
+```
+### Source Control and CI
+- **Choice**: GitLab CI (the client's self-hosted GitLab 17)
+- **Type**: Prescribed
+- **Source**: client IT standard, §3 "Build and release"
+```
+
 ## Team patterns
 
 Write your team's defaults here. A design that breaks one needs an ADR saying why. Examples:
@@ -77,6 +108,14 @@ Write your team's defaults here. A design that breaks one needs an ADR saying wh
     "Open Questions and Deferred Decisions"
   ],
   "stack_section": "Technology Choices",
+  "documents": {
+    "platform": ["Document Metadata", "Constraints", "Platform Choices", "Environments", "Pipeline", "Open Questions"]
+  },
+  "platform_areas": [
+    "Hosting", "Region and Data Residency", "Source Control and CI", "Container Registry", "Deployment Method",
+    "Infrastructure as Code", "Secrets", "Database and Backups", "Networking and TLS", "Observability",
+    "Access and Approvals"
+  ],
   "id_patterns": {},
   "rules": [
     {"id": "A1", "severity": "BLOCKER", "text": "Every functional requirement (FR-, US-) of the product that this app delivers is covered by a section or an ADR."},
@@ -87,7 +126,13 @@ Write your team's defaults here. A design that breaks one needs an ADR saying wh
     {"id": "A6", "severity": "FIX NOW", "text": "Each client (web, mobile, API) states its own stack, and it matches what the design export targets."},
     {"id": "A7", "severity": "FIX NOW", "text": "Every NFR ID has a line in NFR Fulfillment."},
     {"id": "A8", "severity": "BACKLOG", "text": "Diagrams are written in Mermaid, not images."},
-    {"id": "A9", "severity": "FIX NOW", "text": "The product is split into epics — one ADR file per epic with Epic: and Covers: lines — and every user story and functional requirement belongs to exactly one epic."}
+    {"id": "A9", "severity": "FIX NOW", "text": "The product is split into epics — one ADR file per epic with Epic: and Covers: lines — and every user story and functional requirement belongs to exactly one epic."},
+    {"id": "P1", "severity": "BLOCKER", "text": "The product has a platform document with every required section."},
+    {"id": "P2", "severity": "BLOCKER", "text": "Every platform area has a Choice line, a 'Not used — why', or 'Open — OQ-P<n>' pointing to its Open Question."},
+    {"id": "P3", "severity": "FIX NOW", "text": "Every Prescribed choice names its Source; every Decision has an ADR or a Rationale."},
+    {"id": "P4", "severity": "FIX NOW", "text": "The Environments table gives each environment where it runs, how a change reaches it and who approves it."},
+    {"id": "P5", "severity": "FIX NOW", "text": "Every platform Open Question names its owner and the areas or tasks it blocks."},
+    {"id": "P6", "severity": "FIX NOW", "text": "Each app's Deployment Topology cites the platform document and doesn't contradict it."}
   ]
 }
 ```
