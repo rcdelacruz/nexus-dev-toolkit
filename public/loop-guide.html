@@ -11,6 +11,8 @@
       var t = localStorage.getItem('nexus-theme');
       if (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) t = 'light';
       if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      var w = parseInt(localStorage.getItem('nexus-nav-width'), 10);   // the sidebar width you dragged to
+      if (w >= 180 && w <= 480) document.documentElement.style.setProperty('--nav-w', w + 'px');
     })();
   </script>
   <style>
@@ -245,7 +247,12 @@
   <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle light/dark mode"></button>
 
   <nav>
-    <div class="nav-logo">NEXUS</div>
+    <div class="nav-logo"><a href="/" aria-label="nexus home"><pre class="mini-logo" aria-hidden="true">███╗   ██╗███████╗██╗  ██╗██╗   ██╗███████╗
+████╗  ██║██╔════╝╚██╗██╔╝██║   ██║██╔════╝
+██╔██╗ ██║█████╗   ╚███╔╝ ██║   ██║███████╗
+██║╚██╗██║██╔══╝   ██╔██╗ ██║   ██║╚════██║
+██║ ╚████║███████╗██╔╝ ██╗╚██████╔╝███████║
+╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝</pre></a></div>
     <div class="nav-version">v3.2.1</div>
 
     <div class="nav-section">Loop Guide</div>
@@ -272,6 +279,7 @@
     <div class="nav-section">Links</div>
     <a href="/">← Home</a>
     <a href="/docs">Docs</a>
+    <a href="/how-it-works">How nexus works</a>
     <a href="/workflow">Workflow diagram</a>
     <a href="/cursor">Cursor guide</a>
     <a href="/changelog">Changelog</a>
@@ -281,13 +289,13 @@
   <main>
     <a href="/" class="back">← back to home</a>
 
-    <div class="badge">Proposal — not shipped yet (as of v3.2.1)</div>
+    <div class="badge">Proposal — not shipped yet (as of 4.0)</div>
     <h1>EPAV as an Autonomous Loop</h1>
     <p class="lead">Loop engineering is the discipline of designing the loop an AI agent runs inside — act, observe, decide, repeat — until a verifier says done. EPAV is already an engineered loop with a human gate and a verifier step. This guide shows how to close it, so the apply ↔ validate cycle retries itself within an approved plan instead of waiting for a human to crank every phase.</p>
 
     <!-- why -->
     <h2 id="why">Why a Loop</h2>
-    <div class="callout warn"><strong>Status:</strong> nothing on this page is in nexus yet. In v3.2.1, <code>/validate</code> fixes BLOCKERs and FIX NOWs in the same pass, but there is no retry budget, no structured failure list for <code>/apply</code>, and no escalation report. This page is the design for when it ships; the <a href="/changelog" style="color:var(--cyan)">changelog</a> will say when it does.</div>
+    <div class="callout warn"><strong>Status:</strong> nothing on this page is in nexus yet. In 4.0, <code>/validate</code> runs the project's checks and fixes BLOCKERs and FIX NOWs in the same pass, but there is no retry budget, no structured failure list for <code>/apply</code>, and no escalation report. This page is the design for when it ships; the <a href="/changelog" style="color:var(--cyan)">changelog</a> will say when it does.</div>
     <p>Today, every phase transition in EPAV is a human action. <code>/validate</code> tries to fix what it finds in the same pass, but when that doesn't converge there is no defined next step — no retry budget, no structured failure list, no escalation — so a human reads the output and restarts. That works — but the agent is capable of consuming its own validation failures and fixing them, and the whole point of a verifier is that it can be trusted to say "not done yet" without a human re-reading everything.</p>
     <p>Two principles from loop engineering drive this design:</p>
     <ul>
@@ -336,7 +344,7 @@ flowchart TB
     <h2 id="already">What EPAV Already Does Well as a Loop</h2>
     <ul>
       <li><strong>A hard human gate</strong> — <code>/plan</code> stops and waits for approval. That's the developer feedback loop done deliberately.</li>
-      <li><strong>A verifier step</strong> — <code>/validate</code> checks every acceptance criterion and the knowledge-graph blast radius, and blocks on BLOCKER / FIX NOW issues. Most agent workflows have no exit condition at all. (It doesn't run the build or tests itself yet; change 2 below adds that. Only Day 0 <code>/scaffold</code> runs a build gate today.)</li>
+      <li><strong>A verifier step</strong> — <code>/validate</code> checks every acceptance criterion and the knowledge-graph blast radius, and blocks on BLOCKER / FIX NOW issues. Most agent workflows have no exit condition at all. (Since 4.0 it also runs the project's lint, type check, tests and build from AGENTS.md <code>## Commands</code>; a failing check is a BLOCKER.)</li>
       <li><strong>Context refresh each iteration</strong> — the knowledge graph stays current as files change (graphify's hook after every edit, or codegraph's sync daemon), so the next iteration sees current reality, not a stale mental model.</li>
       <li><strong>Scope discipline</strong> — one task at a time, extra work goes to <code>knowledge/retros/</code>.</li>
     </ul>
@@ -379,7 +387,7 @@ Set iteration = 1, MAX_ITERATIONS = 3.
     <div class="callout warn">Loop rules — non-negotiable: the loop may only fix failures listed by VALIDATE; new work goes to <code>knowledge/retros/</code>. If the same criterion fails twice with the same root cause, escalate early. "stop" / "abort" / "cancel" interrupts immediately.</div>
 
     <h3 id="validate-md">2. validate.md — harden the verifier</h3>
-    <p><strong>(a) Make verification mechanical, not optional.</strong> The check stack always runs in order:</p>
+    <p><strong>(a) Make verification mechanical, not optional.</strong> Already in 4.0: the build, tests, type check and "new behaviour needs a test" (<code>/validate</code> step 2). Still to add: running <code>/code-review</code> inside <code>/validate</code> (today it is only recommended) and the failure block in (b). The check stack always runs in order:</p>
     <pre><code>1. Build:        the project's build command      — must exit 0
                  (npm run build, cargo build, go build ./...,
                  dotnet build, mvn -q package, flutter build ...)
@@ -519,6 +527,103 @@ Task complete. Ready for the next /evaluate.</code></pre>
       try { await mermaid.run({ nodes: blocks }); } catch (e) { /* CDN or parse failure: the diagram source stays visible as text */ }
     };
     window.renderDiagrams();
+  </script>
+  <!-- nexus: the sidebar follows the scroll -->
+  <style>nav a.active { color: var(--cyan); font-weight: 700; }
+    nav { padding-top: 0 !important; }
+    nav > .nav-logo { position: sticky; top: -1rem; z-index: 2; margin: 0 -1.25rem 0.25rem; padding: 2rem 1.25rem 0.5rem; background: var(--bg); }
+    nav > .nav-logo a { color: inherit; text-decoration: none; display: block; }
+    nav > .nav-logo pre.mini-logo { margin: 0; padding: 0; border: 0; background: none; color: var(--cyan); font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; font-size: 5.4px; font-weight: normal; line-height: 1.1; white-space: pre; overflow: visible; }
+    body > nav { width: var(--nav-w, 220px); }
+    .nav-resize { position: fixed; top: 0; bottom: 0; left: calc(var(--nav-w, 220px) - 4px); width: 8px; cursor: col-resize; z-index: 25; touch-action: none; outline: none; }
+    .nav-resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: transparent; transition: background 0.15s; }
+    .nav-resize:hover::after, .nav-resize:focus-visible::after, .nav-resize.dragging::after { background: var(--cyan); }
+    body.nav-resizing { cursor: col-resize; user-select: none; }
+    @media (max-width: 640px) { .nav-resize { display: none; } }
+  </style>
+  <script>
+    // Sidebar: highlight the link of the section being read, and keep it in view in the sidebar.
+    (function () {
+      var nav = document.querySelector('body > nav, nav');
+      if (!nav) return;
+      var here = location.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
+      var seen = [], items = [];
+      nav.querySelectorAll('a[href*="#"]').forEach(function (a) {
+        var href = a.getAttribute('href'), i = href.indexOf('#'), path = href.slice(0, i).replace(/\.html$/, '').replace(/\/$/, '');
+        if (path && path !== here) return;
+        var el = document.getElementById(decodeURIComponent(href.slice(i + 1)));
+        if (!el || seen.indexOf(el) >= 0) return;           // several links to one section: the first one lights up
+        seen.push(el); items.push({ a: a, el: el });
+      });
+      if (!items.length) return;
+      var current = null;
+      function update() {
+        var best = null, bestTop = -Infinity;
+        items.forEach(function (x) {
+          if (!x.el.getClientRects().length) return;          // in a hidden tab
+          var top = x.el.getBoundingClientRect().top;
+          if (top <= 120 && top >= bestTop - 2) { best = x; bestTop = top; }   // a tie goes to the later, more specific link
+        });
+        if (!best) best = items.filter(function (x) { return x.el.getClientRects().length; })[0] || null;
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+          var vis = items.filter(function (x) { return x.el.getClientRects().length && x.el.getBoundingClientRect().top < window.innerHeight; });
+          if (vis.length) best = vis[vis.length - 1];
+        }
+        if (best === current) return;
+        if (current) current.a.classList.remove('active');
+        current = best;
+        if (!current) return;
+        current.a.classList.add('active');
+        if (nav.scrollHeight > nav.clientHeight) {             // the sidebar scrolls on its own: keep the link in it
+          var r = current.a.getBoundingClientRect(), n = nav.getBoundingClientRect();
+          var lg = nav.querySelector('.nav-logo'), t = n.top + 48;   // below the logo pinned at the top
+          if (lg) t = Math.max(t, lg.getBoundingClientRect().bottom + 24);
+          if (r.top < t) nav.scrollTop -= t - r.top;
+          else if (r.bottom > n.bottom - 48) nav.scrollTop += r.bottom - n.bottom + 48;
+        }
+      }
+      var queued = false;
+      function onScroll() { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; update(); }); } }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      window.addEventListener('hashchange', onScroll);
+      document.addEventListener('click', function () { setTimeout(update, 50); });   // tabs (changelog) change what is visible
+      update();
+    })();
+  </script>
+  <script>
+    // Sidebar width: drag its right edge (or focus it and use the arrow keys); double-click resets. Saved for every page.
+    (function () {
+      var nav = document.querySelector('body > nav');
+      if (!nav) return;
+      var root = document.documentElement, KEY = 'nexus-nav-width';
+      var h = document.createElement('div');
+      h.className = 'nav-resize'; h.tabIndex = 0;
+      h.title = 'Drag to resize the sidebar · double-click to reset';
+      h.setAttribute('role', 'separator'); h.setAttribute('aria-orientation', 'vertical'); h.setAttribute('aria-label', 'Resize the sidebar');
+      document.body.appendChild(h);
+      function width() { return nav.getBoundingClientRect().width; }
+      function set(w) { w = Math.max(180, Math.min(480, Math.round(w))); root.style.setProperty('--nav-w', w + 'px'); return w; }
+      function save(w) { try { localStorage.setItem(KEY, String(w)); } catch (e) {} }
+      h.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); h.setPointerCapture(e.pointerId);
+        h.classList.add('dragging'); document.body.classList.add('nav-resizing');
+        function move(ev) { set(ev.clientX); }
+        function up(ev) {
+          h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up);
+          h.classList.remove('dragging'); document.body.classList.remove('nav-resizing');
+          save(set(ev.clientX));
+        }
+        h.addEventListener('pointermove', move); h.addEventListener('pointerup', up);
+      });
+      h.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' ? 20 : e.key === 'ArrowLeft' ? -20 : 0;
+        if (d) { e.preventDefault(); save(set(width() + d)); }
+      });
+      h.addEventListener('dblclick', function () {
+        root.style.removeProperty('--nav-w'); try { localStorage.removeItem(KEY); } catch (e) {}
+      });
+    })();
   </script>
 </body>
 </html>

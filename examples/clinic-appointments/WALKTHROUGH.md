@@ -94,6 +94,19 @@ The DevOps and data engineers review this pull request: §4 Staging platform and
 React appears in the doc only in a note ("the designer's export … is a behaviour reference"), so it
 is **not** part of the stack. Result: [docs/arch-docs/careslot/](docs/arch-docs/careslot/).
 
+The architect also writes the **platform document**,
+[docs/arch-docs/ARCH-CARESLOT-PLATFORM-v1.0.md](docs/arch-docs/ARCH-CARESLOT-PLATFORM-v1.0.md): where CareSlot is built,
+deployed and run — GitHub Actions for CI, the image in `ghcr.io/careslot-clinic/careslot`, Argo CD with its Image
+Updater deploying `deploy/k8s/` to staging, secrets from the platform's store, the environments and the pipeline. A
+choice it doesn't make is an open question with an owner (`OQ-P1`, production on AWS), never something DevOps picks
+while building. `load_platform` on it:
+
+```
+status: ok   areas: 11 (8 decided, 3 partly decided — their production part waits on OQ-P1)   problems: none
+```
+
+`/scaffold` writes CI for the CI system it names, and `/dev-tasks-planner` plans the DevOps tasks from it (PLAT-001).
+
 ## 4. Designer — `/design careslot --system docs/designs/design-system` (optional)
 
 The designer's own design system is in [docs/designs/design-system/](docs/designs/design-system/) (tokens,
@@ -106,7 +119,7 @@ This example also carries a React version of the screens (from habit). `ingest_d
 DES-001  Book Appointment  → BookAppointmentScreen.jsx  states: empty, loading, error, disabled
 DES-002  Clinic Schedule   → ClinicSchedulePage.jsx     states: empty, loading, error, disabled
 DES-003  My Appointments   → MyAppointmentsPage.jsx     states: empty, loading, error, disabled
-DES-004  Sign In           → SignInScreen.jsx           states: loading, error, disabled
+DES-004  Sign In           → SignInScreen.jsx           states: empty, loading, error, disabled
 Coverage: US-001 … US-009 all on a screen (US-010 has none: the import runs on launch eve)    Colours not in the tokens: none    Findings: none
 ```
 
@@ -118,16 +131,20 @@ and its `design.json` (written by `/design`; a copied export has none, and that'
 
 Before anyone plans tasks, the tech lead runs `/scaffold` once on the approved docs (`/dev-tasks-planner`
 refuses to start without scaffolded code). It reads the architecture's stack (Django 5, htmx, PostgreSQL,
-Celery — from the Choice lines), the epics, and the designs (`design.json`, or the copied frames and tokens), then:
+Celery — from the Choice lines), the epics, the platform document (`load_platform`), and the designs (`design.json`, or the copied frames and tokens), then:
 
 - resolves exact package versions with `resolve_package_versions` (pip/uv for Django, npm for Tailwind);
 - creates the project skeleton: the `accounts`, `scheduling`, `booking`, `frontdesk` and `notifications`
-  apps from the architecture's Component Breakdown, settings, Docker, CI, linters and hooks;
+  apps from the architecture's Component Breakdown, settings, linters and hooks, a `/healthz` health check and
+  made-up demo data (`scheduling/fixtures/demo_clinic.json`);
+- Docker: a multi-stage `Dockerfile` (builds the theme CSS, installs from `uv.lock`, runs as a non-root user with a
+  `HEALTHCHECK` on `/healthz`), `docker-compose.yml` with a healthcheck on every service, and `.dockerignore`; CI for
+  the platform document's CI system (GitHub Actions) running every `AGENTS.md` check and `docker build`;
 - turns `tokens.css` into the Tailwind theme and builds every screen (DES-001 … DES-004) from the HTML frames —
   not from the React export, because the stack isn't React — working on mock data (`careslot/mock_data.py`), with a
   mock sign-in (`accounts/mock_auth.py`: any password, the email picks the role) and a guard on every route;
 - writes `AGENTS.md` and `knowledge/`, and passes its build gate (`python manage.py check`, every screen 200 for its
-  role, every form answered).
+  role, every form answered). `AGENTS.md` → "Run it locally" has the commands to open it in a browser.
 
 The result is the code at this example's root: `careslot/` (settings, Celery, mock data), the apps, `templates/`
 with one page per screen (each names its DES id), `static/src/app.css`, Docker, CI, `AGENTS.md`, `knowledge/`.
@@ -204,6 +221,6 @@ In your copy (see the README), make this change and follow it through:
 2. Check the record: it should list `AC-006`, `BR-002`, `FR-BOOK-002` and `US-003` (the story `AC-006` sits
    under) as changed, and nothing added or removed.
 3. Tech lead: `/dev-tasks-planner cr CR-002` — which rows should it re-plan? (Answer: `BOOK-003` and
-   `BOOK-004`, which trace to `US-003` / `FR-BOOK-002` / `AC-006`; the `EPIC-BOOKING` row, whose summary
+   `BOOK-004`, which trace to `US-003` / `FR-BOOK-002` / `AC-006`; the `EPIC-BOOKING` row, whose user story
    cites `BR-002`; and the data engineer's `PLAT-004`, whose problem list flags patients over the `BR-002` limit.
    The other 18 rows stay as they are.)

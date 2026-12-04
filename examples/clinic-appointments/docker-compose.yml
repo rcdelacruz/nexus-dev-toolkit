@@ -1,22 +1,56 @@
-# Local stack (architecture §7): web, worker, beat, PostgreSQL, Redis.
+# Local stack (architecture §7): web, worker, beat, PostgreSQL, Redis — each with a healthcheck.
+# First: cp .env.example .env
+x-app: &app
+  build: .
+  env_file: .env
+
 services:
   web:
-    build: .
-    env_file: .env
+    <<: *app
     ports: ["8000:8000"]
-    depends_on: [db, redis]
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:   # the image's HEALTHCHECK: the app answers /healthz
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
   worker:
-    build: .
-    env_file: .env
+    <<: *app
     command: celery -A careslot worker -l info
-    depends_on: [db, redis]
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:   # the worker answers a ping through the broker
+      test: ["CMD-SHELL", "celery -A careslot inspect ping -d celery@$$HOSTNAME --timeout 5"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
   beat:
-    build: .
-    env_file: .env
-    command: celery -A careslot beat -l info   # exactly one instance (ADR-CARESLOT-E003-001)
-    depends_on: [redis]
+    <<: *app
+    # exactly one instance (ADR-CARESLOT-E003-001); its schedule file goes to /tmp (the app user can't write /app)
+    command: celery -A careslot beat -l info -s /tmp/celerybeat-schedule
+    depends_on:
+      redis: {condition: service_healthy}
+    healthcheck:   # beat answers no ping; it can only do its job while the broker answers
+      test: ["CMD", "python", "-c", "import os, redis; redis.Redis.from_url(os.environ['REDIS_URL']).ping()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
   db:
     image: postgres:16
     environment: {POSTGRES_DB: careslot, POSTGRES_USER: careslot, POSTGRES_PASSWORD: careslot}
+    ports: ["5432:5432"]   # manage.py and pytest on your machine reach it at localhost:5432
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U careslot -d careslot"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
   redis:
     image: redis:7
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10

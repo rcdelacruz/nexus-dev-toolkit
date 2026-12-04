@@ -1,1 +1,2 @@
-# The front desk works on booking.Appointment; no models of its own (architecture §3).
+# Day 0: no models yet — the schedule works on booking.Appointment. Task SCHED-004 adds NoShowMonth here
+# (architecture §5 `no_show_month`: each month's no-show figures, written once).

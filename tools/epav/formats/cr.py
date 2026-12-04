@@ -6,7 +6,7 @@ to the IDs a change request touched.
 """
 
 import json
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 from tools.epav.formats import FORMAT_VERSION
@@ -23,8 +23,16 @@ class ChangeRequest:
     removed_ids: list[str] = field(default_factory=list)
     files: list[str] = field(default_factory=list)     # docs/ files the CR edited
     reason: str = ""
+    # Areas of the platform document (ARCH-<PROJECT>-PLATFORM-v<N>.md) the change edited — "Hosting",
+    # "Source Control and CI", "Environments". Platform areas have no IDs; the DevOps rows that name
+    # an area (or, when none does, every DevOps row) are the ones to re-plan.
+    platform_areas: list[str] = field(default_factory=list)
+    # Screens, ADRs and epics the change edited for a requirement it changes (a frame redrawn for a
+    # changed story). Listed so the record shows them; their rows are re-planned through that
+    # requirement, so they don't pull in rows of their own.
+    related_ids: list[str] = field(default_factory=list)
     # Later parts of the same change request (e.g. the designer's screens, merged after the
-    # requirements): one entry per update — date, the IDs it added to the record, its files.
+    # requirements): one entry per update — date, the IDs (and platform areas) it added, its files.
     updates: list[dict] = field(default_factory=list)
 
     @property
@@ -37,11 +45,17 @@ class ChangeRequest:
         return out
 
     def to_json(self) -> str:
-        return json.dumps(asdict(self), indent=2, ensure_ascii=False) + "\n"
+        data = asdict(self)
+        for k in ("platform_areas", "related_ids"):        # added later: a record without them reads the same
+            if not data[k]:
+                data.pop(k)
+        return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
     @classmethod
     def from_json(cls, text: str) -> "ChangeRequest":
-        return cls(**json.loads(text))
+        data = json.loads(text)
+        known = {f.name for f in fields(cls)}
+        return cls(**{k: v for k, v in data.items() if k in known})   # a field a newer nexus added is ignored
 
 
 def affected_rows(rows: list[dict[str, str]], cr: ChangeRequest, patterns: dict[str, str] | None = None) -> list[dict[str, str]]:

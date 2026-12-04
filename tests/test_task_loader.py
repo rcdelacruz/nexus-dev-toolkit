@@ -97,3 +97,37 @@ def test_an_id_in_several_files_is_ambiguous(project):
 
 def test_an_id_in_no_file_is_not_found(project):
     assert _load(task_id="NOPE-404")["status"] == "not_found"
+
+
+def _one_file(tmp_path, data: bytes) -> str:
+    f = tmp_path / "docs" / "dev-tasks" / "m" / "x-tasks.csv"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_bytes(data)
+    return str(f.relative_to(tmp_path))
+
+
+@pytest.mark.parametrize("data,says", [
+    (b"", "the file is empty"),
+    (b"PK\x03\x04\x14\x00\x06\x00binary", "spreadsheet (.xlsx) or zip renamed to .csv"),
+    (b"TASK_ID;USER_STORY;DESCRIPTION;ACCEPTANCE_CRITERIA\nX-1;s;d;a\n", "separated by semicolons"),
+    (b"TASK_ID\tUSER_STORY\tDESCRIPTION\tACCEPTANCE_CRITERIA\nX-1\ts\td\ta\n", "separated by tabs"),
+])
+def test_a_file_that_is_not_a_csv_says_what_it_is(project, data, says):
+    """Measured 2026-12-04: an empty file or a renamed .xlsx was reported as 'has no column for: task_id …'."""
+    r = _load(csv_path=_one_file(project, data), task_id="X-1")
+    assert r["status"] == "invalid_file" and says in r["error"] and "has no column" not in r["error"]
+
+
+def test_a_repeated_task_id_in_one_file_is_not_guessed(project):
+    """Measured 2026-12-04: the first of two rows with the same ID came back with no warning."""
+    path = _one_file(project, b"TASK_ID,USER_STORY,DESCRIPTION,ACCEPTANCE_CRITERIA\nX-1,first,d,a\nX-1,second,d,a\n")
+    r = _load(csv_path=path, task_id="X-1")
+    assert r["status"] == "ambiguous" and [x["user_story"] for x in r["rows"]] == ["first", "second"]
+
+
+def test_a_latin1_file_is_read_as_latin1_and_flagged(project):
+    """Measured 2026-12-04: é in a Windows-1252 file came back as U+FFFD with no warning."""
+    path = _one_file(project, "TASK_ID,USER_STORY,DESCRIPTION,ACCEPTANCE_CRITERIA\nX-1,As a caf\xe9 owner,R\xe9server,OK\n".encode("cp1252"))
+    r = _load(csv_path=path, task_id="X-1")
+    assert r["status"] == "found" and r["user_story"] == "As a café owner" and "�" not in json.dumps(r)
+    assert "not UTF-8" in r["encoding_warning"] and "not UTF-8" in r["evaluate_block"]

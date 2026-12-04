@@ -12,7 +12,7 @@ choice that isn't here is an Open Question for the architect — not something t
 | Version | 1.0 |
 | Status | Accepted |
 | Owner | Solution architect, CareSlot |
-| Sources | `docs/requirements/sources/team-constraints.md`, `docs/requirements/sources/kickoff-notes.md`, BRD.md v1.0, PRD.md v1.1 |
+| Sources | `docs/requirements/sources/team-constraints.md`, `docs/requirements/sources/kickoff-notes.md`, BRD.md v1.0, PRD.md v1.0 |
 | Apps | careslot (`docs/arch-docs/careslot/`) |
 
 ## 2. Constraints
@@ -105,8 +105,8 @@ choice that isn't here is an Open Question for the architect — not something t
 
 ## 5. Pipeline
 
-1. **Pull request** — GitHub Actions runs every `AGENTS.md` command (ruff, Django checks, tests on PostgreSQL) and
-   `docker build`. Gate: all green and a CODEOWNERS review.
+1. **Pull request** — GitHub Actions runs every `AGENTS.md` → `## Commands` check (ruff lint and format, Django checks,
+   migrations match the models, tests on PostgreSQL) and `docker build`. Gate: all green and a CODEOWNERS review.
 2. **Merge to `main`** — GitHub Actions builds the image once, tags it with the commit SHA and pushes it to the
    registry; Argo CD Image Updater commits the new tag to `deploy/k8s/kustomization.yaml` — no manual step.
 3. **Staging** — Argo CD syncs: the migrate Job runs first (PreSync), then the new pods roll out behind their readiness

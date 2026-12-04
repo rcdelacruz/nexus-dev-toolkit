@@ -25,7 +25,7 @@ monthly no-show figure that measures the first of those goals (BRD §7).
 | Patient | Adult booking for themselves | Book a visit without calling | Mobile first, desktop too |
 | Receptionist | Front-desk staff | Keep every doctor's day correct and full | Desktop |
 | Doctor | Clinic doctor | Know the day's appointments | Desktop |
-| Clinic manager | Runs the three clinics | See whether no-shows are going down | Desktop |
+| Clinic manager | Runs the three clinics; signs in with a front-desk account (no role of their own in release 1) | See whether no-shows are going down | Desktop |
 
 ## 3. User Stories
 
@@ -88,6 +88,8 @@ day, so that nobody who booked by phone is turned away. *(serves BR-007)*
 - AC-020 A patient registered twice (same name, date of birth and mobile number) becomes one patient with all their
   appointments; the same name and date of birth with another or no mobile number is listed, not merged.
 - AC-021 Running the import again adds and changes nothing, and gives the same problem list.
+
+No screen: US-010, FR-MIGR-001 (the import runs on launch eve)
 
 ## 4. Functional Requirements
 

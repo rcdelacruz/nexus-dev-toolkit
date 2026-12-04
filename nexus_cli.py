@@ -210,12 +210,31 @@ def _merge_ignore(path: Path, lines: list[str], template: str = "") -> list[str]
     return missing
 
 
-def _write_ignores(root: Path, tool_dirs: list[str], graph: bool) -> list[str]:
+def _tracked_in_git(root: Path, folder: str) -> bool:
+    try:   # Popen, not run: a read-only probe that the update tests' stubbed subprocess.run doesn't record
+        with subprocess.Popen(["git", "-C", str(root), "ls-files", "--", folder.rstrip("/")],
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True) as p:
+            out, _ = p.communicate(timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return p.returncode == 0 and bool(out.strip())   # not a git repository → returncode 128
+
+
+def _write_ignores(root: Path, tool_dirs: list[str], graph: bool, notes: list[str] | None = None) -> list[str]:
     """.gitignore gets the per-role tool folders and graphify-out/; .graphifyignore (graph users only)
     keeps nexus's bookkeeping, vendored/minified files and lock files out of the knowledge graph.
-    Both files belong to the team: nexus only appends what's missing. Returns lines for the report."""
+    Both files belong to the team: nexus only appends what's missing. Returns lines for the report.
+    A tool folder the repository already commits (a 3.x team that shared .claude/) stays in git:
+    ignoring it would leave the old files tracked and every new one out — `notes` says how to move."""
     out = []
-    added = _merge_ignore(root / ".gitignore", [*tool_dirs, "graphify-out/"])
+    committed = [d for d in tool_dirs if _tracked_in_git(root, d)]
+    for d in committed:
+        if notes is not None:
+            notes.append(f"{d} is committed in this repository, so nexus didn't add it to .gitignore. To keep it "
+                         f"out of git like v4 does (each person's commands depend on their role): git rm -r --cached "
+                         f"{d}, add {d} to .gitignore, commit; everyone runs nexus sync after pulling it (commands "
+                         f"of your own in {d} leave git too)")
+    added = _merge_ignore(root / ".gitignore", [*(d for d in tool_dirs if d not in committed), "graphify-out/"])
     if added:
         out.append(f".gitignore (+ {', '.join(added)})")
     if graph:
@@ -237,7 +256,8 @@ _PRE_COMMIT_CONFIG = ".pre-commit-config.yaml"
 def _install_commit_hook(root: Path) -> str | None:
     """`pre-commit install` for both hook types through uvx (uv is already required): commit-msg
     runs commitizen, pre-commit runs whatever /scaffold adds later (formatter, linter) — in every
-    clone, not only the tech lead's. None on success, else a short reason. Tests replace this."""
+    clone, not only the tech lead's. The hooks are then made to survive `uv cache clean` (see
+    _harden_hooks). None on success, else a short reason. Tests replace this."""
     uvx = shutil.which("uvx")
     if not uvx:
         return "uvx not found — install uv, then run nexus sync"
@@ -249,27 +269,122 @@ def _install_commit_hook(root: Path) -> str | None:
     if r.returncode != 0:
         lines = (r.stderr or r.stdout or "").strip().splitlines()
         return lines[-1][:160] if lines else f"exit {r.returncode}"
+    _harden_hooks(root)
     return None
 
 
-def _commit_hook_installed(root: Path) -> bool:
-    """Both hooks (pre-commit and commit-msg) are pre-commit's in this clone."""
+# `pre-commit install` run through uvx writes INSTALL_PYTHON=<uv cache>/archive-v0/…/bin/python into the hook;
+# `uv cache clean` deletes that Python and every commit then fails with "`pre-commit` not found" unless pre-commit
+# is on PATH (measured 2026-12-04). The hook keeps that fast path and gains a uvx fallback before its error branch.
+_HOOK_MARK = "# nexus: the Python above is gone (e.g. after `uv cache clean`) — run pre-commit through uvx"
+_HOOK_ANCHOR = 'elif command -v pre-commit > /dev/null; then\n    exec pre-commit "${ARGS[@]}"\n'
+
+
+def _hook_paths(root: Path) -> list[Path] | None:
+    out = []
     for name in ("pre-commit", "commit-msg"):
         try:
             rel = subprocess.run(["git", "rev-parse", "--git-path", f"hooks/{name}"], cwd=root,
                                  capture_output=True, text=True, timeout=10).stdout.strip()
         except (OSError, subprocess.TimeoutExpired):
-            return False
-        hook = root / rel if rel else None
-        if not (hook and hook.is_file() and "pre-commit" in hook.read_text(encoding="utf-8", errors="ignore")):
-            return False
-    return True
+            return None
+        if not rel:
+            return None
+        out.append(root / rel)
+    return out
+
+
+def _harden_hooks(root: Path) -> list[str]:
+    """Add the uvx fallback to pre-commit's hooks in this clone (once). Returns the hooks changed."""
+    import shlex
+    uvx = shutil.which("uvx") or ""
+    changed = []
+    for hook in _hook_paths(root) or []:
+        try:
+            text = hook.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        if _HOOK_MARK in text or _HOOK_ANCHOR not in text:
+            continue
+        fallback = f'{_HOOK_MARK}\nelif command -v uvx > /dev/null; then\n    exec uvx pre-commit "${{ARGS[@]}}"\n'
+        if uvx:   # a commit from an app whose PATH lacks ~/.local/bin still finds it
+            fallback += f'elif [ -x {shlex.quote(uvx)} ]; then\n    exec {shlex.quote(uvx)} pre-commit "${{ARGS[@]}}"\n'
+        hook.write_text(text.replace(_HOOK_ANCHOR, _HOOK_ANCHOR + fallback), encoding="utf-8")
+        changed.append(hook.name)
+    return changed
+
+
+def _runs(cmd: list[str], timeout: int = 120) -> bool:
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def _commit_hook_state(root: Path, run_hook: bool = False) -> tuple[str, str]:
+    """("ok" | "missing" | "broken", detail). "ok" only after running the launcher the hook itself would use,
+    in the hook's order: its INSTALL_PYTHON, then pre-commit on PATH, then (hooks nexus hardened) uvx. With
+    run_hook (nexus doctor), the commit-msg hook itself then checks a sample message, as git would."""
+    state, detail = _hook_launcher_state(root)
+    if state != "ok" or not run_hook:
+        return state, detail
+    import tempfile
+    hook = (_hook_paths(root) or [None, None])[1]
+    with tempfile.TemporaryDirectory() as tmp:
+        msg = Path(tmp) / "COMMIT_EDITMSG"
+        msg.write_text("chore: nexus doctor check\n", encoding="utf-8")
+        try:
+            r = subprocess.run([str(hook), str(msg)], cwd=root, capture_output=True, text=True, timeout=300)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            return "broken", f"the commit-msg hook didn't finish ({type(e).__name__})"
+    if r.returncode != 0:
+        lines = [l.strip() for l in (r.stdout + r.stderr).splitlines() if l.strip()]
+        why = next((l for l in lines if l.startswith("ERROR:")),                        # pip's own reason, if any
+                   next((l for l in lines if "error" in l.lower()), lines[-1] if lines else f"exit {r.returncode}"))
+        return "broken", f"the commit-msg hook rejects a valid message: {why[:200]}"
+    return "ok", detail
+
+
+def _hook_launcher_state(root: Path) -> tuple[str, str]:
+    import shlex
+    hooks = _hook_paths(root)
+    if not hooks:
+        return "missing", ""
+    texts = []
+    for hook in hooks:
+        text = hook.read_text(encoding="utf-8", errors="ignore") if hook.is_file() else ""
+        if "pre-commit" not in text:
+            return "missing", ""
+        texts.append(text)
+    pythons = {m.strip().strip("'\"") for t in texts for m in re.findall(r"^INSTALL_PYTHON=(.*)$", t, re.M)}
+    gone = sorted(py for py in pythons if not os.access(py, os.X_OK))
+    if pythons and not gone and all(_runs([py, "-m", "pre_commit", "--version"], 30) for py in pythons):
+        return "ok", ""
+    pc = shutil.which("pre-commit")
+    if pc and _runs([pc, "--version"], 30):
+        return "ok", f"through {pc}"
+    if all(_HOOK_MARK in t for t in texts):
+        recorded = re.findall(r"^elif \[ -x (.+) \]; then$", texts[1], re.M)
+        candidates = [shutil.which("uvx") or ""] + [shlex.split(r)[0] for r in recorded]
+        uvx = next((u for u in candidates if u and os.access(u, os.X_OK)), "")
+        if uvx and _runs([uvx, "pre-commit", "--version"]):
+            return "ok", "through uvx"
+        return "broken", "its Python is gone and uvx can't run pre-commit" if gone else "uvx can't run pre-commit"
+    if gone:
+        return "broken", f"the hook's Python is gone ({gone[0]}, a uv cache folder) and pre-commit is not on PATH"
+    return "broken", "the hook can't run pre-commit"
+
+
+def _commit_hook_installed(root: Path) -> bool:
+    """Both hooks (pre-commit and commit-msg) are pre-commit's in this clone and can run it."""
+    return _commit_hook_state(root)[0] == "ok"
 
 
 def _setup_commit_check(root: Path, create: bool = True) -> tuple[list[str], list[str]]:
     """Write .pre-commit-config.yaml with the commitizen commit-msg check (only if the file is
     missing — an existing one is the team's and is never edited) and install the hook in this
-    clone. Returns (what was set up, notes on what wasn't)."""
+    clone — or repair one that can no longer run (its uv-cache Python deleted). Returns (what was
+    set up, notes on what wasn't)."""
     out = []
     cfg = root / _PRE_COMMIT_CONFIG
     if not cfg.exists() and not create:
@@ -281,11 +396,16 @@ def _setup_commit_check(root: Path, create: bool = True) -> tuple[list[str], lis
         return [], [f"{_PRE_COMMIT_CONFIG} has no commitizen check — left as it is; add it to check commit messages"]
     if not (root / ".git").exists():
         return out, ["commit-msg check not installed: not a git repository yet — git init, then nexus sync"]
-    if _commit_hook_installed(root):
+    state, detail = _commit_hook_state(root)
+    if state == "ok":
+        if _harden_hooks(root):            # an older install: give it the uvx fallback now
+            out.append("commit-msg check: falls back to uvx when its cached Python is deleted")
         return out, []
     err = _install_commit_hook(root)
     if err:
         return out, [f"commit-msg check not installed: {err}"]
+    if state == "broken":
+        return out + [f"commit-msg check repaired ({detail}) — reinstalled, with a uvx fallback"], []
     return out + ["commit-msg check installed (commitizen)"], []
 
 
@@ -376,8 +496,10 @@ def _git_install() -> dict | None:
 def _local_build() -> str:
     """Where this nexus came from when it isn't PyPI: a git install (`uv tool install
     'git+https://…/nexus-dev-toolkit@v4-preview'`) → `git+…@<commit>`, the same on every machine; a
-    local wheel (`uv tool install ./dist/…whl`) → its path. MCP configs then run that same build.
-    "" for PyPI installs and checkouts."""
+    local wheel (`uv tool install ./dist/…whl`) or an editable checkout (`pip install -e .`) → its
+    path. MCP configs then run that same build — for a checkout, its version may not be on PyPI
+    (measured: `nexus-dev-toolkit>=4.0.0a0` had no solution while PyPI's newest was 3.2.1).
+    "" for PyPI installs."""
     info = _direct_url()
     url = info.get("url", "")
     git = _git_install()
@@ -385,11 +507,32 @@ def _local_build() -> str:
         # installed from git (e.g. a preview branch teammates install before a release): every
         # machine gets the same `git+…@<commit>` in the shared .mcp.json — no local paths
         return f"git+{git['url']}@{git['commit']}"
-    if not url.startswith("file://") or info.get("dir_info", {}).get("editable"):
+    if not url.startswith("file://"):
         return ""
     from urllib.parse import unquote, urlparse
     path = Path(unquote(urlparse(url).path))
     return str(path) if path.exists() else ""
+
+
+def _mcp_source_problem(args: list, releases: list[str] | None = None) -> str:
+    """Why the MCP server in this config can't start, or "": a local `--from` path that doesn't exist, or a
+    `nexus-dev-toolkit>=X` no PyPI release satisfies (no answer from PyPI → not judged)."""
+    if "--from" not in args or args.index("--from") + 1 >= len(args):
+        return ""
+    source = str(args[args.index("--from") + 1])
+    if source.startswith(("/", "~", ".")) or re.match(r"^[A-Za-z]:[\\/]", source):
+        return "" if Path(source).expanduser().exists() else f"its server source {source} doesn't exist — run nexus sync"
+    m = re.fullmatch(r"nexus-dev-toolkit\s*>=\s*([0-9][0-9a-z.]*)", source)
+    if not m:
+        return ""
+    releases = releases if releases is not None else _fetch_releases()
+    if releases is None:
+        return ""
+    if any(not channel.is_newer(m.group(1), v) for v in releases if channel.version_key(v)):
+        return ""
+    newest = max((v for v in releases if channel.version_key(v)), key=channel.version_key, default="none")
+    return (f"its server source {source} has no release on PyPI (newest: {newest}), so the MCP server can't "
+            "install — run nexus sync (a checkout then points it at the checkout)")
 
 
 def _mcp_block() -> dict:
@@ -585,7 +728,7 @@ def _write_opencode_ask_rules(project_dir: Path) -> bool:
         return False                                       # unreadable: leave the user's file alone
     if cfg is None or not _add_opencode_ask_rules(cfg):
         return False
-    path.write_text(json.dumps(cfg, indent=2))
+    path.write_text(json.dumps(cfg, indent=2) + "\n")
     return True
 
 
@@ -784,7 +927,7 @@ def _init_opencode(project_dir: Path, backend: str = "graphify", role: str = "de
     existing.setdefault("$schema", "https://opencode.ai/config.json")
     target.update(_opencode_mcp_block())
     _add_opencode_ask_rules(existing)                     # OpenCode asks before git commit / push / gh pr create
-    opencode_json.write_text(json.dumps(existing, indent=2))
+    opencode_json.write_text(json.dumps(existing, indent=2) + "\n")
     if not already_has_mcp:
         created.append("opencode.json")
 
@@ -878,7 +1021,7 @@ def _write_codex_hooks(project_dir: Path) -> bool:
     if "graphify update" in json.dumps(existing):
         return False
     existing.setdefault("hooks", {}).setdefault("PostToolUse", []).extend(_CODEX_HOOKS["hooks"]["PostToolUse"])
-    hooks_path.write_text(json.dumps(existing, indent=2))
+    hooks_path.write_text(json.dumps(existing, indent=2) + "\n")
     return True
 
 
@@ -947,7 +1090,7 @@ def _write_mcp_config(project_dir: Path) -> str:
         except Exception:
             pass
     existing.setdefault("mcpServers", {}).update(_mcp_block())
-    mcp_path.write_text(json.dumps(existing, indent=2))
+    mcp_path.write_text(json.dumps(existing, indent=2) + "\n")
     return ".mcp.json"
 
 
@@ -1012,18 +1155,80 @@ _GRAPH_BACKENDS = {
 }
 
 
-# What each role types first after `nexus init` (a developer who isn't the tech lead starts with
-# /evaluate once the tech lead's /scaffold is merged — the tech lead runs /scaffold once, Day 0).
+# What each role types first after `nexus init`. A developer's first command depends on the project:
+# /scaffold builds Day 0 once (the tech lead); in a project where Day 0 is already built, /evaluate.
 _FIRST_COMMAND = {"developer": "scaffold", "product": "brd", "architect": "architect <app>", "designer": "design <app>",
                   "devops": "evaluate", "data": "evaluate"}
 
 
+def _day0_built(root: Path) -> bool:
+    """/scaffold has run here: AGENTS.md is the full rules file (not only the `## Commands` `nexus init --role
+    devops|data` writes) and its `## Commands` lists real commands."""
+    from tools.epav import repo_checks
+    try:
+        text = (root / "AGENTS.md").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    span = repo_checks.section_span(text)
+    sections = [l.strip() for l in text.splitlines() if l.startswith("## ")]
+    return bool(span) and not repo_checks.is_placeholder(text[span[0]:span[1]]) and sections != ["## Commands"]
+
+
+def _next_step(root: Path, role: str, prefix: str = "/") -> str:
+    """"type /x" plus why, for the Done line."""
+    if role == "developer":
+        if _day0_built(root):
+            return (f"type [cyan]{prefix}evaluate[/cyan] with a task ID — Day 0 is already built here "
+                    f"(AGENTS.md lists its checks), so skip {prefix}scaffold")
+        from tools.epav import repo_checks
+        if repo_checks.has_app_code(root):
+            return (f"type [cyan]{prefix}evaluate[/cyan] with a task ID or a description — this repo already has an "
+                    f"app, so skip {prefix}scaffold (it builds a new one)")
+        return (f"type [cyan]{prefix}scaffold[/cyan] if you build Day 0 (the tech lead, once); everyone else "
+                f"waits until it is merged, then starts with [cyan]{prefix}evaluate[/cyan]")
+    return f"type [cyan]{prefix}{_FIRST_COMMAND[role]}[/cyan]"
+
+
+def _switch_role(root: Path, old: "channel.Manifest", role: str) -> tuple[list[str], list[str]]:
+    """The checkout had another role: remove the files nexus wrote for it that the new role doesn't use
+    (only unedited ones — the manifest has their hashes) and nexus's graphify hook when the new role has no
+    code. Returns (lines for the report, notes)."""
+    removed, kept = channel.prune(root, old, set(_builtin_files(root, role)))
+    lines = [f"role {old.role} → {role}" + (f": removed {len(removed)} {old.role}-only files nexus wrote" if removed else "")]
+    notes = [f"kept {rel} — {old.role}-only, but you edited it; delete it yourself if unused" for rel in kept]
+    if role not in _CODE_ROLES and _remove_graphify_hooks(root):
+        lines.append("graphify hook removed (no code to graph for this role)")
+    return lines, notes
+
+
+def _remove_graphify_hooks(root: Path) -> bool:
+    """Drop the exact graphify PostToolUse entry nexus added to .claude/settings.json / .codex/hooks.json."""
+    changed = False
+    for path, entry in ((root / ".claude" / "settings.json", _CLAUDE_SETTINGS["hooks"]["PostToolUse"][0]),
+                        (root / ".codex" / "hooks.json", _CODEX_HOOKS["hooks"]["PostToolUse"][0])):
+        try:
+            data = json.loads(path.read_text()) if path.is_file() else None
+        except Exception:
+            continue
+        post = (data or {}).get("hooks", {}).get("PostToolUse")
+        if isinstance(post, list) and entry in post:
+            post.remove(entry)
+            if not post:
+                del data["hooks"]["PostToolUse"]
+            if not data["hooks"]:
+                del data["hooks"]
+            path.write_text(json.dumps(data, indent=2) + "\n")
+            changed = True
+    return changed
+
+
 def _role_repo_checks(root: Path, role: str) -> list[str]:
     """devops / data: their repo's own checks (OpenTofu, kustomize, Helm, dbt, SQL, notebooks …) into
-    AGENTS.md → ## Commands, so /validate has something real to run. An existing section is never touched."""
-    if role not in ("devops", "data"):
-        return []
+    AGENTS.md → ## Commands, so /validate has something real to run; developer too when the repo already has an
+    app (on a new one /scaffold writes them). An existing section is never touched."""
     from tools.epav import repo_checks
+    if role not in ("devops", "data") and not (role == "developer" and repo_checks.has_app_code(root)):
+        return []
     done = repo_checks.write_commands(root)
     return [f"{done[0]} — {done[1]} checks from this repo's files"] if done else []
 
@@ -1051,73 +1256,78 @@ def init(
     project_dir: str = typer.Argument(".", help="Project directory to initialize"),
     tool: str = typer.Option("claude", "--tool", "-t", help=f"AI coding tool to set up for ({', '.join(_SUPPORTED_TOOLS)})"),
     graph_backend: str = typer.Option(None, "--graph-backend", "-g", help=f"Knowledge graph tool to wire up ({', '.join(_GRAPH_BACKENDS)}). Prompts interactively if omitted."),
-    role: str = typer.Option("developer", "--role", "-r", help=f"Who uses this checkout ({', '.join(_ROLES)}). product/architect/designer get only their commands — no code tooling; devops and data get every command plus their repo's checks in AGENTS.md."),
+    role: str = typer.Option(None, "--role", "-r", help=f"Who uses this checkout ({', '.join(_ROLES)}). product/architect/designer get only their commands — no code tooling; devops and data get every command plus their repo's checks in AGENTS.md. Default: the role this checkout already has, else developer. A different role switches it: the old role's unedited files are removed."),
 ) -> None:
     """Initialize nexus in a project directory. Defaults to Claude Code."""
     if tool not in _SUPPORTED_TOOLS:
         console.print(f"  [red]✗[/red]  Unknown tool '{tool}'. Supported: {', '.join(_SUPPORTED_TOOLS)}")
         raise typer.Exit(1)
-    if role not in _ROLES:
+    if role is not None and role not in _ROLES:
         console.print(f"  [red]✗[/red]  Unknown role '{role}'. Choose from: {', '.join(_ROLES)}")
         raise typer.Exit(1)
+    if graph_backend is not None and graph_backend not in _GRAPH_BACKENDS:   # checked for every role
+        console.print(f"  [red]✗[/red]  Unknown --graph-backend '{graph_backend}'. Choose from: {', '.join(_GRAPH_BACKENDS)}")
+        raise typer.Exit(1)
+
+    root = Path(project_dir).resolve()
+    old = channel.load_manifest(root)
+    role = role or old.role or "developer"
+    switching = bool(old.role and old.role != role and old.files)
 
     _check_and_offer_install(tool)
 
     backend = _resolve_graph_backend(graph_backend) if role in _CODE_ROLES else "none"   # no code to graph
-
-    root = Path(project_dir).resolve()
     console.print(f"  [cyan]▶[/cyan]  Initializing nexus for [bold]{tool}[/bold] in [bold]{root}[/bold]\n")
+    if graph_backend not in (None, "none") and role not in _CODE_ROLES:
+        console.print(f"  [yellow]·[/yellow]  --graph-backend {graph_backend} ignored: the {role} role has no code to graph\n")
 
     if tool == "opencode":
         created = _init_opencode(root, backend, role)
-        created += _write_ignores(root, _TOOL_DIRS["opencode"], graph=backend == "graphify" and role in _CODE_ROLES)
-        made, notes = _setup_commit_check(root)
-        created += made
-        _record_manifest(root, role)
-        created += _role_repo_checks(root, role)
-        for f in created:
-            console.print(f"  [green]✓[/green]  {f}")
-        _print_notes(notes)
-        if not created:
-            console.print("  [yellow]·[/yellow]  Already initialized — nothing to do")
-            return
-        console.print(f"\n  [bold green]Done.[/bold green] Open [bold]{root}[/bold] in OpenCode and type [cyan]/{_FIRST_COMMAND[role]}[/cyan]\n")
     elif tool == "codex":
         created = _init_codex(root, backend, role)
-        created += _write_ignores(root, _TOOL_DIRS["codex"], graph=backend == "graphify" and role in _CODE_ROLES)
-        made, notes = _setup_commit_check(root)
-        created += made
-        _record_manifest(root, role)
-        created += _role_repo_checks(root, role)
-        for f in created:
-            console.print(f"  [green]✓[/green]  {f}")
-        _print_notes(notes)
-        if not created:
-            console.print("  [yellow]·[/yellow]  Already initialized — nothing to do")
-            return
-        console.print(f"\n  [bold green]Done.[/bold green] Run [bold]codex[/bold] in [bold]{root}[/bold], trust the project when asked (.codex/ config and hooks only load in trusted projects), and type [cyan]${_FIRST_COMMAND[role]}[/cyan]\n")
     else:
         created = _init_project(root, backend, role)
-        created += _write_ignores(root, _TOOL_DIRS["claude"], graph=backend == "graphify" and role in _CODE_ROLES)
-        made, notes = _setup_commit_check(root)
-        created += made
+    ignore_notes: list[str] = []
+    created += _write_ignores(root, _TOOL_DIRS[tool], graph=backend == "graphify" and role in _CODE_ROLES,
+                              notes=ignore_notes)
+    made, notes = _setup_commit_check(root)
+    notes = ignore_notes + notes
+    created += made
+    if tool == "claude":
         shadows = _global_shadows(_role_skills(role))
         if shadows:
             notes.append(f"{_shadow_summary(shadows)} — same names as this project's commands, and they can run instead of them; move them aside")
-        _record_manifest(root, role)
-        created += _role_repo_checks(root, role)
-        for f in created:
-            console.print(f"  [green]✓[/green]  {f}")
-        _print_notes(notes)
-        if not created:
-            console.print("  [yellow]·[/yellow]  Already initialized — nothing to do")
-            return
-        mcp = _write_mcp_config(root)
-        console.print(f"  [green]✓[/green]  {mcp}")
-        console.print(f"\n  [bold green]Done.[/bold green] Open [bold]{root}[/bold] in Claude Code and type [cyan]/{_FIRST_COMMAND[role]}[/cyan]\n")
+    if switching:
+        lines, switch_notes = _switch_role(root, old, role)
+        created = lines + created
+        notes += switch_notes
+    _record_manifest(root, role)
+    created += _role_repo_checks(root, role)
+    if tool == "claude" and (created or not _has_mcp_entry(root / ".mcp.json")):
+        missing = not _has_mcp_entry(root / ".mcp.json")
+        created.append(_write_mcp_config(root) + (" (it was missing — nexus MCP server)" if missing and not created else ""))
+    for f in created:
+        console.print(f"  [green]✓[/green]  {escape(f)}")
+    _print_notes(notes)
+    if not created:
+        console.print("  [yellow]·[/yellow]  Already initialized — nothing to do")
+        return
+    if tool == "opencode":
+        console.print(f"\n  [bold green]Done.[/bold green] Open [bold]{root}[/bold] in OpenCode and {_next_step(root, role)}\n")
+    elif tool == "codex":
+        console.print(f"\n  [bold green]Done.[/bold green] Run [bold]codex[/bold] in [bold]{root}[/bold], trust the project when asked (.codex/ config and hooks only load in trusted projects), and {_next_step(root, role, '$')}\n")
+    else:
+        console.print(f"\n  [bold green]Done.[/bold green] Open [bold]{root}[/bold] in Claude Code and {_next_step(root, role)}\n")
 
     if backend == "codegraph":
         console.print("  [cyan]→[/cyan]  Next: run [bold]codegraph install && codegraph init[/bold] to wire codegraph into this project (it manages its own auto-sync — no hook needed).\n")
+
+
+def _has_mcp_entry(path: Path) -> bool:
+    try:
+        return "nexus" in json.loads(path.read_text()).get("mcpServers", {})
+    except Exception:
+        return False
 
 
 def _via_uvx() -> bool:
@@ -1416,7 +1626,7 @@ def _refresh_mcp_configs(root: Path, table: Table, want: str | None = None) -> N
                 i = args.index("--from") + 1
                 if i < len(args) and _ours(args[i]) and args[i] != want:
                     args[i] = want
-                    mcp_path.write_text(json.dumps(data, indent=2))
+                    mcp_path.write_text(json.dumps(data, indent=2) + "\n")
                     table.add_row(".mcp.json", f"[cyan]updated[/cyan] (MCP server: {escape(want)})")
         except Exception:
             table.add_row(".mcp.json", "[yellow]unreadable — not changed[/yellow]")
@@ -1432,7 +1642,7 @@ def _refresh_mcp_configs(root: Path, table: Table, want: str | None = None) -> N
                 i = cmd.index("--from") + 1
                 if i < len(cmd) and _ours(cmd[i]) and cmd[i] != want:
                     cmd[i] = want
-                    oc.write_text(json.dumps(data, indent=2))
+                    oc.write_text(json.dumps(data, indent=2) + "\n")
                     table.add_row("opencode.json", f"[cyan]updated[/cyan] (MCP server: {escape(want)})")
         except Exception:
             table.add_row("opencode.json", "[yellow]unreadable — not changed[/yellow]")
@@ -1511,9 +1721,11 @@ def _sync_project(root: Path, add_missing: bool = False) -> Table | None:
     tool_dirs = [d for t, present in (("claude", has_claude), ("opencode", has_opencode), ("codex", has_codex))
                  if present for d in _TOOL_DIRS[t]]
     graph = (root / ".graphifyignore").exists() or (root / "graphify-out").is_dir()
-    for line in _write_ignores(root, tool_dirs, graph):
+    ignore_notes: list[str] = []
+    for line in _write_ignores(root, tool_dirs, graph, ignore_notes):
         table.add_row(line, "[cyan]updated[/cyan] (only missing lines added)")
     made, notes = _setup_commit_check(root, create=add_missing)
+    notes = ignore_notes + notes
     for line in made:
         table.add_row(line, "[cyan]set up[/cyan]")
     for line in notes:
@@ -1640,7 +1852,8 @@ def doctor(
             try:
                 mcp_data = json.loads(mcp_path.read_text())
                 if "nexus" in mcp_data.get("mcpServers", {}):
-                    table.add_row(".mcp.json", ok("nexus entry present"))
+                    problem = _mcp_source_problem(mcp_data["mcpServers"]["nexus"].get("args", []), releases)
+                    table.add_row(".mcp.json", fail(f"nexus entry present, but {problem}") if problem else ok("nexus entry present"))
                 else:
                     table.add_row(".mcp.json", warn("exists but no nexus entry"))
             except Exception:
@@ -1698,15 +1911,21 @@ def doctor(
     # ── Commit check (commitizen) ────────────────────────────────────────────
     cfg = root / _PRE_COMMIT_CONFIG
     if not cfg.is_file():
-        table.add_row("Commit check", warn(f"no {_PRE_COMMIT_CONFIG} — run nexus sync"))
+        table.add_row("Commit check", warn(f"no {_PRE_COMMIT_CONFIG} — run nexus sync --add-missing"))
     elif "commitizen" not in cfg.read_text(encoding="utf-8", errors="ignore"):
         table.add_row("Commit check", warn(f"{_PRE_COMMIT_CONFIG} has no commitizen entry — commit messages aren't checked"))
     elif not (root / ".git").exists():
         table.add_row("Commit check", warn("not a git repository yet"))
-    elif _commit_hook_installed(root):
-        table.add_row("Commit check", ok("on in this clone (commitizen; formatter/linter hooks run too)"))
     else:
-        table.add_row("Commit check", warn("not installed in this clone — run nexus sync"))
+        state, detail = _commit_hook_state(root, run_hook=True)
+        if state == "ok":
+            table.add_row("Commit check", ok("on in this clone (commitizen; formatter/linter hooks run too)"
+                                             + (f" — runs pre-commit {detail}" if detail else "")))
+        elif state == "broken":
+            table.add_row("Commit check", fail(f"broken in this clone: {detail} — every git commit fails"
+                                               + ("" if "rejects a valid message" in detail else "; run nexus sync")))
+        else:
+            table.add_row("Commit check", warn("not installed in this clone — run nexus sync"))
 
     # ── Skills & Agents ──────────────────────────────────────────────────────
     role = manifest.role or "developer"
@@ -1793,38 +2012,41 @@ def doctor(
         table.add_row("Docs dirs", warn(f"missing: {', '.join(missing_docs)} — run nexus init"))
 
     # ── Knowledge graph backends ────────────────────────────────────────────
-    has_graphify = graph_backend.backend_installed("graphify")
-    table.add_row("graphify", ok("installed") if has_graphify else warn("not installed — uv tool install graphifyy"))
-
-    has_codegraph = graph_backend.backend_installed("codegraph")
-    table.add_row("codegraph", ok("installed") if has_codegraph else warn("not installed — npm i -g @colbymchenry/codegraph"))
-
-    graphify_built = graph_backend.graph_exists("graphify", root)
-    codegraph_built = graph_backend.graph_exists("codegraph", root)
-    override = graph_backend.get_override()
-    active = graph_backend.detect_backend(root)
-
-    if graphify_built and codegraph_built:
-        if override in graph_backend.BACKEND_NAMES and graph_backend.graph_exists(override, root):
-            reason = f"forced via {graph_backend.ENV_VAR}={override}"
-        else:
-            reason = "graphify wins ties by default"
-        table.add_row("Knowledge graph", warn(f"both graphify and codegraph graphs present — using {active} ({reason})"))
-    elif graphify_built or codegraph_built:
-        built = "graphify" if graphify_built else "codegraph"
-        output = "graphify-out/graph.json" if built == "graphify" else ".codegraph/codegraph.db"
-        table.add_row("Knowledge graph", ok(f"{output} exists ({built})"))
+    if role not in _CODE_ROLES:   # product / architect / designer: no code, no graph (by design)
+        table.add_row("Knowledge graph", ok(f"not used ({role} role — no code to graph)"))
     else:
-        table.add_row("Knowledge graph", warn("not built — run: graphify . (or codegraph init)"))
+        has_graphify = graph_backend.backend_installed("graphify")
+        table.add_row("graphify", ok("installed") if has_graphify else warn("not installed — uv tool install graphifyy"))
 
-    if override and (override not in graph_backend.BACKEND_NAMES or not graph_backend.graph_exists(override, root)):
-        table.add_row(
-            graph_backend.ENV_VAR,
-            warn(f"set to '{override}' but its graph isn't built — ignoring override, run the matching init/build command"),
-        )
+        has_codegraph = graph_backend.backend_installed("codegraph")
+        table.add_row("codegraph", ok("installed") if has_codegraph else warn("not installed — npm i -g @colbymchenry/codegraph"))
 
-    if graph_backend.has_graphify_hook(root) and codegraph_built and active == "codegraph":
-        table.add_row("Stale hook", warn("graphify PostToolUse hook present but codegraph is the active backend — harmless no-op, remove manually if unwanted"))
+        graphify_built = graph_backend.graph_exists("graphify", root)
+        codegraph_built = graph_backend.graph_exists("codegraph", root)
+        override = graph_backend.get_override()
+        active = graph_backend.detect_backend(root)
+
+        if graphify_built and codegraph_built:
+            if override in graph_backend.BACKEND_NAMES and graph_backend.graph_exists(override, root):
+                reason = f"forced via {graph_backend.ENV_VAR}={override}"
+            else:
+                reason = "graphify wins ties by default"
+            table.add_row("Knowledge graph", warn(f"both graphify and codegraph graphs present — using {active} ({reason})"))
+        elif graphify_built or codegraph_built:
+            built = "graphify" if graphify_built else "codegraph"
+            output = "graphify-out/graph.json" if built == "graphify" else ".codegraph/codegraph.db"
+            table.add_row("Knowledge graph", ok(f"{output} exists ({built})"))
+        else:
+            table.add_row("Knowledge graph", warn("not built — run: graphify . (or codegraph init)"))
+
+        if override and (override not in graph_backend.BACKEND_NAMES or not graph_backend.graph_exists(override, root)):
+            table.add_row(
+                graph_backend.ENV_VAR,
+                warn(f"set to '{override}' but its graph isn't built — ignoring override, run the matching init/build command"),
+            )
+
+        if graph_backend.has_graphify_hook(root) and codegraph_built and active == "codegraph":
+            table.add_row("Stale hook", warn("graphify PostToolUse hook present but codegraph is the active backend — harmless no-op, remove manually if unwanted"))
 
     console.print()
     console.print("  [dim]Some tools below are alternatives, not companions (e.g. graphify vs codegraph) — nexus flags conflicts here when both are present.[/dim]")

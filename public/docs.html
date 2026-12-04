@@ -13,6 +13,8 @@
       var t = localStorage.getItem('nexus-theme');
       if (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) t = 'light';
       if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      var w = parseInt(localStorage.getItem('nexus-nav-width'), 10);   // the sidebar width you dragged to
+      if (w >= 180 && w <= 480) document.documentElement.style.setProperty('--nav-w', w + 'px');
     })();
   </script>
   <style>
@@ -90,6 +92,17 @@
       margin-bottom: 2rem;
     }
 
+    .nav-part {
+      color: var(--cyan);
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      margin-top: 1.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+    }
+    .nav-part:first-of-type { margin-top: 1rem; }
     .nav-section {
       color: var(--muted);
       font-size: 0.65rem;
@@ -440,10 +453,16 @@
   <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle light/dark mode"></button>
 
   <nav>
-    <div class="nav-logo">NEXUS</div>
+    <div class="nav-logo"><a href="/" aria-label="nexus home"><pre class="mini-logo" aria-hidden="true">███╗   ██╗███████╗██╗  ██╗██╗   ██╗███████╗
+████╗  ██║██╔════╝╚██╗██╔╝██║   ██║██╔════╝
+██╔██╗ ██║█████╗   ╚███╔╝ ██║   ██║███████╗
+██║╚██╗██║██╔══╝   ██╔██╗ ██║   ██║╚════██║
+██║ ╚████║███████╗██╔╝ ██╗╚██████╔╝███████║
+╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝</pre></a></div>
 
     <div class="nav-version">v3.2.1</div>
 
+    <div class="nav-part">Using nexus</div>
     <div class="nav-section">Getting Started</div>
     <a href="#overview">Overview</a>
     <a href="#whats-new">What's new</a>
@@ -452,15 +471,16 @@
     <a href="#init-claude" class="sub">→ Claude Code</a>
     <a href="#init-opencode" class="sub">→ OpenCode</a>
     <a href="#init-codex" class="sub">→ Codex</a>
+    <a href="#upgrade">Upgrade from nexus 3</a>
     <a href="#docs-folder">The docs/ folder</a>
 
     <div class="nav-section">Day 0</div>
     <a href="#day0">Overview</a>
     <a href="#day0-prereqs" class="sub">→ Prerequisites</a>
     <a href="#day0-evaluate" class="sub">→ EVALUATE</a>
-    <a href="#day0-plan" class="sub">→ /plan</a>
-    <a href="#day0-apply" class="sub">→ /apply</a>
-    <a href="#day0-validate" class="sub">→ /validate</a>
+    <a href="#day0-plan" class="sub">→ PLAN</a>
+    <a href="#day0-apply" class="sub">→ APPLY</a>
+    <a href="#day0-validate" class="sub">→ VALIDATE</a>
 
     <div class="nav-section">Day 1 — EPAV</div>
     <a href="#day1">Overview</a>
@@ -470,9 +490,14 @@
     <a href="#validate" class="sub">→ /validate</a>
     <a href="#code-review-after-validate" class="sub">→ /code-review</a>
 
+    <div class="nav-part">Behind nexus</div>
+    <a href="/how-it-works">How nexus works</a>
+    <a href="/factory">AI Software Factory</a>
+
     <div class="nav-section">MCP Tools</div>
     <a href="#mcp">Setup</a>
     <a href="#mcp-tools">Tool reference</a>
+    <a href="#typesafe">TypeSafe</a>
 
     <div class="nav-section">Skills &amp; Rules</div>
     <a href="#skills">Built-in skills</a>
@@ -494,10 +519,14 @@
     <a href="/product-guide" class="sub">→ Product guide</a>
     <a href="/architect-guide" class="sub">→ Architect guide</a>
     <a href="/designer-guide" class="sub">→ Designer guide</a>
+    <a href="/techlead-guide" class="sub">→ Tech lead guide</a>
+    <a href="/developer-guide" class="sub">→ Developer guide</a>
+    <a href="/devops-guide" class="sub">→ DevOps guide</a>
+    <a href="/data-guide" class="sub">→ Data guide</a>
     <a href="/git-guide" class="sub">→ Git guide</a>
+    <a href="/v3-vs-v4" class="sub">→ v3 vs v4</a>
     <a href="/example" class="sub">→ Example: CareSlot</a>
     <a href="/training" class="sub">→ Team Training</a>
-    <a href="/factory" class="sub">→ AI Software Factory</a>
 
     <div class="nav-section" style="color: var(--yellow);">Experimental</div>
     <a href="#jev">nexus-jev (TypeSafe)</a>
@@ -520,24 +549,26 @@
     <div id="version-banner"></div>
 
     <h1>Getting Started</h1>
-    <p class="lead">nexus-dev-toolkit gives your team a repeatable AI-assisted workflow in two distinct phases:
-      <strong>Day 0</strong> — a one-time production-grade project boilerplate, run once by one person — and <strong>Day 1</strong> — the
-      daily EPAV loop every developer runs for every feature, for the life of the project.</p>
+    <p class="lead">nexus gives your whole team one AI-assisted workflow. The product owner writes the requirements, the
+      architect the architecture and its epics, the designer the screens — each checked against the team's own guide. Then
+      <strong>Day 0</strong>: the tech lead builds a working app on mock data, once. From then on, <strong>Day 1</strong>: every
+      task — for developers, DevOps and data engineers — runs the EPAV loop, and a client change reaches only the tasks it affects.</p>
 
     <div class="callout milestone">
       Day 0 is a one-person job. One owner — usually the tech lead — runs <code>/scaffold</code> once, before anyone
       starts feature work. Individual developers should never run <code>/scaffold</code> during Day 1: doing so
-      re-scaffolds the project. Once Day 0 is done, every developer works exclusively in Day 1, forever.
+      re-scaffolds the project. Once Day 0 is done, everyone works in Day 1: one task at a time.
     </div>
 
     <!-- Overview -->
     <h2 id="overview">Overview</h2>
 
-    <p style="margin-bottom:0.75rem">Once your project is set up, this is what you'll run every day:</p>
+    <p style="margin-bottom:0.75rem">Before Day 0: <code>/brd</code> and <code>/prd</code> (product), <code>/architect</code> (architect), the screens (designer), then
+      <code>/scaffold</code> and <code>/dev-tasks-planner</code> (tech lead) — see <a href="#v4">roles and the team workflow</a>. After that, every task:</p>
 
-    <pre style="margin-bottom:0.75rem"><code><span class="skill">/evaluate</span> &lt;task&gt;  →  <span class="skill">/plan</span>  →  <span class="skill">/apply</span>  →  <span class="skill">/validate</span>  →  <span class="skill">/code-review</span></code></pre>
+    <pre style="margin-bottom:0.75rem"><code><span class="skill">/evaluate</span> &lt;task&gt;  →  <span class="skill">/plan</span>  →  <span class="skill">/apply</span>  →  <span class="skill">/validate</span>  →  <span class="skill">/code-review</span>  →  <span class="skill">/commit</span>  →  <span class="skill">/create-pr</span></code></pre>
 
-    <p style="margin-bottom:1.25rem">One task from your dev tasks CSV, four EPAV steps plus a code review, repeat forever. <a href="#day1">Full Day 1 walkthrough ↓</a></p>
+    <p style="margin-bottom:1.25rem">One task from the team's task list, four EPAV steps, a code review, then a pull request a person reviews. <a href="#day1">Full Day 1 walkthrough ↓</a></p>
 
     <div class="callout">
       <code>/code-review</code> isn't one of the four EPAV phases — it's a separate reviewer skill — but it's the
@@ -548,8 +579,8 @@
     </div>
 
     <div class="callout milestone">
-      First time in this project? You need install and a one-time Day 0 scaffold before Day 1 applies — both
-      covered next, in order: <a href="#install">Setup</a> → <a href="#day0">Day 0</a> → <a href="#day1">Day 1</a>.
+      First time in this project? Set up your clone for your role, then follow your part, in order:
+      <a href="#install">Setup</a> → <a href="#init">nexus init</a> → <a href="#v4">your role</a> → <a href="#day0">Day 0</a> → <a href="#day1">Day 1</a>. On nexus 3: <a href="#upgrade">Upgrade from nexus 3</a>.
     </div>
 
     <!-- What's new -->
@@ -631,75 +662,27 @@
           <div class="step-desc">If you get <code>command not found</code>, run <code>uv tool update-shell</code> and restart your
             terminal. If <code>--version</code> prints a different name, another package is providing a <code>nexus</code>
             command &mdash; <code>uv tool list</code> shows which.</div>
+          <div class="step-desc">On nexus 3 already? Don't reinstall: <a href="#upgrade">Upgrade from nexus 3</a>.</div>
         </div>
       </div>
       <div class="step">
         <div class="step-num">5</div>
         <div class="step-content">
-          <div class="step-title">Try it on a sample app <span
-              style="color:var(--muted);font-weight:normal;font-size:0.8em">(training and quick setup)</span></div>
-          <div class="step-desc">Practise on a throwaway project first &mdash; nothing real is touched. Four short parts:
-            create the project, give it a sample app to build, open it in OpenCode, then run <code>/scaffold</code>.
-            Delete the folder when you're done.</div>
-
-          <div class="step-desc" style="margin-top:0.75rem"><strong>1. Create the project.</strong> This also creates the
-            folder, so there's nothing to set up first.</div>
+          <div class="step-title">Try it on CareSlot <span
+              style="color:var(--muted);font-weight:normal;font-size:0.8em">(a throwaway project)</span></div>
+          <div class="step-desc">CareSlot is the example product (a clinic booking app). Its tech lead start pack holds what
+            <code>/scaffold</code> needs: the requirements, the architecture with one ADR file per epic, the platform document
+            and the screens. Nothing real is touched; delete the folder when you're done.</div>
           <pre
-            style="margin-top:0.5rem"><code><span class="comment"># creates ~/nexus-test-opencode and sets nexus up in it</span>
-<span class="prompt">$</span> <span class="cmd">nexus init</span> ~/nexus-test-opencode <span class="arg">--tool opencode --graph-backend graphify</span></code><button class="copy-btn" onclick="copy(this, &quot;nexus init ~/nexus-test-opencode --tool opencode --graph-backend graphify&quot;)">copy</button></pre>
-
-          <div class="step-desc" style="margin-top:0.75rem"><strong>2. Describe the app to build.</strong>
-            <code>/scaffold</code> needs to know what it's building. In a real project that's your architecture document,
-            saved in <code>docs/arch-docs/</code>. For this try-out, paste the block below &mdash; it saves a short sample
-            (a tiny todo app) into that folder.</div>
-          <pre
-            style="margin-top:0.5rem"><code><span class="comment"># saves the sample as docs/arch-docs/ARCH.md</span>
-<span class="prompt">$</span> <span class="cmd">cd</span> ~/nexus-test-opencode
-<span class="prompt">$</span> <span class="cmd">cat</span> &gt; docs/arch-docs/ARCH.md &lt;&lt;'EOF'
-# Nexus Todo - Architecture
-
-A small three-tier todo app used for training.
-
-## Design goals
-A modern, minimal UI with a feature-rich UX: clean on screen, but with
-inline editing, filters (all / active / done), keyboard shortcuts and
-dark mode.
-
-## Tech stack
-- Presentation: React 19, Vite, TypeScript, Tailwind CSS (client/)
-- Application: Node.js, Express REST API (server/)
-- Data: SQLite via better-sqlite3 (migrations/)
-
-## Data model
-todos(id, title, completed, created_at)
-
-## API
-GET /api/todos, POST /api/todos
-PATCH /api/todos/:id, DELETE /api/todos/:id
-
-## Auth
-Single-user demo, no login.
-
-## Error handling
-JSON body { "error": { "code", "message" } } with the right HTTP status.
-
-## Security
-Validate every request body on the server. Parameterised SQL only.
-EOF</code><button class="copy-btn" onclick="copy(this, &quot;cd ~/nexus-test-opencode\ncat &gt; docs/arch-docs/ARCH.md &lt;&lt;&#x27;EOF&#x27;\n# Nexus Todo - Architecture\n\nA small three-tier todo app used for training.\n\n## Design goals\nA modern, minimal UI with a feature-rich UX: clean on screen, but with\ninline editing, filters (all / active / done), keyboard shortcuts and\ndark mode.\n\n## Tech stack\n- Presentation: React 19, Vite, TypeScript, Tailwind CSS (client/)\n- Application: Node.js, Express REST API (server/)\n- Data: SQLite via better-sqlite3 (migrations/)\n\n## Data model\ntodos(id, title, completed, created_at)\n\n## API\nGET /api/todos, POST /api/todos\nPATCH /api/todos/:id, DELETE /api/todos/:id\n\n## Auth\nSingle-user demo, no login.\n\n## Error handling\nJSON body { \&quot;error\&quot;: { \&quot;code\&quot;, \&quot;message\&quot; } } with the right HTTP status.\n\n## Security\nValidate every request body on the server. Parameterised SQL only.\nEOF\n&quot;)">copy</button></pre>
-
-          <div class="step-desc" style="margin-top:0.75rem"><strong>3. Check the setup, then open the project in OpenCode.</strong>
-            <code>nexus doctor</code> checks what nexus set up and lists each item as working, missing or broken. A
-            <code>⚠</code> is fine for optional things; a <code>✗</code> needs fixing before you go on.</div>
-          <pre
-            style="margin-top:0.5rem"><code><span class="prompt">$</span> <span class="cmd">nexus doctor</span>        <span class="comment"># checks the setup (✓ ok, ⚠ optional, ✗ fix)</span>
-<span class="prompt">$</span> <span class="cmd">opencode</span>            <span class="comment"># opens OpenCode in this project</span></code><button class="copy-btn" onclick="copy(this, 'nexus doctor &amp;&amp; opencode')">copy</button></pre>
-
-          <div class="step-desc" style="margin-top:0.75rem"><strong>4. Inside OpenCode, type <code>/scaffold</code>.</strong>
-            It starts by reviewing the sample (the EVALUATE phase), then <strong>stops and waits</strong> &mdash; you check
-            what it found, then type the next command to continue:</div>
-          <pre
-            style="margin-top:0.5rem"><code><span class="skill">/scaffold</span> &rarr; (review) &rarr; <span class="skill">/plan</span> &rarr; (review) &rarr; <span class="skill">/apply</span> &rarr; (review) &rarr; <span class="skill">/validate</span></code><button class="copy-btn" onclick="copy(this, '/scaffold')">copy</button></pre>
-          <div class="step-desc">What each phase does is covered in <a href="#day0">Day 0</a> below.</div>
+            style="margin-top:0.5rem"><code><span class="prompt">$</span> <span class="cmd">mkdir</span> careslot-try && cd careslot-try && git init -q
+<span class="prompt">$</span> <span class="cmd">curl</span> -fLO https://v4-preview.nexus-coderstudio.pages.dev/careslot-techlead-start.zip && unzip -q careslot-techlead-start.zip && rm careslot-techlead-start.zip
+<span class="prompt">$</span> <span class="cmd">nexus</span> init . --role developer --graph-backend none
+<span class="prompt">$</span> <span class="cmd">nexus</span> doctor   <span class="comment"># ✓ ok, ⚠ optional, ✗ fix before you go on</span>
+<span class="prompt">$</span> <span class="cmd">claude</span>   <span class="comment"># then type /scaffold</span></code><button class="copy-btn" onclick="copy(this, 'mkdir careslot-try &amp;&amp; cd careslot-try &amp;&amp; git init -q')">copy</button></pre>
+          <div class="step-desc"><code>/scaffold</code> builds Day 0: a working app on mock data with a mock sign-in per role.
+            It reviews the docs first (EVALUATE) and stops; reply <strong>go</strong> and it writes the blueprint (PLAN) and
+            stops again; reply <strong>go</strong> and it writes the code and checks it (APPLY, VALIDATE). It never commits.
+            The whole run, step by step: the <a href="/techlead-guide">tech lead guide</a>.</div>
         </div>
       </div>
     </div>
@@ -707,22 +690,51 @@ EOF</code><button class="copy-btn" onclick="copy(this, &quot;cd ~/nexus-test-ope
     <!-- nexus init -->
     <h2 id="init">nexus init</h2>
 
-    <p>Run once <strong>inside your project folder</strong>. All nexus commands operate on the current directory by
-      default — <code>.claude/</code>, <code>knowledge/</code>, and <code>.mcp.json</code> are created relative to where
-      you run them.</p>
-
-    <div class="callout">
-      Always <code>cd</code> into your project first, then run <code>nexus init .</code> — the dot means "here".
-    </div>
+    <p>Run it once in <strong>every clone</strong>, inside the project folder, with the role of the person who uses that
+      clone — git doesn't carry the commands, so each teammate runs it in their own copy. It sets up the commands for that
+      role, the MCP server, the <code>docs/</code> folders with their guides, and the commit-message check.</p>
 
     <pre><code><span class="prompt">$</span> <span class="cmd">cd</span> my-project
-<span class="prompt">$</span> <span class="cmd">nexus init</span> .                        <span class="comment"># Claude Code (default)</span>
-<span class="prompt">$</span> <span class="cmd">nexus init</span> . <span class="arg">--tool opencode</span>       <span class="comment"># OpenCode</span>
-<span class="prompt">$</span> <span class="cmd">nexus init</span> . <span class="arg">--tool codex</span>          <span class="comment"># Codex</span></code><button class="copy-btn" onclick="copy(this, 'nexus init .')">copy</button></pre>
+<span class="prompt">$</span> <span class="cmd">nexus</span> init . --role developer   <span class="comment"># developer is the default; the tech lead uses it too</span>
+<span class="prompt">$</span> <span class="cmd">nexus</span> init . --role product   <span class="comment"># or architect, designer, devops, data</span>
+<span class="prompt">$</span> <span class="cmd">nexus</span> init . --tool opencode   <span class="comment"># or --tool codex; Claude Code is the default</span></code><button class="copy-btn" onclick="copy(this, 'nexus init . --role developer')">copy</button></pre>
+
+    <table>
+      <thead><tr><th>Option</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>--role</code>, <code>-r</code></td><td>Which commands this clone gets (below). Left out: the role this clone was set up with
+          (<code>.nexus/manifest.json</code>), or <code>developer</code> on a new one. A different role switches the clone: the old
+          role's files nexus wrote and you didn't edit are removed; the ones you edited are kept and named.</td></tr>
+        <tr><td><code>--tool</code>, <code>-t</code></td><td><code>claude</code> (default), <code>opencode</code> or <code>codex</code>.</td></tr>
+        <tr><td><code>--graph-backend</code>, <code>-g</code></td><td><code>graphify</code>, <code>codegraph</code> or <code>none</code>; asked when left out.
+          Only developer, devops and data get a knowledge graph — product, architect and designer are never asked.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="init-roles">What each role gets</h3>
+    <table>
+      <thead><tr><th>Role</th><th>Commands</th><th>Also</th></tr></thead>
+      <tbody>
+        <tr><td><code>developer</code></td><td>all 21: <code>/scaffold</code>, <code>/evaluate</code>, <code>/plan</code>, <code>/apply</code>, <code>/validate</code>,
+          <code>/epav</code>, <code>/dev-tasks-planner</code>, <code>/commit</code>, <code>/create-pr</code>, <code>/pr-review</code>, the five reviews
+          (<code>/code-review</code>, <code>/database-review</code>, <code>/deployment-review</code>, <code>/performance-review</code>,
+          <code>/monitoring-review</code>), and <code>/brd</code>, <code>/prd</code>, <code>/requirements</code>, <code>/architect</code>,
+          <code>/design</code>, <code>/change-request</code></td><td>the 6 reviewer agents; the knowledge graph; in a repo that already has an app, an <code>AGENTS.md</code> whose <code>## Commands</code> lists its checks (a new app gets them from <code>/scaffold</code>)</td></tr>
+        <tr><td><code>devops</code>, <code>data</code></td><td>all 21</td><td>the 6 reviewer agents; an <code>AGENTS.md</code> whose <code>## Commands</code>
+          lists the repo's own checks, which <code>/validate</code> runs</td></tr>
+        <tr><td><code>product</code></td><td><code>/brd</code>, <code>/prd</code>, <code>/requirements</code>, <code>/change-request</code>, <code>/commit</code>, <code>/create-pr</code></td><td>—</td></tr>
+        <tr><td><code>architect</code></td><td><code>/architect</code>, <code>/change-request</code>, <code>/commit</code>, <code>/create-pr</code></td><td>—</td></tr>
+        <tr><td><code>designer</code></td><td><code>/design</code>, <code>/change-request</code>, <code>/commit</code>, <code>/create-pr</code></td><td>—</td></tr>
+      </tbody>
+    </table>
+    <p>Each role has a guide with its training: <a href="/product-guide">product</a>, <a href="/architect-guide">architect</a>,
+      <a href="/designer-guide">designer</a>, <a href="/techlead-guide">tech lead</a>, <a href="/developer-guide">developer</a>,
+      <a href="/devops-guide">DevOps</a>, <a href="/data-guide">data</a>.</p>
 
     <div class="callout">
-      <strong>First time opening this project in Claude Code</strong>, you'll see a one-time prompt:
-      "New MCP server found in this project: nexus" — choose <code>Use this MCP server</code> (or
+      <code>nexus init</code> approves the nexus server for Claude Code (<code>enabledMcpjsonServers</code> in
+      <code>.claude/settings.json</code>). <strong>If Claude Code still asks</strong>
+      "New MCP server found in this project: nexus", choose <code>Use this MCP server</code> (or
       <code>Use this and all future MCP servers in this project</code>). Picking
       <code>Continue without using this MCP server</code> means none of the EPAV tools
       (<code>ingest_architecture_doc</code>, <code>resolve_package_versions</code>, etc.) will actually
@@ -734,38 +746,31 @@ EOF</code><button class="copy-btn" onclick="copy(this, &quot;cd ~/nexus-test-ope
 
     <h3 id="init-claude">Claude Code (default)</h3>
 
+    <p>What <code>nexus init .</code> writes in a developer clone:</p>
     <pre><code>.claude/
-├── commands/
-│   ├── scaffold.md          <span class="comment">← /scaffold         — Day 0 setup</span>
-│   ├── evaluate.md          <span class="comment">← /evaluate         — orient on task</span>
-│   ├── plan.md              <span class="comment">← /plan             — blueprint</span>
-│   ├── apply.md             <span class="comment">← /apply            — implement</span>
-│   ├── validate.md          <span class="comment">← /validate         — verify</span>
-│   ├── epav.md              <span class="comment">← /epav             — full cycle guide</span>
-│   ├── code-review.md       <span class="comment">← /code-review      — reviewer skill</span>
-│   ├── database-review.md   <span class="comment">← /database-review  — reviewer skill</span>
-│   ├── deployment-review.md <span class="comment">← /deployment-review</span>
-│   ├── performance-review.md<span class="comment">← /performance-review</span>
-│   ├── monitoring-review.md <span class="comment">← /monitoring-review</span>
-│   ├── commit.md             <span class="comment">← /commit           — stage &amp; commit</span>
-│   ├── create-pr.md          <span class="comment">← /create-pr        — open a PR</span>
-│   ├── pr-review.md          <span class="comment">← /pr-review        — deep-verify a commit/PR</span>
-│   └── dev-tasks-planner.md  <span class="comment">← /dev-tasks-planner — generate dev-tasks CSVs</span>
-├── agents/
-│   ├── code-reviewer.md
-│   ├── database-reviewer.md
-│   ├── deployment-reviewer.md
-│   ├── performance-reviewer.md
-│   ├── monitoring-reviewer.md
-│   └── pr-verifier.md
-└── settings.json            <span class="comment">← PostToolUse: graphify auto-update hook (graphify backend only)</span>
-knowledge/
-├── rules/                   <span class="comment">← coding standards, arch decisions</span>
-├── patterns/                <span class="comment">← reusable implementation patterns</span>
-├── prompts/dev/             <span class="comment">← task prompt templates</span>
-└── retros/                  <span class="comment">← retrospective notes</span>
-docs/                        <span class="comment">← arch-docs/, dev-tasks/, designs/, requirements/</span>
-.mcp.json                    <span class="comment">← MCP server config</span></code></pre>
+├── commands/                <span class="comment">← the role's commands (21 for developer, devops, data)</span>
+├── agents/                  <span class="comment">← code, database, deployment, performance, monitoring reviewers + pr-verifier</span>
+└── settings.json            <span class="comment">← approves the nexus MCP server and its tools; git commit, git push and</span>
+                               <span class="comment">  gh pr create/review/comment ask first (graphify: also its auto-update hook)</span>
+.mcp.json                    <span class="comment">← the nexus MCP server — commit it</span>
+docs/
+├── requirements/            <span class="comment">← REQUIREMENTS-GUIDE.md, templates/BRD-TEMPLATE.md, templates/PRD-TEMPLATE.md</span>
+├── arch-docs/               <span class="comment">← ARCHITECTURE-GUIDE.md</span>
+├── designs/                 <span class="comment">← DESIGN-GUIDE.md</span>
+└── dev-tasks/
+knowledge/                   <span class="comment">← rules/, patterns/, prompts/dev/, retros/</span>
+.github/CODEOWNERS.nexus-template  <span class="comment">← who reviews which folder; rename it to .github/CODEOWNERS</span>
+.pre-commit-config.yaml      <span class="comment">← the commit-message check (commitizen), installed in this clone</span>
+.gitignore                   <span class="comment">← + .claude/ and graphify-out/ (lines added, none removed)</span>
+.nexus/manifest.json         <span class="comment">← this clone's role, nexus version and the files nexus wrote (ignored by git)</span></code></pre>
+    <p>The guides and templates are written once and never overwritten — they belong to the team. With
+      <code>--graph-backend graphify</code> there is also a <code>.graphifyignore</code>.</p>
+
+    <p><code>.nexus/</code> is nexus's bookkeeping for one checkout — its role and the files nexus wrote for it — and
+      git-ignores itself, so teammates with different roles in one repository never overwrite each other's. With it,
+      <code>nexus sync</code> backs up a built-in you edited before replacing it and never deletes your files. In a
+      team repository, also keep <code>.claude/</code> out of git (each person's commands depend on their role) and
+      commit <code>.mcp.json</code>, <code>AGENTS.md</code> and <code>docs/</code>.</p>
 
     <h3 id="init-opencode">OpenCode</h3>
 
@@ -798,38 +803,11 @@ docs/                        <span class="comment">← arch-docs/, dev-tasks/, d
       v2's native shape. See <a href="https://opencode.ai/v2/docs/migrate-v1/">OpenCode's migration guide</a>.</p>
 
     <pre><code>.opencode/
-├── commands/
-│   ├── scaffold.md          <span class="comment">← /scaffold         — Day 0 setup</span>
-│   ├── evaluate.md          <span class="comment">← /evaluate         — orient on task</span>
-│   ├── plan.md              <span class="comment">← /plan             — blueprint</span>
-│   ├── apply.md             <span class="comment">← /apply            — implement</span>
-│   ├── validate.md          <span class="comment">← /validate         — verify</span>
-│   ├── epav.md              <span class="comment">← /epav             — full cycle guide</span>
-│   ├── code-review.md       <span class="comment">← /code-review      — reviewer skill</span>
-│   ├── database-review.md   <span class="comment">← /database-review  — reviewer skill</span>
-│   ├── deployment-review.md <span class="comment">← /deployment-review</span>
-│   ├── performance-review.md<span class="comment">← /performance-review</span>
-│   ├── monitoring-review.md <span class="comment">← /monitoring-review</span>
-│   ├── commit.md             <span class="comment">← /commit           — stage &amp; commit</span>
-│   ├── create-pr.md          <span class="comment">← /create-pr        — open a PR</span>
-│   ├── pr-review.md          <span class="comment">← /pr-review        — deep-verify a commit/PR</span>
-│   └── dev-tasks-planner.md  <span class="comment">← /dev-tasks-planner — generate dev-tasks CSVs</span>
-├── agents/
-│   ├── code-reviewer.md
-│   ├── database-reviewer.md
-│   ├── deployment-reviewer.md
-│   ├── performance-reviewer.md
-│   ├── monitoring-reviewer.md
-│   └── pr-verifier.md
-└── plugins/
-    └── graphify/index.ts    <span class="comment">← graphify auto-update after every tool run (graphify backend only; v1: graphify.js)</span>
-knowledge/
-├── rules/
-├── patterns/
-├── prompts/dev/
-└── retros/
-docs/                        <span class="comment">← arch-docs/, dev-tasks/, designs/, requirements/</span>
-opencode.json                <span class="comment">← MCP server config</span></code></pre>
+├── commands/                <span class="comment">← the role's commands, as in .claude/commands/</span>
+├── agents/                  <span class="comment">← the reviewer agents, adapted for OpenCode</span>
+└── plugins/graphify/index.ts <span class="comment">← graphify auto-update (graphify backend only; v1: graphify.js)</span>
+opencode.json                <span class="comment">← the nexus MCP server; git commit, git push and gh pr steps ask first</span>
+docs/ knowledge/ .github/ .pre-commit-config.yaml .gitignore .nexus/   <span class="comment">← as for Claude Code</span></code></pre>
 
     <h3 id="init-codex">Codex</h3>
 
@@ -841,58 +819,92 @@ opencode.json                <span class="comment">← MCP server config</span><
       Codex only loads project <code>.codex/</code> config and hooks for <strong>trusted</strong> projects — trust it when asked.
     </div>
 
-    <pre><code>.agents/skills/
-├── evaluate/
-│   ├── SKILL.md             <span class="comment">← $evaluate — orient on task</span>
-│   └── agents/openai.yaml   <span class="comment">← explicit-only (EPAV steps)</span>
-├── plan/ apply/ validate/ epav/ scaffold/ commit/ create-pr/ dev-tasks-planner/
-└── code-review/ database-review/ … pr-review/   <span class="comment">← reviewer skills (implicit allowed)</span>
+    <pre><code>.agents/skills/&lt;name&gt;/SKILL.md   <span class="comment">← the role's commands: $evaluate, $plan, … (EPAV steps explicit-only)</span>
 .codex/
-├── agents/
-│   ├── code-reviewer.toml
-│   └── …                    <span class="comment">← all 6 reviewer subagents</span>
+├── agents/                  <span class="comment">← the reviewer subagents (TOML)</span>
 ├── config.toml              <span class="comment">← [mcp_servers.nexus]</span>
-└── hooks.json               <span class="comment">← PostToolUse: graphify auto-update (graphify backend only)</span>
-knowledge/                   <span class="comment">← same structure</span>
-docs/                        <span class="comment">← arch-docs/, dev-tasks/, designs/, requirements/</span></code></pre>
+├── rules/nexus-git.rules    <span class="comment">← git commit, git push and gh pr steps ask first</span>
+└── hooks.json               <span class="comment">← graphify auto-update (graphify backend only)</span>
+docs/ knowledge/ .github/ .pre-commit-config.yaml .gitignore .nexus/   <span class="comment">← as for Claude Code</span></code></pre>
+
+    <!-- upgrade -->
+    <h2 id="upgrade">Upgrade from nexus 3</h2>
+
+    <p>Upgrade the CLI once, then bring each project along. Your projects keep working in between: nexus 4 still has the
+      four MCP tools nexus 3's commands call, with the same inputs. Tested on 2026-12-04 from 3.2.1 with Claude Code,
+      OpenCode and Codex projects.</p>
+
+    <div class="steps">
+      <div class="step"><div class="step-num">1</div><div class="step-content">
+        <div class="step-title">Upgrade nexus, and the project you're in</div>
+        <pre style="margin-top:0.5rem"><code><span class="prompt">$</span> <span class="cmd">cd</span> my-project
+<span class="prompt">$</span> <span class="cmd">nexus</span> update --sync   <span class="comment"># installs nexus 4, then updates this project</span></code><button class="copy-btn" onclick="copy(this, 'nexus update --sync')">copy</button></pre>
+        <div class="step-desc">Installed with pip instead of uv? <code>pip install --upgrade nexus-dev-toolkit</code>, then
+          <code>nexus sync</code>.</div>
+      </div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-content">
+        <div class="step-title">Update every other project</div>
+        <pre style="margin-top:0.5rem"><code><span class="prompt">$</span> <span class="cmd">nexus</span> sync</code><button class="copy-btn" onclick="copy(this, 'nexus sync')">copy</button></pre>
+      </div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-content">
+        <div class="step-title">Add what nexus 4 adds to a project</div>
+        <pre style="margin-top:0.5rem"><code><span class="prompt">$</span> <span class="cmd">nexus</span> sync --add-missing   <span class="comment"># the three guides, BRD/PRD templates, CODEOWNERS template, commit check</span>
+<span class="prompt">$</span> <span class="cmd">nexus</span> doctor   <span class="comment"># ✓ ok, ⚠ optional, ✗ fix</span></code><button class="copy-btn" onclick="copy(this, 'nexus sync --add-missing')">copy</button></pre>
+        <div class="step-desc">Review the changes with <code>git status</code> and <code>git diff</code>, then commit them.</div>
+      </div></div>
+      <div class="step"><div class="step-num">4</div><div class="step-content">
+        <div class="step-title">Bring in the rest of the team</div>
+        <div class="step-desc">A product owner, architect, designer, DevOps or data engineer runs
+          <code>nexus init . --role &lt;role&gt;</code> in their own clone (see <a href="#init">nexus init</a>).</div>
+      </div></div>
+    </div>
+
+    <table>
+      <thead><tr><th>In the project</th><th>What the upgrade does</th></tr></thead>
+      <tbody>
+        <tr><td>Built-in commands and agents</td><td>Replaced with nexus 4's. The previous copies are saved in <code>.nexus/backup/&lt;time&gt;/</code> —
+          nexus 3 kept no record of which ones you edited, so all of them are saved; <code>git diff</code> shows your edits.</td></tr>
+        <tr><td>New commands</td><td>Added for the clone's role (developer when it has none): <code>/brd</code>, <code>/prd</code>,
+          <code>/requirements</code>, <code>/architect</code>, <code>/design</code>, <code>/change-request</code>.</td></tr>
+        <tr><td>Your own commands</td><td>Not touched.</td></tr>
+        <tr><td><code>.mcp.json</code></td><td>Kept as it is, other servers included.</td></tr>
+        <tr><td><code>.claude/settings.json</code></td><td>Written: approves the nexus MCP server and tools; git commit, git push and gh pr steps ask first.</td></tr>
+        <tr><td><code>.gitignore</code></td><td><code>graphify-out/</code> added. <code>.claude/</code> is added only when git doesn't track it already: when your team
+          commits <code>.claude/</code>, it stays in git and sync says how to take it out.</td></tr>
+        <tr><td>Task CSVs</td><td>Need the <code>TASK_ID</code>, <code>USER_STORY</code>, <code>DESCRIPTION</code> and <code>ACCEPTANCE_CRITERIA</code> columns.
+          nexus 3's <code>/dev-tasks-planner</code> writes them; nexus 3 also read files without the last two.</td></tr>
+        <tr><td>Copies in <code>~/.claude/commands/</code></td><td>Run instead of the project's commands with the same name — <code>nexus doctor</code>
+          lists them ("Global command copies"); move them aside.</td></tr>
+      </tbody>
+    </table>
 
     <!-- docs folder -->
     <h2 id="docs-folder">The docs/ folder</h2>
 
-    <p><code>docs/</code> is where your project's reference material lives — the documents Claude reads to understand
-      what you're building and how. <code>nexus init</code> creates the four folders below for every tool (Claude Code,
-      OpenCode, Codex). It only creates folders: if <code>docs/</code> already exists, nothing inside it is moved,
-      renamed or overwritten, and re-running <code>nexus init</code> just adds any folder that's missing.</p>
+    <p><code>docs/</code> is where the team's work lives — each role writes its part, and the next role builds on it.
+      <code>nexus init</code> creates the four folders below with their guides (never overwritten); if <code>docs/</code>
+      already exists, nothing in it is moved or renamed.</p>
 
     <pre><code>docs/
-├── arch-docs/       <span class="comment">← HOW: architecture doc, ADRs</span>
-├── dev-tasks/       <span class="comment">← WHAT TO DO NEXT: task CSVs, one row per task</span>
-├── designs/         <span class="comment">← WHAT IT LOOKS LIKE: design exports (e.g. Figma ZIP)</span>
-└── requirements/    <span class="comment">← WHAT &amp; WHY: BRD, PRD, user stories</span></code></pre>
+├── requirements/    <span class="comment">← WHAT &amp; WHY: BRD, PRD, requirements (REQUIREMENTS-GUIDE.md)</span>
+├── arch-docs/       <span class="comment">← HOW: architecture per app with ADRs, the platform document (ARCHITECTURE-GUIDE.md)</span>
+├── designs/         <span class="comment">← WHAT IT LOOKS LIKE: screens and the design system (DESIGN-GUIDE.md)</span>
+├── dev-tasks/       <span class="comment">← WHAT TO DO NEXT: task CSVs, one per epic</span>
+└── change-requests/ <span class="comment">← written by /change-request</span></code></pre>
 
     <table>
-      <thead><tr><th>Folder</th><th>Put here</th><th>Read by</th></tr></thead>
+      <thead><tr><th>Folder</th><th>Written by</th><th>Read by</th></tr></thead>
       <tbody>
-        <tr>
-          <td><code>arch-docs/</code></td>
-          <td>Your architecture document and ADRs, as markdown. Stack, data model, auth, error format, security rules.</td>
-          <td><code>ingest_architecture_doc</code> (scans this folder by default), <code>/scaffold</code>, <code>/evaluate</code>, <code>/dev-tasks-planner</code></td>
-        </tr>
-        <tr>
-          <td><code>dev-tasks/</code></td>
-          <td>Task CSVs with columns <code>task_id</code>, <code>user_story</code>, <code>description</code>, <code>acceptance_criteria</code>, <code>dependencies</code>. Usually one file per module or epic.</td>
-          <td><code>load_task</code> (scans this folder by default), <code>/evaluate</code>. Written by <code>/dev-tasks-planner</code>.</td>
-        </tr>
-        <tr>
-          <td><code>designs/</code></td>
-          <td>Design exports — a Figma export ZIP, screens, a design-system spec.</td>
-          <td><code>/scaffold</code> (design system + UI shell), <code>/dev-tasks-planner</code></td>
-        </tr>
-        <tr>
-          <td><code>requirements/</code></td>
-          <td>Business and product requirements: BRD, PRD, user stories, acceptance notes.</td>
-          <td>No step loads it automatically yet — point Claude at it (e.g. <code>/evaluate</code> a task "per docs/requirements/prd.md") when requirements matter.</td>
-        </tr>
+        <tr><td><code>requirements/</code></td><td><code>/brd</code>, <code>/prd</code>, <code>/requirements</code></td>
+          <td><code>/architect</code>, <code>/design</code>, <code>/scaffold</code>, <code>/dev-tasks-planner</code>, <code>/evaluate</code></td></tr>
+        <tr><td><code>arch-docs/</code></td><td><code>/architect</code>: <code>&lt;app&gt;/ARCH-…</code> with one ADR file per epic, and
+          <code>ARCH-&lt;PROJECT&gt;-PLATFORM-v&lt;N&gt;.md</code></td>
+          <td><code>ingest_architecture_doc</code>, <code>load_platform</code>, <code>/scaffold</code>, <code>/dev-tasks-planner</code>, <code>/evaluate</code>, <code>/plan</code></td></tr>
+        <tr><td><code>designs/</code></td><td>the designer: a Claude Design / Figma Make export copied into <code>&lt;app&gt;/</code>, or <code>/design</code></td>
+          <td><code>ingest_design_export</code>, <code>/scaffold</code>, <code>/dev-tasks-planner</code></td></tr>
+        <tr><td><code>dev-tasks/</code></td><td><code>/dev-tasks-planner</code> (columns <code>TASK_ID</code>, <code>USER_STORY</code>, <code>DESCRIPTION</code>,
+          <code>ACCEPTANCE_CRITERIA</code> are required)</td><td><code>load_task</code>, <code>next_task</code>, <code>/evaluate</code></td></tr>
+        <tr><td><code>change-requests/</code></td><td><code>/change-request</code> (<code>&lt;CR-id&gt;.json</code>)</td><td><code>/dev-tasks-planner cr &lt;CR-id&gt;</code></td></tr>
       </tbody>
     </table>
 
@@ -912,8 +924,8 @@ docs/                        <span class="comment">← arch-docs/, dev-tasks/, d
     <h2 id="day0">Day 0 — /scaffold <span style="color:var(--muted);font-weight:normal;font-size:0.8em">(one-time, reference)</span></h2>
 
     <p>Run once per project, by one person — usually the tech lead — before anyone starts feature work. Never re-run
-      during Day 1. Produces a production-grade scaffold from your architecture document and Figma design. No
-      business logic, no live integrations — mock auth, mock data, zero external dependencies.</p>
+      during Day 1. Produces a working app from the requirements, the architecture and the screens. No
+      business logic, no live integrations — a mock sign-in per role, every screen on mock data, zero external dependencies.</p>
 
     <div class="callout">
       Day 0's entry point is <code>/scaffold</code>, not <code>/evaluate</code> — it runs the same
@@ -929,8 +941,7 @@ docs/                        <span class="comment">← arch-docs/, dev-tasks/, d
         <div class="step-content">
           <div class="step-title">Place all reference documents in <code>docs/</code></div>
           <div class="step-desc">
-            <code>nexus init</code> already created the folders. For Day 0 you need at least your architecture doc in
-            <code>docs/arch-docs/</code> and your design export in <code>docs/designs/</code>. See
+            <code>nexus init</code> already created the folders. Day 0 needs the requirements in <code>docs/requirements/</code>, the architecture in <code>docs/arch-docs/&lt;app&gt;/</code> with its ADR files (and the platform document) and the screens in <code>docs/designs/&lt;app&gt;/</code> — written and merged by the product owner, architect and designer. See
             <a href="#docs-folder">The docs/ folder</a> for what goes where and which step reads it.
           </div>
         </div>
@@ -939,8 +950,7 @@ docs/                        <span class="comment">← arch-docs/, dev-tasks/, d
         <div class="step-num">2</div>
         <div class="step-content">
           <div class="step-title">Run <code>nexus init .</code></div>
-          <div class="step-desc">Sets up <code>.claude/commands/</code>, <code>knowledge/</code>, and
-            <code>.mcp.json</code>.
+          <div class="step-desc">As the developer role (the default) — see <a href="#init">nexus init</a>.
           </div>
         </div>
       </div>
@@ -966,17 +976,16 @@ docs/                        <span class="comment">← arch-docs/, dev-tasks/, d
     </div>
 
     <div class="callout">
-      <code>/scaffold</code> runs EVALUATE first, then <strong>stops and waits</strong>. You review and type the next
-      command to continue. The flow is:<br><br>
-      <code>/scaffold</code> → (review) → <code>/plan</code> → (review) → <code>/apply</code> → (review) →
-      <code>/validate</code>
+      <code>/scaffold</code> runs EVALUATE first, then <strong>stops and waits</strong>. Reply <strong>go</strong> to continue — not <code>/plan</code> or <code>/apply</code>, which start
+      the developer's own commands. The flow is:<br><br>
+      <code>/scaffold</code> → EVALUATE → (review) → <strong>go</strong> → PLAN → (review) → <strong>go</strong> → APPLY → VALIDATE
     </div>
 
     <p>What happens inside each of those four phases — EVALUATE, PLAN, APPLY, VALIDATE:</p>
 
     <h3 id="day0-evaluate">EVALUATE <span style="color:var(--muted);font-weight:normal;font-size:0.8em">(via <code>/scaffold</code>, not typed separately)</span></h3>
 
-    <p>Claude summarises 10 key decisions from your arch doc and Figma before writing a single line of code:</p>
+    <p>Claude summarises 10 points from the architecture document, its epic ADRs and the design export, ending with <strong>Blockers</strong>, before writing any code:</p>
 
     <table>
       <thead>
@@ -1012,7 +1021,7 @@ docs/                        <span class="comment">← arch-docs/, dev-tasks/, d
         </tr>
         <tr>
           <td>7</td>
-          <td>Design tokens — Figma oklch/hex → hsl() for web, Color() for Flutter</td>
+          <td>Design tokens (colours, type, spacing, radii, shadows), converted to the stack's format: hsl() for Tailwind, Color(0xFF…) for Flutter</td>
         </tr>
         <tr>
           <td>8</td>
@@ -1029,9 +1038,9 @@ docs/                        <span class="comment">← arch-docs/, dev-tasks/, d
       </tbody>
     </table>
 
-    <p>Claude stops. Review the summary, then type <code>/plan</code> to continue.</p>
+    <p>Claude stops. Review the summary, then reply <strong>go</strong>.</p>
 
-    <h3 id="day0-plan">PLAN <span style="color:var(--muted);font-weight:normal;font-size:0.8em">(type <code>/plan</code>)</span></h3>
+    <h3 id="day0-plan">PLAN <span style="color:var(--muted);font-weight:normal;font-size:0.8em">(reply <strong>go</strong>)</span></h3>
 
     <p>Blueprint only — no code. Four outputs:</p>
 
@@ -1062,9 +1071,9 @@ docs/                        <span class="comment">← arch-docs/, dev-tasks/, d
       </tbody>
     </table>
 
-    <p>Claude stops. Review the blueprint, then type <code>/apply</code> to generate code.</p>
+    <p>Claude stops. Review the blueprint, then reply <strong>go</strong> to generate the code.</p>
 
-    <h3 id="day0-apply">APPLY <span style="color:var(--muted);font-weight:normal;font-size:0.8em">(type <code>/apply</code>)</span></h3>
+    <h3 id="day0-apply">APPLY <span style="color:var(--muted);font-weight:normal;font-size:0.8em">(reply <strong>go</strong>)</span></h3>
 
     <p><strong>First step — always:</strong> Claude calls <code>resolve_package_versions</code> before writing any file.
       Exact versions from the real package manager lock file — never from AI memory.</p>
@@ -1088,7 +1097,7 @@ docs/                        <span class="comment">← arch-docs/, dev-tasks/, d
       <tbody>
         <tr>
           <td>Config</td>
-          <td><code>.gitignore</code>, <code>.env.example</code>, ESLint, Prettier, TypeScript</td>
+          <td><code>.gitignore</code> (merged, no line removed), <code>.graphifyignore</code>, <code>.env.example</code>, the stack's linter and formatter</td>
         </tr>
         <tr>
           <td>Auth (mock)</td>
@@ -1100,16 +1109,23 @@ docs/                        <span class="comment">← arch-docs/, dev-tasks/, d
         </tr>
         <tr>
           <td>Git hooks</td>
-          <td>Husky + lint-staged + commitlint. <code>chmod +x .husky/pre-commit</code>. <code>HUSKY=0</code> for CI.
-          </td>
+          <td>The stack's hooks (husky + lint-staged for npm, the pre-commit framework for Python, Go, JVM …). Commit messages: the commitizen check <code>nexus init</code> installed. <code>HUSKY=0</code> in CI.</td>
         </tr>
         <tr>
           <td>CI</td>
-          <td>GitHub Actions: lint, typecheck, test, build</td>
+          <td>For the CI system the platform document names: every check in AGENTS.md <code>## Commands</code> plus <code>docker build</code>. No deploy, no secrets. No platform document → none written, listed as a [ROADBLOCK]</td>
+        </tr>
+        <tr>
+          <td>Docker</td>
+          <td><code>Dockerfile</code> (multi-stage, non-root, HEALTHCHECK), <code>docker-compose.yml</code> (every backing service with a healthcheck), <code>.dockerignore</code>. Skipped for mobile- and desktop-only apps</td>
+        </tr>
+        <tr>
+          <td>Mock data + actions</td>
+          <td>Every screen shows the frame's content from one mock module; every form answers with the frame's success or error state and saves nothing</td>
         </tr>
         <tr>
           <td>Design system</td>
-          <td>Tailwind config, globals.css (hsl() tokens — never oklch), font loading</td>
+          <td>Tokens in the stack's format (web: Tailwind config + globals.css in hsl()), font loading</td>
         </tr>
         <tr>
           <td>Components</td>
@@ -1121,20 +1137,19 @@ docs/                        <span class="comment">← arch-docs/, dev-tasks/, d
         </tr>
         <tr>
           <td>Project rules</td>
-          <td>AGENTS.md, knowledge/rules/coding-standards.md</td>
+          <td>AGENTS.md (Commands, Structure, Coding standards, Design system) and knowledge/rules/coding-standards.md, from <code>generate_project_rules</code></td>
         </tr>
       </tbody>
     </table>
 
     <div class="callout warn">
       Never write "latest" or semver ranges (^ ~) in the package manifest. Use exact versions from
-      <code>resolve_package_versions</code>. Never use <code>npx create-next-app</code> or any scaffold CLI.
+      <code>resolve_package_versions</code>.
     </div>
 
-    <h3 id="day0-validate">VALIDATE <span style="color:var(--muted);font-weight:normal;font-size:0.8em">(type <code>/validate</code>)</span></h3>
+    <h3 id="day0-validate">VALIDATE <span style="color:var(--muted);font-weight:normal;font-size:0.8em">(runs right after APPLY)</span></h3>
 
-    <p>Build must pass first, then Claude runs a 19-point checklist:
-    </p>
+    <p>The build must pass first, then Claude runs a 25-point checklist:</p>
 
     <table>
       <thead>
@@ -1154,24 +1169,28 @@ docs/                        <span class="comment">← arch-docs/, dev-tasks/, d
             headers, DB pooling</td>
         </tr>
         <tr>
-          <td>UI fidelity (6)</td>
-          <td>Matches Figma, responsive at 4 breakpoints, all visual states, WCAG AA, props typed for Day 1, no API
-            calls in components</td>
+          <td>UI fidelity (8)</td>
+          <td>Matches the frames by DES ID, responsive at 320/768/1024/1440, all visual states, keyboard + WCAG AA, props typed for
+            Day 1, no API calls in components, no unlayered CSS in globals.css, icons centred without text-align</td>
         </tr>
         <tr>
-          <td>AGENTS.md + knowledge (2)</td>
-          <td>Coding standards match arch, design system spec saved</td>
+          <td>AGENTS.md + knowledge (3)</td>
+          <td>Coding standards match the architecture, design system spec saved, every command in <code>## Commands</code> exits 0</td>
         </tr>
         <tr>
-          <td>Git hooks (1)</td>
-          <td>Pre-commit hook configured and executable</td>
+          <td>Docker + CI (2)</td>
+          <td><code>docker compose config</code> and <code>docker build</code> pass (or "not run (no Docker)"); CI matches the platform document, no deploy or secrets</td>
+        </tr>
+        <tr>
+          <td>Git hygiene (2)</td>
+          <td>Hooks pass on the whole scaffold; no <code>.gitignore</code> line removed, <code>.env</code>, <code>graphify-out</code> and the tool folder ignored</td>
         </tr>
       </tbody>
     </table>
 
     <p>Every <code>[BLOCKER]</code> and <code>[FIX NOW]</code> must be fixed before Day 0 is called complete.</p>
 
-    <p><strong>Success:</strong> <code>npm install &amp;&amp; npm run dev</code> works. Zero credentials needed.</p>
+    <p><strong>Success:</strong> the install + dev command in AGENTS.md <code>## Commands</code> works with zero credentials. Nothing is committed: review <code>git diff</code>, then <code>/commit</code> and <code>/create-pr</code> (suggested message <code>chore: day 0 scaffold</code>).</p>
 
     <div class="callout milestone">
       Day 0 is done — that scaffold happens once. Everything below is Day 1: the loop you'll run for the rest of the
@@ -1184,14 +1203,16 @@ docs/                        <span class="comment">← arch-docs/, dev-tasks/, d
     <p>The same commands from the top of this page, in full, one phase at a time. One task from the dev tasks
       CSV. Four EPAV steps plus a code review. Repeat forever.</p>
 
-    <pre><code>/evaluate &lt;task&gt;  →  /plan  →  /apply  →  /validate  →  /code-review</code></pre>
+    <pre><code>/evaluate &lt;task&gt;  →  /plan  →  /apply  →  /validate  →  /code-review  →  /commit  →  /create-pr</code></pre>
 
     <p style="margin-top:0.75rem">Today <code>/validate</code> fixes what it finds in one pass, with no retry budget or escalation. A design for
       apply ↔ validate to retry itself automatically is in the <a href="/loop-guide">autonomous loop guide</a> (proposal, not shipped yet).</p>
 
     <h3 id="evaluate">/evaluate</h3>
 
-    <p>Orient on the task before touching any code.</p>
+    <p>Orient on the task before touching any code. No task given → it shows the ready tasks from the board (<code>next_task</code>:
+      To Do, every dependency Done) and asks which one. It first checks you're not behind <code>origin/main</code>, and loads the
+      task's requirements by their trace IDs, the architecture, the design and — for infrastructure — the platform document.</p>
 
     <div class="steps">
       <div class="step">
@@ -1214,8 +1235,9 @@ docs/                        <span class="comment">← arch-docs/, dev-tasks/, d
         <div class="step-num">3</div>
         <div class="step-content">
           <div class="step-title">Output</div>
-          <div class="step-desc">Affected files, acceptance criteria restated, risks flagged. Stops and waits for
-            approval.</div>
+          <div class="step-desc">EVALUATE SUMMARY: the task, the kind of work, what it touches, readiness (dependencies Done?),
+            constraints, risk, the branch to use, and Blockers. It recommends a branch named from the task
+            (<code>feat/BOOK-001-…</code>) and creates it only on your yes. Then it stops.</div>
         </div>
       </div>
     </div>
@@ -1272,12 +1294,12 @@ docs/                        <span class="comment">← arch-docs/, dev-tasks/, d
           <td>Real auth provider</td>
         </tr>
         <tr>
-          <td>Placeholder Route Handlers</td>
-          <td>Validated API handlers with error handling</td>
+          <td>Forms answering from mock data</td>
+          <td>Validated handlers that save, with error handling</td>
         </tr>
         <tr>
-          <td>Schema file</td>
-          <td>Applied migration + RLS policies</td>
+          <td>Initial migration</td>
+          <td>Further migrations the task needs</td>
         </tr>
       </tbody>
     </table>
@@ -1293,9 +1315,10 @@ docs/                        <span class="comment">← arch-docs/, dev-tasks/, d
       <div class="step">
         <div class="step-num">1</div>
         <div class="step-content">
-          <div class="step-title">Build must pass first</div>
-          <div class="step-desc"><code>npm run build</code> / <code>flutter build apk</code> /
-            <code>go build ./...</code> — fix all errors before continuing.
+          <div class="step-title">Run the project's checks</div>
+          <div class="step-desc">After a knowledge-graph blast-radius check: every command in AGENTS.md <code>## Commands</code>
+            (lint, format, types, tests, build), one by one, with its exit code. A failure is a <code>[BLOCKER]</code>; a check
+            that can't run here is reported as not run, never as passed.
           </div>
         </div>
       </div>
@@ -1323,6 +1346,14 @@ docs/                        <span class="comment">← arch-docs/, dev-tasks/, d
           <div class="step-desc">If APPLY revealed a better approach, add it to <code>knowledge/patterns/</code>.</div>
         </div>
       </div>
+      <div class="step">
+        <div class="step-num">5</div>
+        <div class="step-content">
+          <div class="step-title">Done</div>
+          <div class="step-desc">When every check and criterion passes, marks the task Done (<code>set_task_status</code>), lists what
+            to check after the merge, and recommends <code>/code-review</code>, then <code>/commit</code> and <code>/create-pr</code>.</div>
+        </div>
+      </div>
     </div>
 
     <h3 id="code-review-after-validate">/code-review</h3>
@@ -1338,9 +1369,11 @@ docs/                        <span class="comment">← arch-docs/, dev-tasks/, d
     </div>
 
     <!-- MCP -->
+    <div class="callout"><strong>Behind nexus.</strong> From here on: the MCP server, its tools, the skills, agents and rules — the reference. How the parts fit together, with drawings: <a href="/how-it-works">How nexus works</a>.</div>
+
     <h2 id="mcp">MCP Server Setup</h2>
 
-    <p>MCP tools power the graph queries and task-loading calls used throughout /evaluate and /apply above — set this
+    <p>MCP tools are what the commands call: architecture, design and platform reads, the task board, package versions, change requests — set this
       up once, alongside install. <code>nexus init</code> writes <code>.mcp.json</code> automatically. For Claude
       Desktop, add manually:</p>
 
@@ -1389,6 +1422,7 @@ command = "uvx"
 args = ["--refresh", "--from", "nexus-dev-toolkit", "nexus-mcp"]</code><button class="copy-btn" onclick="copy(this, '[mcp_servers.nexus]\ncommand = &quot;uvx&quot;\nargs = [&quot;--refresh&quot;, &quot;--from&quot;, &quot;nexus-dev-toolkit&quot;, &quot;nexus-mcp&quot;]')">copy</button></pre>
 
     <h2 id="mcp-tools">MCP Tool Reference</h2>
+    <p>nexus 3 registers the first four; the nexus 4 preview registers all ten.</p>
 
     <table>
       <thead>
@@ -1401,8 +1435,8 @@ args = ["--refresh", "--from", "nexus-dev-toolkit", "nexus-mcp"]</code><button c
       <tbody>
         <tr>
           <td><code>ingest_architecture_doc</code></td>
-          <td>Extract arch doc sections → <code>knowledge/rules/arch-summary.md</code></td>
-          <td>Day 0, Step 2 — before /scaffold</td>
+          <td>Extract arch doc sections (with <code>save_summary=true</code> → <code>knowledge/rules/arch-summary.md</code>)</td>
+          <td>/scaffold prerequisites; /architect, /evaluate, the reviewers</td>
         </tr>
         <tr>
           <td><code>load_task</code></td>
@@ -1411,22 +1445,65 @@ args = ["--refresh", "--from", "nexus-dev-toolkit", "nexus-mcp"]</code><button c
         </tr>
         <tr>
           <td><code>generate_project_rules</code></td>
-          <td>Generate AGENTS.md + knowledge/ structure from arch doc. The stack line comes from a catalog of 221 technologies (whole-word matching)</td>
-          <td>Day 0 PLAN — before writing files</td>
+          <td>Generate AGENTS.md + knowledge/ structure from arch doc. The stack line comes from a catalog of 231 technologies (whole-word matching)</td>
+          <td>/scaffold APPLY (AGENTS.md)</td>
         </tr>
         <tr>
           <td><code>resolve_package_versions</code></td>
           <td>Run the real package manager in a temp dir → exact pinned versions. 22 supported: npm, pnpm, yarn, bun, pip, uv, poetry, pipenv, composer, bundler, dotnet, swiftpm, cocoapods, mix, cabal, conan, maven, gradle, sbt, pub, go, cargo. An unknown stack returns <code>unsupported</code>, a missing tool returns <code>tool_missing</code>, never a guessed version</td>
           <td>Day 0 APPLY — must be first step</td>
         </tr>
+        <tr>
+          <td><code>load_platform</code></td>
+          <td><strong>v4 preview.</strong> Reads the product's platform document (<code>docs/arch-docs/ARCH-&lt;PROJECT&gt;-PLATFORM-v&lt;N&gt;.md</code>): each area's choice and state, environments, open questions, the repo's departures from it, the guide rules it breaks, and the blockers</td>
+          <td>/architect VALIDATE; /evaluate and /plan for infrastructure; /scaffold for the CI system</td>
+        </tr>
+        <tr>
+          <td><code>ingest_design_export</code></td>
+          <td><strong>v4 preview.</strong> Reads a design export (folder or .zip, any framework): screens with DES IDs, tokens, export components, rule findings; <code>write</code> saves <code>docs/designs/&lt;app&gt;/design.json</code></td>
+          <td>/design; /scaffold when there's no <code>design.json</code></td>
+        </tr>
+        <tr>
+          <td><code>next_task</code></td>
+          <td><strong>v4 preview.</strong> The task board: tasks ready to start (To Do, every dependency Done), who has what in progress, or one task's readiness</td>
+          <td>/evaluate with no task ID, or to check one task</td>
+        </tr>
+        <tr>
+          <td><code>set_task_status</code></td>
+          <td><strong>v4 preview.</strong> Sets one task's STATUS (and ASSIGNEE) in its task file, changing only that row</td>
+          <td>/apply (In Progress), /validate (Done)</td>
+        </tr>
+        <tr>
+          <td><code>record_change_request</code></td>
+          <td><strong>v4 preview.</strong> Works out which requirement, ADR, epic and screen IDs a change request changed in <code>docs/</code> and which tasks it affects; <code>write</code> saves <code>docs/change-requests/&lt;CR-id&gt;.json</code></td>
+          <td>/change-request</td>
+        </tr>
+        <tr>
+          <td><code>trace_tasks</code></td>
+          <td><strong>v4 preview.</strong> Proposes and fills the <code>TRACE_IDS</code> column from the IDs each task row cites; with <code>cr_id</code>, the rows a change request affects</td>
+          <td>/dev-tasks-planner, and its <code>cr</code> mode</td>
+        </tr>
       </tbody>
     </table>
+
+    <!-- TypeSafe -->
+    <h2 id="typesafe">TypeSafe</h2>
+    <p>TypeSafe is built into nexus: set <code>TYPESAFE_API_KEY</code> and nexus asks <a href="https://typesafe.ai" target="_blank" rel="noopener">TypeSafe</a> in four places where it would otherwise guess from keywords. Explicit sources always win: the guide's section names, <strong>Choice</strong> lines, a package manager named in the hint. Without the key nothing is sent and the built-in rules answer; any TypeSafe error also falls back to them. Every result says which path answered.</p>
+    <table>
+      <thead><tr><th>Where</th><th>Asked only when</th><th>Result field</th></tr></thead>
+      <tbody>
+        <tr><td><code>ingest_architecture_doc</code></td><td>a doc doesn't follow the architecture guide (ADRs keep the built-in rules)</td><td><code>sections_from</code></td></tr>
+        <tr><td><code>ingest_design_export</code></td><td>a token name the rules can't place (<code>--c-sea-500</code>)</td><td><code>token_roles_from</code></td></tr>
+        <tr><td><code>generate_project_rules</code></td><td>the doc has no Choice lines: keeps what it uses, drops what it only mentions</td><td><code>stack_from</code></td></tr>
+        <tr><td><code>resolve_package_versions</code></td><td>the hint names no package manager (used at confidence ≥ 0.6)</td><td><code>package_manager_from</code></td></tr>
+      </tbody>
+    </table>
+    <p>Keep the key in <code>~/.zshrc</code> (or <code>~/.bashrc</code>), never in <code>.mcp.json</code>: that file is shared in git. Claude Code passes your shell's environment to the nexus MCP server, so start it from a terminal that has the key. <code>nexus4 doctor</code> shows whether it's set.</p>
 
     <!-- Skills -->
     <h2 id="skills">Built-in Skills</h2>
 
-    <p>The full list behind every command used so far — plus the reviewer skills, which aren't part of any EPAV
-      phase and run on their own.</p>
+    <p>The full list behind every command used so far — plus the reviewer skills, which aren't part of any EPAV phase and which you start yourself.</p>
 
     <table>
       <thead>
@@ -1437,6 +1514,41 @@ args = ["--refresh", "--from", "nexus-dev-toolkit", "nexus-mcp"]</code><button c
         </tr>
       </thead>
       <tbody>
+        <tr>
+          <td colspan="3"
+            style="background:var(--surface2);color:var(--cyan);font-size:0.65rem;letter-spacing:0.08em;text-transform:uppercase;padding:0.5rem 0.75rem;">
+            Product, architecture, design</td>
+        </tr>
+        <tr>
+          <td><code>brd.md</code></td>
+          <td><code>/brd</code></td>
+          <td>Product — the BRD for the whole product (business rules BR-, metrics MET-)</td>
+        </tr>
+        <tr>
+          <td><code>prd.md</code></td>
+          <td><code>/prd</code></td>
+          <td>Product — the PRD from the BRD: stories, FR/NFR, acceptance criteria</td>
+        </tr>
+        <tr>
+          <td><code>requirements.md</code></td>
+          <td><code>/requirements</code></td>
+          <td>Product — requirements with stable IDs, from a brief or files you already have</td>
+        </tr>
+        <tr>
+          <td><code>architect.md</code></td>
+          <td><code>/architect</code></td>
+          <td>Architect — the architecture, one ADR file per epic, the platform document</td>
+        </tr>
+        <tr>
+          <td><code>design.md</code></td>
+          <td><code>/design</code></td>
+          <td>Designer (optional) — create screens from the design system, or review an export; writes design.json</td>
+        </tr>
+        <tr>
+          <td><code>change-request.md</code></td>
+          <td><code>/change-request</code></td>
+          <td>A client change: the docs first, then a record of the changed IDs and the affected tasks</td>
+        </tr>
         <tr>
           <td colspan="3"
             style="background:var(--surface2);color:var(--cyan);font-size:0.65rem;letter-spacing:0.08em;text-transform:uppercase;padding:0.5rem 0.75rem;">
@@ -1510,17 +1622,17 @@ args = ["--refresh", "--from", "nexus-dev-toolkit", "nexus-mcp"]</code><button c
         <tr>
           <td><code>commit.md</code></td>
           <td><code>/commit</code></td>
-          <td>Stage relevant changes and create a well-formed commit</td>
+          <td>Shows what it will commit and waits for your yes; makes a branch when you're on main</td>
         </tr>
         <tr>
           <td><code>create-pr.md</code></td>
           <td><code>/create-pr</code></td>
-          <td>Run /code-review, then open a well-structured pull request</td>
+          <td>Commits what's left, reviews unless already reviewed, pushes and opens the pull request — after one yes</td>
         </tr>
         <tr>
           <td><code>pr-review.md</code></td>
           <td><code>/pr-review</code></td>
-          <td>Deep-verify a specific commit/PR by SHA or URL against its own claims</td>
+          <td>Deep-verify a pull request (number or URL) or a commit (SHA) against its own claims; posts only on your yes</td>
         </tr>
         <tr>
           <td colspan="3"
@@ -1538,8 +1650,7 @@ args = ["--refresh", "--from", "nexus-dev-toolkit", "nexus-mcp"]</code><button c
     <!-- Agents -->
     <h2 id="agents">Built-in Agents</h2>
 
-    <p>Subagents copied to <code>.claude/agents/</code> on <code>nexus init</code>. Claude Code can spawn them
-      automatically based on context, or you can ask Claude to use one directly.</p>
+    <p>Reviewer subagents, installed for developer, devops and data clones (<code>.claude/agents/</code>, <code>.opencode/agents/</code> or <code>.codex/agents/*.toml</code>). They run when a review command asks: <code>/code-review</code>, <code>/create-pr</code>, <code>/database-review</code> … (<code>pr-verifier</code> for <code>/pr-review</code>).</p>
 
     <table>
       <thead>
@@ -1578,8 +1689,7 @@ args = ["--refresh", "--from", "nexus-dev-toolkit", "nexus-mcp"]</code><button c
 
     <div class="callout">
       Reviewers ship in two forms: as <strong>skills</strong> (<code>/code-review</code>) you invoke manually, and as
-      <strong>agents</strong> (<code>code-reviewer</code>) Claude can spawn automatically. Both are installed by
-      <code>nexus init</code>.
+      <strong>agents</strong> (<code>code-reviewer</code>) the skill runs. Neither starts on its own; both are installed by <code>nexus init</code>.
     </div>
 
     <h2 id="custom-skills">Custom Skills</h2>
@@ -1587,14 +1697,14 @@ args = ["--refresh", "--from", "nexus-dev-toolkit", "nexus-mcp"]</code><button c
     <pre><code><span class="prompt">$</span> <span class="cmd">nexus skill add</span> my-review</code><button class="copy-btn" onclick="copy(this, 'nexus skill add my-review')">copy</button></pre>
 
     <p>Creates <code>.claude/commands/my-review.md</code> with a starter template. Edit it, then type
-      <code>/my-review</code> in Claude Code. For OpenCode, manually copy the file to <code>.opencode/commands/</code>.
+      <code>/my-review</code> in Claude Code. For OpenCode, copy the file to <code>.opencode/commands/</code>; for Codex, to <code>.agents/skills/my-review/SKILL.md</code>. Don't name it after a built-in: <code>nexus sync</code> would back it up and replace it.
     </p>
 
-    <pre><code><span class="comment"># .claude/commands/code-review.md</span>
+    <pre><code><span class="comment"># .claude/commands/my-review.md</span>
 
-# /code-review
+# /my-review
 
-**code-review** — review the current diff for correctness, security, and style.
+**my-review** — review the current diff for correctness, security, and style.
 
 ## Steps
 
@@ -1643,8 +1753,16 @@ Findings grouped by severity: [BLOCKER] / [FIX NOW] / [BACKLOG]</code></pre>
           <td>Initialize for Codex</td>
         </tr>
         <tr>
+          <td><code>nexus init [dir] -g graphify|codegraph|none</code></td>
+          <td>Pick the knowledge graph (<code>--graph-backend</code>) instead of the interactive prompt; <code>none</code> wires up no graph; any other value exits with an error</td>
+        </tr>
+        <tr>
+          <td><code>nexus init [dir] --role &lt;role&gt;</code></td>
+          <td><strong>v4 preview.</strong> Who uses this checkout (<code>-r</code>; left out: the checkout's recorded role, else developer; a different one switches the role and removes the old role's unedited files): <code>developer</code>, <code>product</code>, <code>architect</code>, <code>designer</code>, <code>devops</code>, <code>data</code> — see <a href="#v4-roles">Roles and commands</a></td>
+        </tr>
+        <tr>
           <td><code>nexus update</code></td>
-          <td>Update the nexus CLI itself to latest — does not touch any project's .claude/.opencode files. In a real terminal, asks whether to also sync the current directory; scripted/CI runs skip the prompt automatically</td>
+          <td>Update the nexus CLI on your channel (a git install: the newest commit of its branch); project files untouched. In a real terminal, asks whether to also sync the current directory; scripted/CI runs skip the prompt automatically</td>
         </tr>
         <tr>
           <td><code>nexus update --sync</code></td>
@@ -1652,11 +1770,19 @@ Findings grouped by severity: [BLOCKER] / [FIX NOW] / [BACKLOG]</code></pre>
         </tr>
         <tr>
           <td><code>nexus sync [dir]</code></td>
-          <td>Sync built-in skills &amp; agents to latest versions (custom files untouched)</td>
+          <td>Sync built-in skills &amp; agents to latest versions (custom files untouched). v4 preview: also puts back a deleted <code>.mcp.json</code> and repairs a commit hook whose Python is gone (it survives <code>uv cache clean</code>)</td>
+        </tr>
+        <tr>
+          <td><code>nexus sync [dir] --add-missing</code></td>
+          <td><strong>v4 preview.</strong> Also adds the project files <code>nexus init</code> writes and this project lacks (docs guides, BRD/PRD templates, the CODEOWNERS template, <code>.pre-commit-config.yaml</code>); without it, sync only lists them</td>
+        </tr>
+        <tr>
+          <td><code>nexus channel [show|v4|stable]</code></td>
+          <td><strong>v4 preview.</strong> Shows the version and channel, or switches the CLI and the project (<code>--project</code>/<code>-p &lt;dir&gt;</code>, default the current directory) together — see <a href="#v4-install">Install, upgrade, go back</a></td>
         </tr>
         <tr>
           <td><code>nexus doctor [dir]</code></td>
-          <td>Validate project setup — checks tools, skills, agents, MCP config, knowledge graph (graphify/codegraph)</td>
+          <td>Validate project setup — checks tools, skills, agents, MCP config, knowledge graph (graphify/codegraph). v4 preview: runs the commit hook for real (✗ "broken in this clone" → <code>nexus sync</code>), flags a <code>.mcp.json</code> whose server can't be installed, shows "not used" for the graph on product, architect and designer checkouts</td>
         </tr>
         <tr>
           <td><code>nexus --version</code></td>
@@ -1703,13 +1829,15 @@ Findings grouped by severity: [BLOCKER] / [FIX NOW] / [BACKLOG]</code></pre>
         </tr>
       </tbody>
     </table>
+    <p>Every <code>skill</code>, <code>agent</code> and <code>rule</code> command takes <code>--dir</code>/<code>-d &lt;dir&gt;</code> to work on
+      another project (default: the current directory).</p>
 
     <!-- knowledge/ layout -->
     <h2 id="knowledge">knowledge/ Layout</h2>
 
     <pre><code>knowledge/
 ├── rules/
-│   ├── arch-summary.md      <span class="comment">← generated by ingest_architecture_doc</span>
+│   ├── arch-summary.md      <span class="comment">← written by ingest_architecture_doc with save_summary=true (/scaffold)</span>
 │   └── coding-standards.md  <span class="comment">← generated by generate_project_rules</span>
 ├── patterns/
 │   └── implement-and-test.md <span class="comment">← E→P→A→V pattern</span>
@@ -1728,7 +1856,10 @@ Findings grouped by severity: [BLOCKER] / [FIX NOW] / [BACKLOG]</code></pre>
     <p>nexus 3 helps developers. nexus 4 brings in the people whose work developers depend on — product owners,
       architects and product designers — with their own commands. The BRD and PRD cover the whole product; the
       architect splits it into epics, and designs and dev tasks follow those epics. Their work lands in <code>docs/</code>, is
-      checked against the team's own guides, and a change request reaches exactly the dev tasks it affects.</p>
+      checked against the team's own guides, and a change request reaches exactly the dev tasks it affects. The architect also
+      writes the product's platform document (<code>docs/arch-docs/ARCH-&lt;PROJECT&gt;-PLATFORM-v&lt;N&gt;.md</code> — CareSlot's is
+      <code>ARCH-CARESLOT-PLATFORM-v1.0.md</code>): where and how it's built, deployed and run. DevOps builds exactly what it says;
+      the <code>load_platform</code> tool reads it for <code>/evaluate</code>, <code>/plan</code>, <code>/scaffold</code> and the deployment reviewer.</p>
 
     <div class="diagram">
 <pre class="mermaid">
@@ -1755,44 +1886,30 @@ flowchart TB
       <thead><tr><th>To</th><th>Run</th></tr></thead>
       <tbody>
         <tr><td>Try the preview (now)</td><td><code>alias nexus4="uvx --refresh --from 'git+https://github.com/rcdelacruz/nexus-dev-toolkit@v4-preview' nexus"</code>, then <code>nexus4 init</code> in a v4 project. Your <code>nexus</code> (nexus 3) and other projects stay as they are; every run picks up the newest preview commit</td></tr>
-        <tr><td>Optional: TypeSafe</td><td><code>export TYPESAFE_API_KEY=&lt;your key&gt;</code> in your shell profile, then start your AI tool from that terminal — see <a href="#typesafe">TypeSafe</a></td></tr>
+        <tr><td>TypeSafe</td><td><code>export TYPESAFE_API_KEY=&lt;your key&gt;</code> in your shell profile, then start your AI tool from that terminal — see <a href="#typesafe">TypeSafe</a></td></tr>
         <tr><td>Newest preview in a project</td><td><code>nexus4 sync</code> — updates the commands and points the project's MCP server at the newest commit</td></tr>
         <tr><td>Back to nexus 3 in a project</td><td><code>nexus4 channel stable</code>, then <code>nexus sync</code> — removes the v4-only commands nexus wrote (never ones you edited) and resets the MCP config. Nothing is installed or removed</td></tr>
         <tr><td>Once v4 is on PyPI</td><td><code>uv tool install 'nexus-dev-toolkit&gt;=4.0.0a0'</code> (or <code>curl -fsSL https://nexus.coderstudio.co/install.sh | NEXUS_CHANNEL=v4 bash</code>); then <code>nexus update</code> follows a1 → a2 → b1 → rc1 and moves to stable at 4.0.0, and <code>nexus channel stable</code> goes back</td></tr>
+        <tr><td>From 3.x, at 4.0.0</td><td>In a project: <code>nexus update --sync</code>, then <code>nexus sync</code> in each other project. Every built-in command is replaced and the old copy saved in <code>.nexus/backup/&lt;time&gt;/</code> — 3.x kept no record of which ones you edited, so <code>git diff</code> shows yours. <code>nexus sync --add-missing</code> adds the v4 guides, BRD/PRD templates and the commit check. A <code>.claude/</code> your team commits stays in git (sync says how to take it out). Task CSVs need the <code>TASK_ID</code>, <code>USER_STORY</code>, <code>DESCRIPTION</code> and <code>ACCEPTANCE_CRITERIA</code> columns — 3.x's <code>/dev-tasks-planner</code> writes them; 3.x also read files without the last two</td></tr>
         <tr><td>Check</td><td><code>nexus4 channel show</code>, <code>nexus4 doctor</code> — doctor shows the nexus version and role this checkout was set up with</td></tr>
       </tbody>
     </table>
-
-    <h3 id="typesafe">TypeSafe (optional)</h3>
-    <p>Set <code>TYPESAFE_API_KEY</code> and nexus asks <a href="https://typesafe.ai" target="_blank" rel="noopener">TypeSafe</a> in four places where it would otherwise guess from keywords. Explicit sources always win: the guide's section names, <strong>Choice</strong> lines, a package manager named in the hint. Without the key nothing is sent and the built-in rules answer; any TypeSafe error also falls back to them. Every result says which path answered.</p>
-    <table>
-      <thead><tr><th>Where</th><th>Asked only when</th><th>Result field</th></tr></thead>
-      <tbody>
-        <tr><td><code>ingest_architecture_doc</code></td><td>a doc doesn't follow the architecture guide (ADRs keep the built-in rules)</td><td><code>sections_from</code></td></tr>
-        <tr><td><code>ingest_design_export</code></td><td>a token name the rules can't place (<code>--c-sea-500</code>)</td><td><code>token_roles_from</code></td></tr>
-        <tr><td><code>generate_project_rules</code></td><td>the doc has no Choice lines: keeps what it uses, drops what it only mentions</td><td><code>stack_from</code></td></tr>
-        <tr><td><code>resolve_package_versions</code></td><td>the hint names no package manager (used at confidence ≥ 0.6)</td><td><code>package_manager_from</code></td></tr>
-      </tbody>
-    </table>
-    <p>Keep the key in <code>~/.zshrc</code> (or <code>~/.bashrc</code>), never in <code>.mcp.json</code>: that file is shared in git. Claude Code passes your shell's environment to the nexus MCP server, so start it from a terminal that has the key. <code>nexus4 doctor</code> shows whether it's set.</p>
-    <p><code>.nexus/</code> is nexus's bookkeeping for one checkout — its role and the files nexus wrote for it — and
-      git-ignores itself, so teammates with different roles in one repository never overwrite each other's. With it,
-      <code>nexus sync</code> backs up a built-in you edited before replacing it and never deletes your files. In a
-      team repository, also keep <code>.claude/</code> out of git (each person's commands depend on their role) and
-      commit <code>.mcp.json</code>, <code>AGENTS.md</code> and <code>docs/</code>.</p>
 
     <h3 id="v4-roles">Roles and commands</h3>
     <table>
       <thead><tr><th>Role</th><th><code>nexus init . --role …</code> installs</th><th>Guide</th></tr></thead>
       <tbody>
-        <tr><td>developer (default) — incl. the tech lead</td><td>everything in 3.x + all the commands below. The tech lead runs <code>/scaffold</code> once (Day 0) from the approved architecture and the designs in <code>docs/designs/&lt;app&gt;/</code> (<code>design.json</code> not required), then plans the dev tasks against that code with <code>/dev-tasks-planner</code> — one CSV per epic; developers build each task with <code>/evaluate</code>, <code>/plan</code>, <code>/apply</code>, <code>/validate</code> (Day 1). </td><td><a href="/techlead-guide">Tech lead guide</a> · <a href="/developer-guide">Developer guide</a></td></tr>
+        <tr><td>developer — incl. the tech lead</td><td>everything in 3.x + all the commands below. The tech lead runs <code>/scaffold</code> once (Day 0) from the approved architecture and the designs in <code>docs/designs/&lt;app&gt;/</code> (<code>design.json</code> not required), then plans the dev tasks against that code with <code>/dev-tasks-planner</code> — one CSV per epic; developers build each task with <code>/evaluate</code>, <code>/plan</code>, <code>/apply</code>, <code>/validate</code> (Day 1). </td><td><a href="/techlead-guide">Tech lead guide</a> · <a href="/developer-guide">Developer guide</a></td></tr>
         <tr><td>devops</td><td>every command, the reviewers, and your repo's own checks (OpenTofu, kustomize, Helm …) in <code>AGENTS.md</code> → <code>## Commands</code>; the EPAV loop on infrastructure: diff, rollout and rollback in the plan, files only in apply, verify after the merge</td><td><a href="/devops-guide">DevOps guide</a></td></tr>
-        <tr><td>data</td><td>data engineers and data analysts: every command, <code>/database-review</code>, your repo's checks (dbt, SQL lint, notebooks run top to bottom); success metrics (<code>MET-</code>) from the BRD; the EPAV loop on SQL, pipelines, notebooks and reports</td><td><a href="/data-guide">Data guide</a></td></tr>
+        <tr><td>data</td><td>data engineers and data analysts: every command and the reviewers (<code>/database-review</code> …), your repo's checks (dbt, SQL lint, notebooks run top to bottom); success metrics (<code>MET-</code>) from the BRD; the EPAV loop on SQL, pipelines, notebooks and reports</td><td><a href="/data-guide">Data guide</a></td></tr>
         <tr><td>product</td><td><code>/brd</code>, <code>/prd</code>, <code>/requirements</code>, <code>/change-request</code>, <code>/commit</code>, <code>/create-pr</code> — no code tooling</td><td><a href="/product-guide">Product guide</a></td></tr>
-        <tr><td>architect</td><td><code>/architect</code>, <code>/change-request</code> — no code tooling (requirements are the product owner's)</td><td><a href="/architect-guide">Architect guide</a></td></tr>
-        <tr><td>designer</td><td><code>/design</code> (optional: create screens from your design system, or review an export — or just copy a Claude Design / Figma Make export into <code>docs/designs/&lt;app&gt;/</code>), <code>/change-request</code> — no code tooling</td><td><a href="/designer-guide">Designer guide</a></td></tr>
+        <tr><td>architect</td><td><code>/architect</code>, <code>/change-request</code>, <code>/commit</code>, <code>/create-pr</code> — no code tooling (requirements are the product owner's)</td><td><a href="/architect-guide">Architect guide</a></td></tr>
+        <tr><td>designer</td><td><code>/design</code> (optional: create screens from your design system, or review an export — or just copy a Claude Design / Figma Make export into <code>docs/designs/&lt;app&gt;/</code>), <code>/change-request</code>, <code>/commit</code>, <code>/create-pr</code> — no code tooling</td><td><a href="/designer-guide">Designer guide</a></td></tr>
       </tbody>
     </table>
+    <p><code>--role</code> left out keeps the role this checkout was set up with (<code>.nexus/manifest.json</code>), or
+      <code>developer</code> on a new one. A different <code>--role</code> switches the checkout: it removes the old role's files nexus
+      wrote and you didn't edit, and keeps — and names — the ones you edited.</p>
     <p>Each command runs evaluate → plan → <strong>stops for approval</strong> → apply → validate, checks the work against
       the project's guide (<code>docs/requirements/REQUIREMENTS-GUIDE.md</code>, <code>docs/arch-docs/ARCHITECTURE-GUIDE.md</code>,
       <code>docs/designs/DESIGN-GUIDE.md</code> — written once, never overwritten), and stops: nothing is committed until you type <code>/commit</code> (it makes the branch), and <code>/create-pr</code> opens the pull request. Requirement IDs follow the project's own scheme (<code>US-</code>, <code>FR-AUTH-</code>, <code>NFR-</code>,
@@ -2016,6 +2133,103 @@ flowchart TB
       try { await mermaid.run({ nodes: blocks }); } catch (e) { /* CDN or parse failure: the diagram source stays visible as text */ }
     };
     window.renderDiagrams();
+  </script>
+  <!-- nexus: the sidebar follows the scroll -->
+  <style>nav a.active { color: var(--cyan); font-weight: 700; }
+    nav { padding-top: 0 !important; }
+    nav > .nav-logo { position: sticky; top: -1rem; z-index: 2; margin: 0 -1.25rem 0.25rem; padding: 2rem 1.25rem 0.5rem; background: var(--bg); }
+    nav > .nav-logo a { color: inherit; text-decoration: none; display: block; }
+    nav > .nav-logo pre.mini-logo { margin: 0; padding: 0; border: 0; background: none; color: var(--cyan); font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; font-size: 5.4px; font-weight: normal; line-height: 1.1; white-space: pre; overflow: visible; }
+    body > nav { width: var(--nav-w, 220px); }
+    .nav-resize { position: fixed; top: 0; bottom: 0; left: calc(var(--nav-w, 220px) - 4px); width: 8px; cursor: col-resize; z-index: 25; touch-action: none; outline: none; }
+    .nav-resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: transparent; transition: background 0.15s; }
+    .nav-resize:hover::after, .nav-resize:focus-visible::after, .nav-resize.dragging::after { background: var(--cyan); }
+    body.nav-resizing { cursor: col-resize; user-select: none; }
+    @media (max-width: 640px) { .nav-resize { display: none; } }
+  </style>
+  <script>
+    // Sidebar: highlight the link of the section being read, and keep it in view in the sidebar.
+    (function () {
+      var nav = document.querySelector('body > nav, nav');
+      if (!nav) return;
+      var here = location.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
+      var seen = [], items = [];
+      nav.querySelectorAll('a[href*="#"]').forEach(function (a) {
+        var href = a.getAttribute('href'), i = href.indexOf('#'), path = href.slice(0, i).replace(/\.html$/, '').replace(/\/$/, '');
+        if (path && path !== here) return;
+        var el = document.getElementById(decodeURIComponent(href.slice(i + 1)));
+        if (!el || seen.indexOf(el) >= 0) return;           // several links to one section: the first one lights up
+        seen.push(el); items.push({ a: a, el: el });
+      });
+      if (!items.length) return;
+      var current = null;
+      function update() {
+        var best = null, bestTop = -Infinity;
+        items.forEach(function (x) {
+          if (!x.el.getClientRects().length) return;          // in a hidden tab
+          var top = x.el.getBoundingClientRect().top;
+          if (top <= 120 && top >= bestTop - 2) { best = x; bestTop = top; }   // a tie goes to the later, more specific link
+        });
+        if (!best) best = items.filter(function (x) { return x.el.getClientRects().length; })[0] || null;
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+          var vis = items.filter(function (x) { return x.el.getClientRects().length && x.el.getBoundingClientRect().top < window.innerHeight; });
+          if (vis.length) best = vis[vis.length - 1];
+        }
+        if (best === current) return;
+        if (current) current.a.classList.remove('active');
+        current = best;
+        if (!current) return;
+        current.a.classList.add('active');
+        if (nav.scrollHeight > nav.clientHeight) {             // the sidebar scrolls on its own: keep the link in it
+          var r = current.a.getBoundingClientRect(), n = nav.getBoundingClientRect();
+          var lg = nav.querySelector('.nav-logo'), t = n.top + 48;   // below the logo pinned at the top
+          if (lg) t = Math.max(t, lg.getBoundingClientRect().bottom + 24);
+          if (r.top < t) nav.scrollTop -= t - r.top;
+          else if (r.bottom > n.bottom - 48) nav.scrollTop += r.bottom - n.bottom + 48;
+        }
+      }
+      var queued = false;
+      function onScroll() { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; update(); }); } }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      window.addEventListener('hashchange', onScroll);
+      document.addEventListener('click', function () { setTimeout(update, 50); });   // tabs (changelog) change what is visible
+      update();
+    })();
+  </script>
+  <script>
+    // Sidebar width: drag its right edge (or focus it and use the arrow keys); double-click resets. Saved for every page.
+    (function () {
+      var nav = document.querySelector('body > nav');
+      if (!nav) return;
+      var root = document.documentElement, KEY = 'nexus-nav-width';
+      var h = document.createElement('div');
+      h.className = 'nav-resize'; h.tabIndex = 0;
+      h.title = 'Drag to resize the sidebar · double-click to reset';
+      h.setAttribute('role', 'separator'); h.setAttribute('aria-orientation', 'vertical'); h.setAttribute('aria-label', 'Resize the sidebar');
+      document.body.appendChild(h);
+      function width() { return nav.getBoundingClientRect().width; }
+      function set(w) { w = Math.max(180, Math.min(480, Math.round(w))); root.style.setProperty('--nav-w', w + 'px'); return w; }
+      function save(w) { try { localStorage.setItem(KEY, String(w)); } catch (e) {} }
+      h.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); h.setPointerCapture(e.pointerId);
+        h.classList.add('dragging'); document.body.classList.add('nav-resizing');
+        function move(ev) { set(ev.clientX); }
+        function up(ev) {
+          h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up);
+          h.classList.remove('dragging'); document.body.classList.remove('nav-resizing');
+          save(set(ev.clientX));
+        }
+        h.addEventListener('pointermove', move); h.addEventListener('pointerup', up);
+      });
+      h.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' ? 20 : e.key === 'ArrowLeft' ? -20 : 0;
+        if (d) { e.preventDefault(); save(set(width() + d)); }
+      });
+      h.addEventListener('dblclick', function () {
+        root.style.removeProperty('--nav-w'); try { localStorage.removeItem(KEY); } catch (e) {}
+      });
+    })();
   </script>
 </body>
 

@@ -150,15 +150,73 @@ def _read_bun_lock(lock_path: Path, names: list[str]) -> dict[str, str]:
     return out
 
 
-def _read_toml_packages(lock_path: Path, names: list[str]) -> dict[str, str]:
-    """uv.lock / poetry.lock: [[package]] blocks with name = / version =."""
+def _toml_entries(lock_path: Path, names: list[str]) -> dict[str, list[tuple[str, list[str]]]]:
+    """uv.lock / poetry.lock: every [[package]] block per wanted name → [(version, resolution markers)].
+    uv writes one block per fork when versions differ by Python (e.g. django 5.2 for < 3.12, 6.1 for >= 3.12)."""
     wanted = {_norm_py(n): n for n in names}
-    out: dict[str, str] = {}
+    out: dict[str, list[tuple[str, list[str]]]] = {}
     for block in lock_path.read_text().split("[[package]]")[1:]:
         name = re.search(r'^name = "([^"]+)"', block, re.M)
         ver = re.search(r'^version = "([^"]+)"', block, re.M)
         if name and ver and _norm_py(name.group(1)) in wanted:
-            out[wanted[_norm_py(name.group(1))]] = ver.group(1)
+            m = re.search(r"^resolution-markers = \[(.*?)^\]", block, re.M | re.S)
+            markers = re.findall(r'"([^"]+)"', m.group(1)) if m else []
+            out.setdefault(wanted[_norm_py(name.group(1))], []).append((ver.group(1), markers))
+    return out
+
+
+_MARKER_CMP = re.compile(r"python_(?:full_)?version\s*(>=|<=|==|!=|<|>)\s*'([0-9.*]+)'")
+
+
+def _marker_holds(marker: str, python: str) -> bool | None:
+    """Does a uv resolution marker hold for Python `python` ("3.13")? None when it can't be told
+    (anything besides python_full_version / python_version comparisons joined by `and`)."""
+    parts = [p.strip() for p in re.split(r"\band\b", marker)]
+    target = _version_key(python)
+    for part in parts:
+        m = _MARKER_CMP.fullmatch(part)
+        if not m:
+            return None
+        op, ver = m.groups()
+        if ver.endswith(".*"):
+            base = _version_key(ver[:-2])
+            same = target[:len(base)] == base
+            if op == "==" and not same or op == "!=" and same:
+                return False
+            if op not in ("==", "!="):
+                return None
+            continue
+        v = _version_key(ver)
+        t = target[:len(v)] if len(target) > len(v) else target
+        ok = {">=": t >= v, "<=": t <= v, ">": t > v, "<": t < v, "==": t == v, "!=": t != v}[op]
+        if not ok:
+            return False
+    return True
+
+
+def _pick_fork(entries: list[tuple[str, list[str]]], python: str) -> tuple[str, str]:
+    """(version, note) — the entry whose markers hold for the target Python; without a target, the newest,
+    with a note naming every fork so the caller knows the answer depends on the Python version."""
+    if len(entries) == 1:
+        return entries[0][0], ""
+    forks = "; ".join(f"{v} for {' or '.join(m) or 'any Python'}" for v, m in entries)
+    if python:
+        for v, markers in entries:
+            if not markers or any(_marker_holds(m, python) for m in markers):
+                return v, f"forked by Python version ({forks}); picked {v} for Python {python}"
+    newest = max((v for v, _ in entries), key=_version_key)
+    return newest, (f"forked by Python version ({forks}); no target Python known — picked the newest, {newest}. "
+                    "Name the project's Python in stack_hint (e.g. 'Django on Python 3.12').")
+
+
+def _read_toml_packages(lock_path: Path, names: list[str], python: str = "", notes: list[str] | None = None) -> dict[str, str]:
+    """uv.lock / poetry.lock: [[package]] blocks with name = / version =. A name with several blocks (a fork by
+    Python version) resolves to the block for `python`; the fork is described in `notes`."""
+    out: dict[str, str] = {}
+    for name, entries in _toml_entries(lock_path, names).items():
+        out[name], note = _pick_fork(entries, python)
+        if note and notes is not None:
+            notes.append(f"{name}: {note}")
     return out
 
 
@@ -381,8 +439,11 @@ def _setup_pub(tmp: Path, pkgs: list[str]) -> None:
     _write(tmp, "pubspec.yaml", f"name: resolve_temp\nenvironment:\n  sdk: ^3.0.0\n{deps}")
 
 
-def _setup_uv(tmp: Path, pkgs: list[str]) -> None:
-    _write(tmp, "pyproject.toml", '[project]\nname = "resolve-temp"\nversion = "0.0.1"\nrequires-python = ">=3.10"\ndependencies = []\n')
+def _setup_uv(tmp: Path, pkgs: list[str], requires_python: str = "") -> None:
+    # The project's Python (from stack_hint or the project's own files) — without it uv locks for every Python
+    # from 3.10 up and may fork (measured: django 5.2.20 for < 3.12, 6.1.4 for >= 3.12 in one lock).
+    _write(tmp, "pyproject.toml", '[project]\nname = "resolve-temp"\nversion = "0.0.1"\n'
+           f'requires-python = "{requires_python or ">=3.10"}"\ndependencies = []\n')
 
 
 def _pub_arg(p: str) -> str:
@@ -492,8 +553,12 @@ _PM_REGISTRY: dict[str, dict] = {
         "lock_file": "bun.lock", "reader": _read_bun_lock,
     },
     "pip": {
-        "aliases": ["pip"], "binary": "pip", "setup": None,
-        "commands": lambda p: [["pip", "install", "--dry-run", "--quiet", "--ignore-installed", "--report", "-", *map(_py_req, p)]],
+        # pip3 when there is no plain `pip` (Homebrew Python, measured). A known target Python X.Y is passed on;
+        # pip then only takes wheels (it can't build an sdist for another Python).
+        "aliases": ["pip"], "binary": ("pip", "pip3"), "setup": None,
+        "commands": lambda p, py="", pip="pip": [[pip, "install", "--dry-run", "--quiet", "--ignore-installed", "--report", "-",
+                                                 *(["--python-version", py, "--only-binary=:all:"] if py else []),
+                                                 *map(_py_req, p)]],
         "lock_file": "<stdout>", "reader": None,
     },
     "uv": {
@@ -631,15 +696,91 @@ def _status(versions: dict, names: list[str]) -> tuple[str, list[str]]:
     return ("partial" if versions else "failed"), missing
 
 
+_PY_IN_HINT = re.compile(r"(?i)\b(?:c?python|py)\s*v?(3\.\d{1,2})\b")
+
+
+def _target_python(stack_hint: str, project: Path | None = None) -> tuple[str, str, str]:
+    """(X.Y or "", requires-python for the temp project or "", where it came from). The stack hint wins
+    ("Django on Python 3.13"); else the project's own .python-version or pyproject requires-python."""
+    m = _PY_IN_HINT.search(stack_hint or "")
+    if m:
+        return m.group(1), f"=={m.group(1)}.*", "stack_hint"
+    project = project or Path.cwd()
+    try:
+        pv = (project / ".python-version").read_text(encoding="utf-8", errors="replace").split()
+        m = re.match(r"(?:c?python-?)?(3\.\d{1,2})", pv[0]) if pv else None
+        if m:
+            return m.group(1), f"=={m.group(1)}.*", ".python-version"
+    except OSError:
+        pass
+    try:
+        text = (project / "pyproject.toml").read_text(encoding="utf-8", errors="replace")
+        m = re.search(r"""^requires-python\s*=\s*["']([^"']+)["']""", text, re.M)
+        if m:
+            spec = m.group(1).strip()
+            exact = re.fullmatch(r"==\s*(3\.\d{1,2})(?:\.\*)?", spec)
+            return (exact.group(1) if exact else ""), spec, "pyproject.toml requires-python"
+    except OSError:
+        pass
+    return "", "", ""
+
+
+_PY_LOCKS = (("uv.lock", "uv"), ("poetry.lock", "poetry"), ("Pipfile.lock", "pipenv"))
+
+
+def _python_package_manager(project: Path | None = None) -> tuple[str, str]:
+    """For a Python stack the catalog only knows "pip": use the project's own tool when it has a lock file
+    (uv.lock → uv, poetry.lock → poetry, Pipfile.lock → pipenv) and that tool is installed; else uv when
+    installed (it reads the target Python and writes a real lock); else pip."""
+    project = project or Path.cwd()
+    for lock, pm in _PY_LOCKS:
+        if (project / lock).is_file() and shutil.which(_PM_REGISTRY[pm]["binary"]):
+            return pm, f"project has {lock}"
+    if shutil.which("uv"):
+        return "uv", "uv is installed"
+    return "pip", ""
+
+
 def resolve(packages: list[str], package_manager: str = "", stack_hint: str = "") -> dict:
     given = package_manager.strip().lower()
     pm, source = (given, "given") if given else _pick_package_manager(stack_hint)
-    out = _resolve_with(pm, packages)
-    out["package_manager_from"] = source
+    why = ""
+    if pm == "pip" and source != "given":
+        pm, why = _python_package_manager()
+    python, requires, py_from = _target_python(stack_hint) if pm in ("pip", "uv", "poetry", "pipenv") else ("", "", "")
+    out = _resolve_with(pm, packages, python=python, requires_python=requires)
+    out["package_manager_from"] = source + (f" (Python stack: {why})" if why else "")
+    if py_from:
+        out["python"] = {"version": python or requires, "from": py_from}
     return out
 
 
-def _resolve_with(pm: str, packages: list[str]) -> dict:
+def _error_excerpt(text: str, limit: int = 1200) -> str:
+    """The part of a failed command's output that says why, cut on line boundaries (never mid-word): the
+    lines that name an error, then "…", then the end of the output — not just the start of a usage dump."""
+    text = (text or "").strip()
+    if len(text) <= limit:
+        return text
+    lines = text.splitlines()
+    tail: list[str] = []
+    size = 0
+    for line in reversed(lines):
+        if tail and size + len(line) + 1 > limit // 2:
+            break
+        tail.insert(0, line[-(limit // 2):])
+        size += len(tail[0]) + 1
+    head: list[str] = []
+    size = 0
+    for i, line in enumerate(lines[:len(lines) - len(tail)]):
+        if i == 0 or re.search(r"(?i)\b(error|fatal|failed|not found|no solution|because)\b|×", line):
+            if size + len(line) + 1 > limit // 2:
+                break
+            head.append(line)
+            size += len(line) + 1
+    return "\n".join(head + ["…"] + tail)
+
+
+def _resolve_with(pm: str, packages: list[str], python: str = "", requires_python: str = "") -> dict:
     if pm not in _PM_REGISTRY:
         return {
             "status": "unsupported",
@@ -661,27 +802,45 @@ def _resolve_with(pm: str, packages: list[str]) -> dict:
         return {"status": status, "package_manager": pm, "versions": versions, "missing": missing,
                 "lock_file": None, "source": "registry", "errors": errors}
 
-    binary = cfg["binary"]
-    if binary and shutil.which(binary) is None:
+    binaries = cfg["binary"] if isinstance(cfg["binary"], tuple) else (cfg["binary"],)
+    binary = next((b for b in binaries if b and shutil.which(b)), None)
+    if binaries[0] and binary is None:
         return {
             "status": "tool_missing",
             "package_manager": pm,
             "versions": {},
-            "instructions": f"`{binary}` is not installed on this machine. Install it and call again, or: {_MANUAL_INSTRUCTIONS}",
+            "instructions": f"`{' or '.join(f'{b}' for b in binaries)}` is not installed on this machine. Install it and call again, or: {_MANUAL_INSTRUCTIONS}",
         }
 
     tmp = Path(tempfile.mkdtemp(prefix="nexus-resolve-"))
     errors: list[str] = []
+    notes: list[str] = []
     stdout = ""
     try:
         if cfg.get("setup"):
-            cfg["setup"](tmp, packages)
+            if pm == "uv":
+                cfg["setup"](tmp, packages, requires_python)
+            else:
+                cfg["setup"](tmp, packages)
         env = {**os.environ, **cfg["env"]} if cfg.get("env") else None
-        for cmd in cfg["commands"](packages):
+        commands = cfg["commands"](packages, python, binary) if pm == "pip" else cfg["commands"](packages)
+        for cmd in commands:
             result = subprocess.run(cmd, cwd=tmp, capture_output=True, text=True, timeout=_TIMEOUT, env=env)
+            if result.returncode != 0 and pm == "pip" and python:
+                # No wheel for that Python (pip can't build sdists for another one): resolve for pip's own
+                # Python instead, and say so.
+                retry = cfg["commands"](packages, "", binary)[0]
+                again = subprocess.run(retry, cwd=tmp, capture_output=True, text=True, timeout=_TIMEOUT, env=env)
+                if again.returncode == 0:
+                    notes.append(f"pip found no wheels for Python {python}; resolved for pip's own Python instead — "
+                                 "check these versions support Python " + python)
+                    result = again
             stdout = result.stdout
             if result.returncode != 0:
-                errors.append(f"{' '.join(cmd[:3])}: {(result.stderr or result.stdout)[:500]}")
+                errors.append(f"{' '.join(cmd[:3])}: {_error_excerpt(result.stderr or result.stdout)}")
+                if pm == "pip" and "no such option: --dry-run" in (result.stderr or ""):
+                    errors.append(f"`{binary}` is pip older than 22.2 (no --dry-run, e.g. macOS's /usr/bin/pip3): "
+                                  "upgrade it, or install uv and call again")
                 break
 
         lock_file = cfg["lock_file"]
@@ -689,10 +848,18 @@ def _resolve_with(pm: str, packages: list[str]) -> dict:
             versions = _read_pip_report(stdout, names)
         else:
             lock_path = tmp / lock_file
-            versions = cfg["reader"](lock_path, names) if lock_path.exists() else {}
+            if not lock_path.exists():
+                versions = {}
+            elif cfg["reader"] is _read_toml_packages:
+                versions = _read_toml_packages(lock_path, names, python, notes)
+            else:
+                versions = cfg["reader"](lock_path, names)
         status, missing = _status(versions, names)
-        return {"status": status, "package_manager": pm, "versions": versions, "missing": missing,
-                "lock_file": None if lock_file == "<stdout>" else lock_file, "errors": errors}
+        out = {"status": status, "package_manager": pm, "versions": versions, "missing": missing,
+               "lock_file": None if lock_file == "<stdout>" else lock_file, "errors": errors}
+        if notes:
+            out["notes"] = notes
+        return out
     except subprocess.TimeoutExpired:
         return {"status": "failed", "package_manager": pm, "versions": {}, "errors": [f"Resolution timed out after {_TIMEOUT}s"]}
     except Exception as e:
@@ -724,13 +891,18 @@ def register_package_resolver_tool(mcp: FastMCP) -> None:
                              bundler | dotnet | swiftpm | cocoapods | mix | cabal | conan |
                              maven | gradle | sbt | pub | go | cargo.
                              Auto-detected from stack_hint if omitted.
-            stack_hint: Free-text hint from arch doc, e.g. "Laravel 11 on PHP 8.3".
+            stack_hint: Free-text hint from arch doc, e.g. "Laravel 11 on PHP 8.3". For Python, name the
+                        version ("Django 5.2 on Python 3.13"): versions are resolved for that Python (else the
+                        project's .python-version / requires-python). A Python stack resolves with the project's
+                        own tool (uv.lock → uv, poetry.lock → poetry), else uv when installed, else pip/pip3.
 
         Returns:
             JSON: { "status": "resolved" | "partial" | "failed" | "unsupported" | "tool_missing",
                     "versions": {"next": "16.3.2", ...}, "missing": [...],
                     "package_manager": "npm", "lock_file": "package-lock.json",
-                    "errors": [...], "instructions": "..." (when not resolved) }
+                    "errors": [...], "instructions": "..." (when not resolved),
+                    "python": {"version": "3.13", "from": "stack_hint"} (Python stacks),
+                    "notes": [...] (e.g. a lock forked by Python version and which entry was picked) }
         """
         # Package managers can run for minutes; run them in a worker thread so the MCP server
         # keeps answering other tool calls meanwhile.

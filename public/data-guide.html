@@ -11,6 +11,8 @@
       var t = localStorage.getItem('nexus-theme');
       if (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) t = 'light';
       if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      var w = parseInt(localStorage.getItem('nexus-nav-width'), 10);   // the sidebar width you dragged to
+      if (w >= 180 && w <= 480) document.documentElement.style.setProperty('--nav-w', w + 'px');
     })();
   </script>
   <style>
@@ -118,7 +120,8 @@
 
     .lead { color: var(--text2); font-size: 0.85rem; margin-bottom: 2rem; }
 
-    ul { margin: 0 0 1rem 1.25rem; }
+    ul, ol { margin: 0 0 1rem 1.25rem; }
+    li > ul, li > ol { margin: 0.35rem 0 0.35rem 1.25rem; }
     li { color: var(--muted); font-size: 0.8rem; line-height: 1.7; margin-bottom: 0.35rem; }
     li strong { color: var(--text2); font-weight: normal; }
 
@@ -250,6 +253,10 @@
     .step-title { color: var(--white); font-size: 0.82rem; margin-bottom: 0.35rem; }
     .step-desc { color: var(--text2); font-size: 0.85rem; line-height: 1.7; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif; }
     .step-desc code { font-size: 0.8rem; }
+    .steps .step-content > p, .steps .step-content > ol, .steps .step-content > ul { margin: 0.35rem 0 0.6rem; }
+    .steps .step-content > ol, .steps .step-content > ul { margin-left: 1.25rem; }
+    .steps .step-content > pre { margin: 0.5rem 0 0.75rem; }
+    .steps .step-content > p.step-label { color: var(--white); font-weight: 600; margin: 0.9rem 0 0.3rem; }
     .step-desc strong { color: var(--white); }
     .step-who { color: var(--cyan); font-size: 0.72rem; margin-left: 0.5rem; }
     .step-content pre { margin: 0.5rem 0 0.75rem; }
@@ -259,6 +266,10 @@
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.25rem 0.25rem; margin-bottom: 1.25rem; }
     .card h3 { margin-top: 0; }
     .card table { margin-bottom: 0.75rem; }
+    .card .card-label { color: var(--cyan); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin: 1rem 0 0.4rem; }
+    .card ol, .card ul { margin-bottom: 0.5rem; }
+    .card li { margin-bottom: 0.4rem; }
+    .card pre { margin-bottom: 0.5rem; }
     .card td:first-child { width: 7.5rem; color: var(--white); font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; font-size: 0.75rem; }
     .time { color: var(--muted); font-size: 0.72rem; font-weight: normal; margin-left: 0.5rem; }
 </style>
@@ -269,12 +280,18 @@
   <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle light/dark mode"></button>
 
   <nav>
-    <div class="nav-logo">NEXUS</div>
+    <div class="nav-logo"><a href="/" aria-label="nexus home"><pre class="mini-logo" aria-hidden="true">███╗   ██╗███████╗██╗  ██╗██╗   ██╗███████╗
+████╗  ██║██╔════╝╚██╗██╔╝██║   ██║██╔════╝
+██╔██╗ ██║█████╗   ╚███╔╝ ██║   ██║███████╗
+██║╚██╗██║██╔══╝   ██╔██╗ ██║   ██║╚════██║
+██║ ╚████║███████╗██╔╝ ██╗╚██████╔╝███████║
+╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝</pre></a></div>
     <div class="nav-version">v3.2.1</div>
 
     <div class="nav-section">Data Guide</div>
     <a href="#who">Who this is for</a>
-    <a href="#setup">Set up once</a>
+    <a href="#situation">Your path</a>
+    <a href="#setup">Install</a>
     <a href="#flow">Where you fit</a>
     <a href="#epav">EPAV for data</a>
     <a href="#engineering">Data engineering</a>
@@ -304,6 +321,7 @@
     <a href="#te-watch" class="sub">1 · Read a worked run</a>
     <a href="#te-card" class="sub">2 · PLAT-004 with the card</a>
     <a href="#te-alone" class="sub">3 · The final export alone</a>
+    <a href="#te-more" class="sub">More: figures, restore, review</a>
     <a href="#te-check" class="sub">4 · Check yourself</a>
     <a href="#te-facilitator" class="sub">For the facilitator</a>
     <a href="#te-measured" class="sub">Our own run (measured)</a>
@@ -311,6 +329,7 @@
     <div class="nav-section">Links</div>
     <a href="/">← Home</a>
     <a href="/docs">Docs</a>
+    <a href="/how-it-works">How nexus works</a>
     <a href="/docs#v4">nexus v4 (preview)</a>
     <a href="/v3-vs-v4">v3 vs v4</a>
     <a href="/product-guide">Product guide</a>
@@ -332,41 +351,125 @@
 
     <div class="badge">nexus v4 — preview (pre-release)</div>
     <h1>nexus for Data Engineers and Data Analysts</h1>
-    <p class="lead">Data engineers make the data correct, fast and recoverable; data analysts turn it into answers people
-      act on. With nexus both run the same four steps developers use — <code>/evaluate</code>, <code>/plan</code>,
-      <code>/apply</code>, <code>/validate</code> — on SQL, pipelines, notebooks and reports, and both take part from the
-      first requirements: every success metric the business sets is yours to define and measure.</p>
-    <div class="callout warn"><strong>Preview.</strong> nexus v4 isn't on PyPI yet. This page runs it as <code>nexus4</code>, next to your nexus 3, which stays exactly as it is. Set it up with one line: <a href="#setup" style="color:var(--cyan)">Set Up Once</a>.</div>
+    <p class="lead">Data engineers make the data correct, fast and recoverable. Data analysts turn it into answers people
+      act on. With nexus, both run the same four steps developers use: <code>/evaluate</code>, <code>/plan</code>,
+      <code>/apply</code> and <code>/validate</code>. You run them on SQL, pipelines, notebooks and reports. You also take
+      part from the first requirements: every success metric the business sets is yours to define and measure.</p>
+    <div class="callout warn"><strong>Preview.</strong> nexus v4 isn't on PyPI yet. This page runs it as <code>nexus4</code>, next to your nexus 3, which stays exactly as it is. Set it up with one line: <a href="#setup" style="color:var(--cyan)">Install</a>.</div>
 
     <h2 id="who">Who This Is For</h2>
-    <p>Data engineers (models, migrations, pipelines, backups, performance) and data analysts (questions, metric
-      definitions, queries, notebooks, reports and dashboards) — in a product team (the
-      <a href="/training" style="color:var(--cyan)">team training</a>) or on your own data repository.</p>
+    <ul>
+      <li><strong>Data engineers:</strong> models, migrations, pipelines, backups and performance.</li>
+      <li><strong>Data analysts:</strong> questions, metric definitions, queries, notebooks, reports and dashboards.</li>
+    </ul>
+    <p>You can work in a product team (see the <a href="/training" style="color:var(--cyan)">team training</a>) or on
+      your own data repository.</p>
 
-    <h2 id="setup">Set Up Once</h2>
-    <pre><code><span class="comment"># 1. install the nexus 4 preview</span>
-<span class="prompt">$</span> <span class="cmd">alias</span> nexus4="uvx --refresh --from 'git+https://github.com/rcdelacruz/nexus-dev-toolkit@v4-preview' nexus"   <span class="comment"># the nexus 4 preview</span>
+    <h2 id="situation">Your Path</h2>
+    <p>You make the data correct, fast and recoverable (engineers), and turn it into answers (analysts). Pick your situation below. Each tab is the whole job, in order. Install nexus first, once per computer: <a href="#setup" style="color:var(--cyan)">Install</a>, below.</p>
+    <style>
+      .paths { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.75rem 0 1rem; }
+      .paths button { background: none; border: 1px solid var(--border); color: var(--muted); padding: 0.35rem 0.8rem; border-radius: 4px; font-family: inherit; font-size: 0.75rem; cursor: pointer; transition: all 0.15s; }
+      .paths button:hover { border-color: var(--cyan); color: var(--cyan); }
+      .paths button[aria-selected="true"] { border-color: var(--cyan); color: var(--cyan); }
+      .path { border: 1px solid var(--border); border-radius: 6px; padding: 1.25rem 1.25rem 0.25rem; margin-bottom: 1.5rem; background: var(--surface); }
+      .path h3 { margin-top: 0; }
+      .js-paths .path h3 { display: none; }
+      .js-paths .path[hidden] { display: none; }
+      .path .need { margin-bottom: 1.25rem; }
+    </style>
+    <div id="paths">
+      <div class="paths" role="tablist">
+        <button type="button" role="tab" data-path="team-new" aria-controls="path-team-new">Team · new project</button>
+        <button type="button" role="tab" data-path="team-existing" aria-controls="path-team-existing">Team · existing project</button>
+        <button type="button" role="tab" data-path="solo-new" aria-controls="path-solo-new">Solo · new project</button>
+        <button type="button" role="tab" data-path="solo-existing" aria-controls="path-solo-existing">Solo · existing project</button>
+      </div>
+      <div class="path" id="path-team-new" role="tabpanel">
+        <h3>Team · new project</h3>
+        <p class="need"><strong>You need:</strong> A seat with the product owner when the BRD is written. You define its success metrics there.</p>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus4 init . --role data</code></div><div class="step-desc">Every command and the reviewers. It writes the checks it finds (dbt, SQL lint, notebooks, ruff, pytest) into <code>AGENTS.md</code>.</div></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title">Define the metrics</div><div class="step-desc">With the product owner, in <code>/brd</code>: what is counted (<code>MET-</code>), over what period, from which data.</div></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/evaluate &lt;task ID&gt;</code> → <code>/plan</code> → <code>/apply</code> → <code>/validate</code></div><div class="step-desc">The data tasks the tech lead plans for you.</div></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/commit</code> → <code>/create-pr</code></div><div class="step-desc">Each shows what it will do and waits for your yes.</div></div></div>
+        </div>
+      </div>
+      <div class="path" id="path-team-existing" role="tabpanel">
+        <h3>Team · existing project</h3>
+        <p class="need"><strong>You need:</strong> Read access to staging or a read replica. Never production.</p>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus4 init . --role data</code></div><div class="step-desc">Writes the checks it finds into <code>AGENTS.md</code>.</div></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title"><code>/evaluate "&lt;question or task&gt;"</code></div><div class="step-desc">It stops if there is no data source to read, or if the answer depends on a term nobody has defined.</div></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/plan</code> → <code>/apply</code> → <code>/validate</code></div><div class="step-desc">The query or the change, then its checks.</div></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/commit</code> → <code>/create-pr</code></div><div class="step-desc">Each shows what it will do and waits for your yes.</div></div></div>
+        </div>
+      </div>
+      <div class="path" id="path-solo-new" role="tabpanel">
+        <h3>Solo · new project</h3>
+        <p class="need"><strong>You need:</strong> Data to read: staging, a replica or a local copy.</p>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus4 init . --role data</code></div><div class="step-desc">Every command.</div></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title"><code>/brd "&lt;the question&gt;"</code></div><div class="step-desc">Optional. Writes the metrics down when they matter.</div></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/evaluate "&lt;question or task&gt;"</code> → <code>/plan</code> → <code>/apply</code> → <code>/validate</code></div><div class="step-desc">The question or the task.</div></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/commit</code> → <code>/create-pr</code></div><div class="step-desc">Review and merge your own pull request.</div></div></div>
+        </div>
+      </div>
+      <div class="path" id="path-solo-existing" role="tabpanel">
+        <h3>Solo · existing project</h3>
+        <p class="need"><strong>You need:</strong> Read access to the data. Never production.</p>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus4 init . --role data</code></div><div class="step-desc">Writes the checks it finds into <code>AGENTS.md</code>.</div></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title"><code>/evaluate "&lt;question or task&gt;"</code></div><div class="step-desc">No task list needed. It stops without a data source, or on a term nobody has defined: define it with <code>/brd</code> (a <code>MET-</code> metric).</div></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/plan</code> → <code>/apply</code> → <code>/validate</code></div><div class="step-desc">The query or the change, then its checks.</div></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/commit</code> → <code>/create-pr</code></div><div class="step-desc">Review and merge your own pull request.</div></div></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {   // Your path: one tab per situation; #path-<id> in the address opens that tab
+        var box = document.getElementById('paths');
+        if (!box) return;
+        box.classList.add('js-paths');
+        var tabs = box.querySelectorAll('.paths button'), panels = box.querySelectorAll('.path');
+        function show(id, keep) {
+          tabs.forEach(function (b) { b.setAttribute('aria-selected', b.dataset.path === id ? 'true' : 'false'); });
+          panels.forEach(function (p) { p.hidden = p.id !== 'path-' + id; });
+          if (keep) history.replaceState(null, '', '#path-' + id);
+        }
+        tabs.forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.path, true); }); });
+        var m = location.hash.match(/^#path-(team-new|team-existing|solo-new|solo-existing)$/);
+        show(m ? m[1] : 'team-new', false);
+        if (m) document.getElementById('situation').scrollIntoView();
+      })();
+    </script>
 
-<span class="comment"># 2. in your data (or app) repository</span>
-<span class="prompt">$</span> <span class="cmd">nexus4 init</span> . --role data
-
-<span class="comment"># 3. open Claude Code there and type /evaluate with your question or task</span></code></pre>
-    <p><code>--role data</code> installs every command and the reviewers (<code>/database-review</code> for schemas,
-      migrations and queries). It also writes the checks your repository's files call for into <code>AGENTS.md</code> →
-      <code>## Commands</code>, so <code>/validate</code> runs them:</p>
+    <h2 id="setup">Install</h2>
+    <p>Do this once per computer:</p>
+    <pre><code><span class="prompt">$</span> <span class="cmd">alias</span> nexus4="uvx --refresh --from 'git+https://github.com/rcdelacruz/nexus-dev-toolkit@v4-preview' nexus"   <span class="comment"># the nexus 4 preview</span></code></pre>
+    <p>Then run <code>nexus4 init</code> in your project, with the role your path above names. <code>--role data</code>
+      does two things:</p>
+    <ul>
+      <li>It installs every command and the reviewers, including <code>/database-review</code> for schemas, migrations and queries.</li>
+      <li>It writes the checks your repository's files call for into <code>AGENTS.md</code> → <code>## Commands</code>.
+        <code>/validate</code> runs them.</li>
+    </ul>
     <table>
       <thead><tr><th>Your repository has</th><th>Check written</th></tr></thead>
       <tbody>
         <tr><td><code>dbt_project.yml</code></td><td><code>dbt parse</code> (no warehouse), <code>dbt build</code> (staging, never production)</td></tr>
         <tr><td><code>.sqlfluff</code></td><td><code>uvx sqlfluff lint .</code></td></tr>
-        <tr><td>notebooks (<code>*.ipynb</code>)</td><td>every notebook runs top to bottom (<code>jupyter nbconvert --execute</code>) — measured: a notebook that raises fails the check (exit 1), even with a space in its name</td></tr>
+        <tr><td>notebooks (<code>*.ipynb</code>)</td><td>Every notebook runs top to bottom (<code>jupyter nbconvert --execute</code>). Measured: a notebook that raises fails the check (exit 1), even with a space in its name.</td></tr>
         <tr><td><code>pyproject.toml</code> with ruff, a <code>tests/</code> folder</td><td><code>uv run ruff check .</code>, <code>uv run pytest</code></td></tr>
       </tbody>
     </table>
-    <p>An existing <code>## Commands</code> section is never touched. Queries in your checks and tasks read staging or a read
-      replica — never production, never a write, unless someone with the right to decide says so.</p>
+    <p>If <code>AGENTS.md</code> already has a <code>## Commands</code> section, nexus never touches it.</p>
+    <p>Queries in your checks and tasks read staging or a read replica. They never read production and never write,
+      unless someone with the right to decide says so.</p>
+
 
     <h2 id="flow">Where You Fit</h2>
+    <p>Your work starts at the BRD. The diagram shows each step where you take part; the list below says what you do there.</p>
     <div class="diagram">
 <pre class="mermaid">
 flowchart TB
@@ -381,69 +484,110 @@ flowchart TB
 </pre>
     </div>
     <ul>
-      <li><strong>At <code>/brd</code>:</strong> every success metric gets an ID (<code>MET-001</code>), says what is counted
-        and which data measures it. A metric whose data nothing records goes to Open Questions with an owner.</li>
+      <li><strong>At <code>/brd</code>:</strong> every success metric gets an ID (<code>MET-001</code>). It says what is
+        counted and which data measures it. If nothing records that data, the metric goes to Open Questions with an owner.</li>
       <li><strong>At <code>/prd</code>:</strong> that data becomes a requirement with acceptance criteria.</li>
       <li><strong>At <code>/architect</code>:</strong> you review the data model, retention and personal data, and the backups.</li>
-      <li><strong>Tasks:</strong> yours carry <code>ROLE Data</code> and cite the metric they measure, so a change request
-        that changes a metric re-plans exactly that work — measured: lowering the no-show target changed only
-        <code>MET-001</code> and re-planned only the task that computes it, not every task tracing the same business rule.</li>
+      <li><strong>Tasks:</strong> yours carry <code>ROLE Data</code> and cite the metric they measure. So a change request
+        that changes a metric re-plans exactly that work. Measured: lowering the no-show target changed only
+        <code>MET-001</code>. It re-planned only the task that computes it, not every task tracing the same business rule.</li>
     </ul>
 
     <h2 id="epav">EPAV for Data</h2>
+    <p>What each step covers, for each kind of work:</p>
     <table>
       <thead><tr><th>Step</th><th>Data engineering</th><th>Data analysis</th></tr></thead>
       <tbody>
-        <tr><td><code>/evaluate</code></td><td>The tables or models, their size, every consumer (reports, APIs, jobs), whether existing rows need a backfill.</td><td>The question in one sentence and who asks it; the metric (<code>MET-</code>) and its definition; sources, grain, date range, time zone; known caveats.</td></tr>
-        <tr><td><code>/plan</code></td><td>Reversible or not; the backfill and its size; locks on large tables; who sees the change; a restore point before anything irreversible.</td><td>The definition and every assumption; the query or notebook approach; the cross-checks you will run; the output and what the answer will look like.</td></tr>
-        <tr><td><code>/apply</code></td><td>Files only — never a migration or a write against a shared database from here.</td><td>Queries, notebooks and reports are files in the repo; queries only read.</td></tr>
-        <tr><td><code>/validate</code></td><td><code>dbt build</code>/tests on staging; the migration up and down on a scratch database; row counts and freshness; for backups, a restore with a marker row.</td><td>Run twice — same numbers; totals reconcile with the source; no join multiplies rows; nulls and time zones handled; no value that can't be right; the answer states question, number, definition and caveats.</td></tr>
+        <tr><td><code>/evaluate</code></td><td>The tables or models and their size. Every consumer (reports, APIs, jobs). Whether existing rows need a backfill.</td><td>The question in one sentence, and who asks it. The metric (<code>MET-</code>) and its definition. Sources, grain, date range, time zone. Known caveats.</td></tr>
+        <tr><td><code>/plan</code></td><td>Reversible or not. The backfill and its size. Locks on large tables. Who sees the change. A restore point before anything irreversible.</td><td>The definition and every assumption. The query or notebook approach. The cross-checks you will run. The output, and what the answer will look like.</td></tr>
+        <tr><td><code>/apply</code></td><td>Files only. Never a migration or a write against a shared database from here.</td><td>Queries, notebooks and reports are files in the repo. Queries only read.</td></tr>
+        <tr><td><code>/validate</code></td><td><code>dbt build</code>/tests on staging. The migration up and down on a scratch database. Row counts and freshness. For backups: a restore with a marker row.</td><td>Run twice: same numbers. Totals reconcile with the source. No join multiplies rows. Nulls and time zones handled. No value that can't be right. The answer states the question, number, definition and caveats.</td></tr>
       </tbody>
     </table>
 
     <h2 id="engineering">Data Engineering — Worked Examples (measured)</h2>
+    <p>Four real tasks on CareSlot, the made-up clinic booking app. Each shows what the steps found and what was measured.</p>
     <h3 id="ex-slow">1. A slow query</h3>
-    <p>CareSlot's free-slot lookup — one doctor, one day — on 600,000 made-up appointments in PostgreSQL 18.</p>
+    <p>CareSlot's free-slot lookup for one doctor and one day, on 600,000 made-up appointments in PostgreSQL 18.</p>
     <table>
       <tbody>
-        <tr><td>Evaluate</td><td><code>EXPLAIN ANALYZE</code>: a parallel sequential scan of the whole table, 23–29 ms per call (5 runs). The page calls it once per doctor and day.</td></tr>
-        <tr><td>Plan</td><td>An index on <code>(doctor_id, starts_at)</code> — the column order of the filter. Cost: index size and slower writes; reversible (drop it). On a large live table: <code>CREATE INDEX CONCURRENTLY</code> in its own migration.</td></tr>
-        <tr><td>Validate</td><td>Bitmap index scan; <strong>0.27–2.08 ms</strong> (5 runs); same 51 rows returned; index 7.6 MB on a 36 MB table.</td></tr>
+        <tr><td>Evaluate</td><td><code>EXPLAIN ANALYZE</code> shows a parallel sequential scan of the whole table: 23–29 ms per call (5 runs). The page calls it once per doctor and day.</td></tr>
+        <tr><td>Plan</td><td>An index on <code>(doctor_id, starts_at)</code>, the column order of the filter. Cost: index size and slower writes. Reversible: drop it. On a large live table, use <code>CREATE INDEX CONCURRENTLY</code> in its own migration.</td></tr>
+        <tr><td>Validate</td><td>Bitmap index scan. <strong>0.27–2.08 ms</strong> (5 runs). The same 51 rows returned. Index 7.6 MB on a 36 MB table.</td></tr>
       </tbody>
     </table>
     <h3 id="ex-monthly">2. A monthly figure, written once</h3>
     <table>
       <tbody>
-        <tr><td>Plan</td><td><code>no_show_month</code> keyed by month and doctor; one <code>GROUP BY</code> per month in the clinic's time zone; <code>ON CONFLICT DO NOTHING</code> so a month is written once and never changes when old rows are edited (CareSlot AC-015).</td></tr>
-        <tr><td>Validate</td><td>First run: 30 rows — 45,993 due, 6,195 no-shows (13.47 %). Second run: 0 rows inserted, figures unchanged. 100 old no-shows edited to "booked", third run: stored figure still 6,195 (the live table now says 6,095). Stored "due" reconciles with the live table: 45,993 = 45,993.</td></tr>
+        <tr><td>Plan</td><td>A table <code>no_show_month</code>, keyed by month and doctor. One <code>GROUP BY</code> per month, in the clinic's time zone. <code>ON CONFLICT DO NOTHING</code>, so a month is written once and never changes when old rows are edited (CareSlot AC-015).</td></tr>
+        <tr><td>Validate</td><td><ul>
+          <li>First run: 30 rows. 45,993 due, 6,195 no-shows (13.47 %).</li>
+          <li>Second run: 0 rows inserted, figures unchanged.</li>
+          <li>100 old no-shows edited to "booked", then a third run: the stored figure is still 6,195. The live table now says 6,095.</li>
+          <li>Stored "due" reconciles with the live table: 45,993 = 45,993.</li>
+        </ul></td></tr>
       </tbody>
     </table>
     <h3 id="ex-restore">3. Prove a backup restores</h3>
     <table>
       <tbody>
-        <tr><td>Plan</td><td>A marker row in the live database, the write-ahead log forced to the archive, then a restore into a <em>scratch</em> cluster from the backups; compare; delete the scratch cluster.</td></tr>
-        <tr><td>Validate</td><td>On CareSlot staging: healthy in <strong>58 s</strong> against a 4-hour target; the marker row was there; row counts equal (22 = 22 migrations, 44 = 44 permissions); scratch cluster, its disk and the two temporary network rules gone afterwards.</td></tr>
+        <tr><td>Plan</td><td><ol>
+          <li>Put a marker row in the live database.</li>
+          <li>Force the write-ahead log to the archive.</li>
+          <li>Restore into a <em>scratch</em> cluster from the backups.</li>
+          <li>Compare.</li>
+          <li>Delete the scratch cluster.</li>
+        </ol></td></tr>
+        <tr><td>Validate</td><td>On CareSlot staging:<ul>
+          <li>healthy in <strong>58 s</strong>, against a 4-hour target;</li>
+          <li>the marker row was there;</li>
+          <li>row counts equal (22 = 22 migrations, 44 = 44 permissions);</li>
+          <li>afterwards, the scratch cluster, its disk and the two temporary network rules were gone.</li>
+        </ul></td></tr>
       </tbody>
     </table>
     <h3 id="ex-migrate">4. Move the data from an old system</h3>
-    <p>CareSlot task <code>PLAT-004</code>: every patient and future booking in the clinics' old booking program must be
-      in CareSlot on launch day, none lost or doubled (<code>BR-007</code>), while the old program is stopped for at most
-      2 hours (<code>NFR-005</code>). The input is the client pack's made-up export — <code>old-system/</code>: three CSV
-      files and clinic IT's notes on them.</p>
+    <p>CareSlot task <code>PLAT-004</code>. Every patient and future booking in the clinics' old booking program must be
+      in CareSlot on launch day, none lost or doubled (<code>BR-007</code>). The old program may be stopped for at most
+      2 hours (<code>NFR-005</code>). The input is the client pack's made-up export in <code>old-system/</code>: three CSV
+      files and clinic IT's notes on them. Start with:</p>
 <pre><code><span class="prompt">&gt;</span> <span class="skill">/evaluate</span> PLAT-004 — profile docs/requirements/sources/old-system/ before planning: encoding, rows, status codes, phone formats, duplicates, doubled slots</code></pre>
     <table>
       <tbody>
-        <tr><td>Evaluate</td><td>The profile (under 1 s) found what IT's notes don't say: <code>patients.csv</code> isn't UTF-8 (byte <code>0xf1</code>, an "ñ" — it is Windows-1252); <code>appointments.csv</code> has 6,692 lines for 6,688 rows (3 reasons contain a line break, so <code>wc -l</code> is wrong); 3 future bookings belong to a retired doctor; 48 are off the 20-minute grid or outside working hours. Some of it matters to the business: 1,460 of 14,930 patients (9.8 %) have no usable mobile number, so no reminder can reach them (<code>BR-004</code>), and 112 hold more than 2 future bookings, which <code>BR-002</code> doesn't allow. That last one is the clinic manager's decision, so it went into the PRD as an Open Question, not into the code. The front desk said "lots of patients are in twice"; the profile counted 262 (1.8 %).</td></tr>
-        <tr><td>Plan</td><td>Every row keyed by its old number, so the import can stop halfway and run again. A doubled slot goes through the double-booking constraint: the booking entered first wins, the other is listed. <code>--dry-run</code> does everything inside a transaction and rolls it back. Every row not imported goes on a problem list with its reason. A check per doctor and day compares the export with the database. Undo before online booking opens: delete the rows with an old number. After it opens, fixes go forward. Rehearse on staging with the made-up sample only; the real export stays in the clinic's region.</td></tr>
-        <tr><td>Validate</td><td>A stand-in script with the same tables and constraints, not the task's code, on PostgreSQL 18 on a laptop. <strong>Dry run</strong> 9.2–13.3 s, 0 rows left behind. <strong>Import</strong> 9.5–10.7 s: 30 doctors, 14,668 patients (262 merged), 5,801 appointments. Every future booking accounted for: 5,861 = 5,801 imported + 48 + 9 + 3 listed; 619 doctor-days, 0 mismatched. The 9 doubled slots were refused by the unique index, not by extra code. <strong>Second run</strong> 3.1–5.1 s: 0 rows added, and the problem list (1,771 lines) is byte-for-byte the same. The 2-hour window isn't tight here; the staging rehearsal must time it again.</td></tr>
+        <tr><td>Evaluate</td><td>The profile took under 1 s. It found what IT's notes don't say:<ul>
+          <li><code>patients.csv</code> isn't UTF-8. Byte <code>0xf1</code> is an "ñ": the file is Windows-1252.</li>
+          <li><code>appointments.csv</code> has 6,692 lines for 6,688 rows. 3 reasons contain a line break, so <code>wc -l</code> is wrong.</li>
+          <li>3 future bookings belong to a retired doctor.</li>
+          <li>48 are off the 20-minute grid or outside working hours.</li>
+          <li>1,460 of 14,930 patients (9.8 %) have no usable mobile number, so no reminder can reach them (<code>BR-004</code>).</li>
+          <li>112 patients hold more than 2 future bookings, which <code>BR-002</code> doesn't allow. That is the clinic manager's decision, so it went into the PRD as an Open Question, not into the code.</li>
+          <li>The front desk said "lots of patients are in twice". The profile counted 262 (1.8 %).</li>
+        </ul></td></tr>
+        <tr><td>Plan</td><td><ul>
+          <li>Every row is keyed by its old number, so the import can stop halfway and run again.</li>
+          <li>A doubled slot goes through the double-booking constraint. The booking entered first wins; the other is listed.</li>
+          <li><code>--dry-run</code> does everything inside a transaction, then rolls it back.</li>
+          <li>Every row not imported goes on a problem list, with its reason.</li>
+          <li>A check per doctor and day compares the export with the database.</li>
+          <li>Undo: before online booking opens, delete the rows that have an old number. After it opens, fixes go forward.</li>
+          <li>Rehearse on staging with the made-up sample only. The real export stays in the clinic's region.</li>
+        </ul></td></tr>
+        <tr><td>Validate</td><td>Run with a stand-in script on PostgreSQL 18 on a laptop. It has the same tables and constraints, but it is not the task's code.<ul>
+          <li><strong>Dry run:</strong> 9.2–13.3 s, 0 rows left behind.</li>
+          <li><strong>Import:</strong> 9.5–10.7 s. 30 doctors, 14,668 patients (262 merged), 5,801 appointments.</li>
+          <li>Every future booking accounted for: 5,861 = 5,801 imported + 48 + 9 + 3 listed. 619 doctor-days, 0 mismatched.</li>
+          <li>The unique index refused the 9 doubled slots. No extra code did it.</li>
+          <li><strong>Second run:</strong> 3.1–5.1 s. 0 rows added. The problem list (1,771 lines) is byte-for-byte the same.</li>
+        </ul>The 2-hour window isn't tight here. The staging rehearsal must time it again.</td></tr>
       </tbody>
     </table>
 
     <h2 id="analysis">Data Analysis — Worked Examples (measured)</h2>
     <h3 id="ex-question">1. Answer a question: did the reminders reduce no-shows?</h3>
-    <p>The clinic manager's question, measured by <code>MET-001</code> (no-shows ÷ appointments that were due, per month,
-      in the clinic's time zone). Staging has no appointments until the booking tasks are built, so this runs on made-up
-      data from a fixed seed — the script is in the CareSlot example:</p>
+    <p>The clinic manager asks this. <code>MET-001</code> measures it: no-shows ÷ appointments that were due, per month,
+      in the clinic's time zone.</p>
+    <p>Staging has no appointments until the booking tasks are built. So this runs on made-up data from a fixed seed.
+      The script is in the CareSlot example:</p>
     <pre><code><span class="prompt">$</span> <span class="cmd">uv run</span> analysis/no_shows.py   <span class="comment"># in a copy of examples/clinic-appointments; DuckDB 2.0.1, ~3 s</span></code></pre>
     <pre><code>Before reminders (Jan–Jun): 20.3 %   After (Jul–Dec): 10.1 %   change: -10.2 points
 
@@ -454,131 +598,215 @@ Checks
   PASS  every rate is between 0 and 100 %
   PASS  time zone: 0 appointments fall in a different month in UTC — months use Asia/Manila
   PASS  join fan-out: no-shows with a reminder = 5334 rows but 4598 appointments — count DISTINCT</code></pre>
-    <p>The answer states the question, the number, its definition and its caveats: a before/after comparison is not proof
-      the reminders caused it, and the target (≤ 8 %) isn't met yet.</p>
+    <p>The answer states the question, the number, its definition and its caveats:</p>
+    <ul>
+      <li>A before/after comparison is not proof the reminders caused it.</li>
+      <li>The target (≤ 8 %) isn't met yet.</li>
+    </ul>
 
     <h3 id="ex-define">2. Define how a success metric is measured</h3>
-    <p>Giving CareSlot's four success metrics IDs found a gap: <code>MET-002</code>, "bookings made online", is measured by
-      "the booking channel", but nothing in the requirements records who made a booking — the patient online or the front
-      desk. It went into the BRD as an Open Question owned by the data analyst and the product owner. Found at
-      <code>/brd</code>, it is one sentence; found after launch, it is a month of data nobody can get back.</p>
+    <p>Giving CareSlot's four success metrics IDs found a gap. <code>MET-002</code>, "bookings made online", is measured by
+      "the booking channel". But nothing in the requirements records who made a booking: the patient online, or the front
+      desk. It went into the BRD as an Open Question, owned by the data analyst and the product owner.</p>
+    <p>Found at <code>/brd</code>, the gap is one sentence. Found after launch, it is a month of data nobody can get back.</p>
 
     <h3 id="ex-odd">3. Explain a strange number</h3>
-    <p>All three are real, from making the examples above:</p>
+    <p>All three are real. They came up while making the examples above:</p>
     <ul>
-      <li><strong>0 no-shows in October</strong> where about 12 % was expected. Count by status: all 600,000 rows "booked". The
-        data generator's random number sat in a subquery that ran once, not once per row. Caught by "no value that can't be
-        right".</li>
-      <li><strong>Exactly twice as many reminder rows as no-shows</strong> where ~15 % retries were expected. DuckDB evaluated
-        the <code>random()</code> filter once per attempt number, not once per appointment. A ratio that is exactly 2 is a
+      <li><strong>0 no-shows in October</strong>, where about 12 % was expected. A count by status showed all 600,000 rows
+        "booked". The data generator's random number sat in a subquery that ran once, not once per row. The check "no value
+        that can't be right" caught it.</li>
+      <li><strong>Exactly twice as many reminder rows as no-shows</strong>, where ~15 % retries were expected. DuckDB evaluated
+        the <code>random()</code> filter once per attempt number, not once per appointment. A ratio of exactly 2 is a
         reason to look.</li>
-      <li><strong>5,334 "no-shows with a reminder" for 4,598 no-shows.</strong> Correct data this time: a retried reminder adds a
-        row, so the join multiplies appointments. Count <code>DISTINCT</code> appointments, and compare row counts before and
-        after every join.</li>
+      <li><strong>5,334 "no-shows with a reminder" for 4,598 no-shows.</strong> The data was correct this time. A retried
+        reminder adds a row, so the join multiplies appointments. Count <code>DISTINCT</code> appointments, and compare row
+        counts before and after every join.</li>
     </ul>
 
     <h2 id="checks">What nexus Checks</h2>
     <ul>
-      <li>Every success metric has an ID, says what is counted and which data measures it (requirements rule R7).</li>
-      <li>Your repository's own checks, from <code>AGENTS.md</code> → <code>## Commands</code> — not run is reported as not run.</li>
+      <li>Every success metric has an ID, and says what is counted and which data measures it (requirements rule R7).</li>
+      <li>Your repository's own checks run, from <code>AGENTS.md</code> → <code>## Commands</code>. A check that didn't run is reported as not run.</li>
       <li>The plan says whether a change is reversible, how big the backfill is, and how an answer will be cross-checked.</li>
-      <li><code>/apply</code> changes files only; queries read.</li>
+      <li><code>/apply</code> changes files only. Queries only read.</li>
       <li>A change to a metric's definition or target re-plans the work that measures it.</li>
     </ul>
 
 <h2 id="training-analyst">Training</h2>
-    <p class="lead">For data analysts, about 2.5 hours. You read how CareSlot's success metrics were checked and the clinic
-      manager's question answered in our own run, do the same yourself with a guide card, then answer a second question alone.
-      If you can do the second one alone, you've got it.</p>
+    <p class="lead">For data analysts. About 2.5 hours. If you can answer the second question alone, you've got it.</p>
+    <ol>
+      <li>Read how our own run checked CareSlot's success metrics and answered the clinic manager's question.</li>
+      <li>Do the same yourself, with a guide card.</li>
+      <li>Answer a second question alone.</li>
+    </ol>
     <p>You join <strong>CareSlot</strong>, the made-up clinic booking app from the <a href="/example" style="color:var(--cyan)">example</a>,
-      where the developers start: the BRD with its success metrics (<code>MET-001</code> …) and the PRD are written, the
-      Day 0 app runs on mock data, and nothing has launched — so there is no real data yet. You'll work on made-up data
-      with an effect you built in, so you know the answer the query must find.</p>
+      where the developers start:</p>
+    <ul>
+      <li>The BRD, with its success metrics (<code>MET-001</code> …), and the PRD are written.</li>
+      <li>The Day 0 app runs on mock data.</li>
+      <li>Nothing has launched, so there is no real data yet.</li>
+    </ul>
+    <p>You work on made-up data with an effect you built in. So you know the answer the query must find.</p>
 
     <h3 id="ta-setup">Before the session <span class="time">10 min</span></h3>
-    <p>Install once: Claude Code, git, the GitHub CLI (<code>gh auth login</code>), <a href="https://docs.astral.sh/uv/" style="color:var(--cyan)">uv</a>
-      and the nexus 4 preview — the first step of the <a href="/training" style="color:var(--cyan)">team training</a> has the commands. Then your own copy:</p>
+    <p>Install these once: Claude Code, git, the GitHub CLI (<code>gh auth login</code>), <a href="https://docs.astral.sh/uv/" style="color:var(--cyan)">uv</a>
+      and the nexus 4 preview. The first step of the <a href="/training#install" style="color:var(--cyan)">team training</a> has the commands.
+      Then make your own copy:</p>
     <pre><code><span class="prompt">$</span> <span class="cmd">gh repo create</span> careslot-data --private --clone &amp;&amp; <span class="cmd">cd</span> careslot-data
 <span class="prompt">$</span> <span class="cmd">curl</span> -fLO https://v4-preview.nexus-coderstudio.pages.dev/careslot-developer-start.zip &amp;&amp; unzip -q careslot-developer-start.zip &amp;&amp; rm careslot-developer-start.zip
-<span class="prompt">$</span> <span class="cmd">git rm</span> -rq analysis   <span class="comment"># the finished example's answer: you build your own</span>
+<span class="prompt">$</span> <span class="cmd">rm</span> -rf analysis   <span class="comment"># the finished example's answer: you build your own</span>
 <span class="prompt">$</span> <span class="cmd">nexus4 init</span> . --role data
 <span class="prompt">$</span> <span class="cmd">git</span> add -A &amp;&amp; git commit -m "chore: CareSlot at Day 0, analysis from scratch" &amp;&amp; git branch -M main &amp;&amp; git push -u origin main
 <span class="prompt">$</span> <span class="cmd">export</span> DJANGO_DB=sqlite   <span class="comment"># SQLite: CareSlot's PostgreSQL isn't reachable from your laptop</span>
 <span class="prompt">$</span> <span class="cmd">uv run pytest</span> -q      <span class="comment"># 16 passed</span>
 <span class="prompt">$</span> <span class="cmd">claude</span></code></pre>
-    <p>The zip is the CareSlot repository: <code>docs/requirements/BRD.md</code> holds the metrics, <code>AGENTS.md</code>
-      the checks <code>/validate</code> runs. Run <code>export DJANGO_DB=sqlite</code> in every new terminal before <code>claude</code>.</p>
+    <p>The zip is the CareSlot repository:</p>
+    <ul>
+      <li><code>docs/requirements/BRD.md</code> holds the metrics.</li>
+      <li><code>AGENTS.md</code> holds the checks <code>/validate</code> runs.</li>
+    </ul>
+    <p>In every new terminal, run <code>export DJANGO_DB=sqlite</code> before <code>claude</code>.</p>
 
     <h3 id="ta-watch">1 · Read a worked run <span class="time">15 min</span></h3>
-    <p>Self-paced: before you type anything, read how this step went in our own run — the measured results are at the end of
-      this page. These three moments are what to look for in Claude's output when you do it yourself:</p>
+    <p>Before you type anything, read how this step went in our own run. The measured results are at the end of this page:
+      <a href="#ta-measured" style="color:var(--cyan)">Our own run</a>. When you do it yourself, look for these three moments
+      in Claude's output:</p>
     <ul>
-      <li><strong>A metric nothing records.</strong> Asked about the BRD's metrics, Claude found that MET-002 (share booked online) has no data: nothing stores who made a booking.</li>
-      <li><strong>/evaluate says "Ready: no".</strong> There is no real data before launch. The answer is not to stop — it's to say "do it on made-up data with a known effect".</li>
-      <li><strong>/validate breaks the query on purpose</strong> — counting months in UTC instead of Manila time — and two tests fail. Then it puts it back.</li>
+      <li><strong>A metric nothing records.</strong> Asked about the BRD's metrics, Claude found that MET-002 (share booked
+        online) has no data. Nothing stores who made a booking.</li>
+      <li><strong>/evaluate finds there's no real data.</strong> Nothing has launched. In our run it said so on its
+        <em>Ready</em> line ("no"), which is really meant for task dependencies. Don't stop there. Say "do it on made-up
+        data with a known effect".</li>
+      <li><strong>/validate breaks the query on purpose.</strong> It counts months in UTC instead of Manila time, and two
+        tests fail. Then it puts the query back.</li>
     </ul>
 
     <h3 id="ta-card">2 · MET-001 with the card <span class="time">60 min</span></h3>
-    <p>Now you do the same in your copy. The answers are examples — say it your own way.</p>
+    <p>Now do the same in your copy. One card per step: what to type, what you'll see, how to reply, and when the step is
+      done. The replies are examples — say it in your own words.</p>
 
-    <div class="card" id="ta-c-metrics">
-      <h3>Check the metrics first</h3>
-      <table><tbody>
-        <tr><td>type</td><td><code>For each success metric (MET-) in docs/requirements/BRD.md: what exactly is counted, over what, in which time zone, and which data measures it? Which one has data that nothing records yet?</code></td></tr>
-        <tr><td>read</td><td>One block per metric: counted, over, data, gap. In our run: MET-002 has no data at all; no metric names a time zone (the clinic's is Asia/Manila, and a month cut in UTC puts early appointments on the 1st into the wrong month).</td></tr>
-        <tr><td>answer</td><td><code>are cancellations "due" appointments for the no-show rate?</code> — a question changes nothing.</td></tr>
-        <tr><td>done</td><td>You can say what MET-001 counts, over what and in which time zone, and you've written the gaps as comments for the product owner.</td></tr>
-      </tbody></table>
-    </div>
-
-    <div class="card" id="ta-c-evaluate">
-      <h3>/evaluate "Did the reminders reduce no-shows? (MET-001)"</h3>
-      <table><tbody>
-        <tr><td>type</td><td><code>/evaluate "Did the reminders reduce no-shows? (MET-001)"</code></td></tr>
-        <tr><td>read</td><td>The <strong>EVALUATE SUMMARY</strong>: the metric's definition, sources, grain, time zone — and <em>Ready</em>. In our run: <em>Ready: no</em>, because nothing has launched; and Risk: reminders aren't sent at random, so a difference is not proof they caused it.</td></tr>
-        <tr><td>answer</td><td><code>There's no real data yet, so do it on made-up data with a known effect: the query is then ready for real data after launch. Yes, create the branch.</code></td></tr>
-        <tr><td>done</td><td>You're on the analysis branch and can say what "due" means and why the answer can't prove cause.</td></tr>
-      </tbody></table>
-    </div>
-
-    <div class="card" id="ta-c-plan">
-      <h3>/plan</h3>
-      <table><tbody>
-        <tr><td>type</td><td><code>/plan</code></td></tr>
-        <tr><td>read</td><td>The made-up data and the effect built into it (ours: 8 % no-shows with a reminder, 18 % without), the traps it adds (cancelled rows, reminders sent after the start, appointments around midnight on the 31st), the query, and <strong>every check</strong>: the groups add up to the total, the join adds no rows, rates between 0 and 1. Then <em>what it can't tell you</em>.</td></tr>
-        <tr><td>answer</td><td><code>add a check that the months add up to the whole table</code> · <code>which rows count as due — booked, no-show, cancelled?</code> When it's right, <code>/apply</code>.</td></tr>
-        <tr><td>done</td><td>You know the number the query must find on the made-up data, and which check would catch a join that doubles rows.</td></tr>
-      </tbody></table>
-    </div>
-
-    <div class="card" id="ta-c-apply">
-      <h3>/apply</h3>
-      <table><tbody>
-        <tr><td>type</td><td><code>/apply</code></td></tr>
-        <tr><td>read</td><td>Claude Code asks before it edits or runs anything — approve. <strong>APPLY COMPLETE</strong> lists the analysis, the made-up data generator, the tests and the write-up (<code>docs/analysis/…</code>). The analysis only reads data.</td></tr>
-        <tr><td>answer</td><td><code>why is it exactly twice as many rows after the join?</code> if a number looks off.</td></tr>
-        <tr><td>done</td><td><code>git status</code> shows the new files. Nothing is committed.</td></tr>
-      </tbody></table>
-    </div>
-
-    <div class="card" id="ta-c-validate">
-      <h3>/validate</h3>
-      <table><tbody>
-        <tr><td>type</td><td><code>/validate</code></td></tr>
-        <tr><td>read</td><td><strong>Checks run</strong> (the <code>AGENTS.md</code> commands — "not run" is never a pass), whether the built-in effect came back, the deliberate breaks, and the answer with its caveats. In our run: 7.9 % with a reminder vs 16.7 % without, −8.8 pp (95 % CI −10.8 to −6.9) — the built-in −10 pp is inside the interval; and "not run on PostgreSQL" stated as such.</td></tr>
-        <tr><td>answer</td><td><code>one check failed — show me why, then fix it</code>, then <code>/validate</code> again.</td></tr>
-        <tr><td>done</td><td>Every check passed, the known effect came back, and you can say the answer in one sentence with its caveat. Read the diff, <code>/commit</code>, <code>/create-pr</code>.</td></tr>
-      </tbody></table>
+    <div class="steps">
+      <div class="step" id="ta-c-metrics">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-title">Check the metrics first</div>
+          <pre><code>For each success metric (MET-) in docs/requirements/BRD.md: what exactly is counted, over what, in which time zone, and which data measures it? Which one has data that nothing records yet?</code></pre>
+          <p class="step-label">What you'll see</p>
+          <ol>
+            <li>One block per metric: counted, over, data, gap.</li>
+            <li>The gaps. In our run: MET-002 has no data at all. No metric names a time zone. The clinic's is Asia/Manila,
+              and a month cut in UTC puts early appointments on the 1st into the wrong month.</li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>Ask a question: <code>are cancellations "due" appointments for the no-show rate?</code> A question changes nothing.</li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>You can say what MET-001 counts, over what and in which time zone. You've written the gaps as comments for the product owner.</p>
+        </div>
+      </div>
+      <div class="step" id="ta-c-evaluate">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-title">/evaluate — did the reminders reduce no-shows?</div>
+          <pre><code>/evaluate "Did the reminders reduce no-shows? (MET-001)"</code></pre>
+          <p class="step-label">What you'll see</p>
+          <p>The <strong>EVALUATE SUMMARY</strong>, with:</p>
+          <ol>
+            <li>The metric's definition, sources, grain and time zone.</li>
+            <li><em>Depends on</em>.</li>
+            <li><em>Risk</em>: reminders aren't sent at random, so a difference is not proof they caused it.</li>
+            <li><em>Ready</em>: it should say there's no real data yet, because nothing has launched. Our run put that on the
+              Ready line (<em>Ready: no</em>).</li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>No real data: <code>There's no real data yet, so do it on made-up data with a known effect: the query is then ready for real data after launch.</code></li>
+            <li>The branch: <code>Yes, create the branch.</code></li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>You're on the analysis branch. You can say what "due" means and why the answer can't prove cause.</p>
+        </div>
+      </div>
+      <div class="step" id="ta-c-plan">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <div class="step-title">/plan</div>
+          <pre><code>/plan</code></pre>
+          <p class="step-label">What you'll see, in this order</p>
+          <ol>
+            <li>The made-up data and the effect built into it. Ours: 8 % no-shows with a reminder, 18 % without.</li>
+            <li>The traps it adds: cancelled rows, reminders sent after the start, appointments around midnight on the 31st.</li>
+            <li>The query.</li>
+            <li><strong>Every check</strong>: the groups add up to the total, the join adds no rows, rates are between 0 and 1.</li>
+            <li><em>What it can't tell you</em>.</li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>Add a check: <code>add a check that the months add up to the whole table</code></li>
+            <li>Ask: <code>which rows count as due — booked, no-show, cancelled?</code></li>
+            <li>When the plan is right: <code>/apply</code></li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>You know the number the query must find on the made-up data, and which check would catch a join that doubles rows.</p>
+        </div>
+      </div>
+      <div class="step" id="ta-c-apply">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <div class="step-title">/apply</div>
+          <pre><code>/apply</code></pre>
+          <p class="step-label">What you'll see</p>
+          <ol>
+            <li>Claude Code asks before it edits or runs anything. Approve.</li>
+            <li><strong>APPLY COMPLETE</strong> lists the analysis, the made-up data generator, the tests and the write-up
+              (<code>docs/analysis/…</code>).</li>
+          </ol>
+          <p>The analysis only reads data.</p>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>If a number looks off: <code>why is it exactly twice as many rows after the join?</code></li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p><code>git status</code> shows the new files. Nothing is committed.</p>
+        </div>
+      </div>
+      <div class="step" id="ta-c-validate">
+        <div class="step-num">5</div>
+        <div class="step-content">
+          <div class="step-title">/validate</div>
+          <pre><code>/validate</code></pre>
+          <p class="step-label">What you'll see</p>
+          <ol>
+            <li><strong>Checks run</strong>: the <code>AGENTS.md</code> commands. "Not run" is never a pass.</li>
+            <li>Whether the built-in effect came back.</li>
+            <li>The deliberate breaks.</li>
+            <li>The answer, with its caveats.</li>
+          </ol>
+          <p>In our run: 7.9 % with a reminder vs 16.7 % without, −8.8 pp (95 % CI −10.8 to −6.9). The built-in −10 pp is
+            inside the interval. "Not run on PostgreSQL" was stated as such.</p>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>If a check failed: <code>one check failed — show me why, then fix it</code>, then <code>/validate</code> again.</li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>Every check passed, the known effect came back, and you can say the answer in one sentence with its caveat.
+            Then read the diff and run <code>/commit</code> and <code>/create-pr</code>.</p>
+        </div>
+      </div>
     </div>
 
     <h3 id="ta-alone">3 · Per doctor, alone <span class="time">45 min</span></h3>
     <p>No card. The clinic manager asks: <em>"Is one doctor's no-show rate really higher than the others, or is it just noise?"</em>
-      Start with <code>/evaluate "Is one doctor's no-show rate really higher than the others, or just noise? (MET-001 per doctor)"</code>. You're done when:</p>
+      Start with:</p>
+    <pre><code><span class="prompt">&gt;</span> <span class="skill">/evaluate</span> "Is one doctor's no-show rate really higher than the others, or just noise? (MET-001 per doctor)"</code></pre>
+    <p>You're done when:</p>
     <ul>
       <li>the made-up data has one doctor built in higher, and a run with no difference built in flags no doctor;</li>
-      <li>the test covers all doctors at once — with six doctors, one is always "highest";</li>
+      <li>the test covers all doctors at once (with six doctors, one is always "highest");</li>
       <li>the MET-001 analysis from part 2 still passes its tests;</li>
-      <li>the write-up says it plainly when a difference is within chance, and that a doctor's rate is not a judgement of the doctor;</li>
+      <li>the write-up says plainly when a difference is within chance, and that a doctor's rate is not a judgement of the doctor;</li>
       <li><code>/validate</code> passes, you've read the diff, and the pull request holds only this question.</li>
     </ul>
     <p>Stuck? Ask Claude: <code>how many due appointments does each doctor have — is that enough to tell?</code></p>
@@ -593,21 +821,27 @@ Checks
     <p>Then the facilitator reviews your per-doctor pull request with you.</p>
 
     <h3 id="ta-facilitator">For the facilitator</h3>
-    <p>The training is self-paced: each trainee works through the page at their own speed. The facilitator guides — answers a question with a question, notices who is stuck and for how long, and reviews each pull request. They don't run the steps for anyone.</p>
+    <p>The training is self-paced: each trainee works through the page at their own speed. The facilitator guides:</p>
+    <ul>
+      <li>answers a question with a question;</li>
+      <li>notices who is stuck, and for how long;</li>
+      <li>reviews each pull request.</li>
+    </ul>
+    <p>The facilitator doesn't run the steps for anyone.</p>
     <table>
       <thead><tr><th>Part</th><th>Your job</th><th>Watch for</th></tr></thead>
       <tbody>
         <tr><td>Before</td><td>Everyone has <code>16 passed</code> and has removed <code>analysis/</code>.</td><td>No <code>export DJANGO_DB=sqlite</code> in the terminal Claude Code was started from; <code>--role</code> left at the default.</td></tr>
         <tr><td>1 · Worked run</td><td>Be there for questions; point to the three moments if someone skims them.</td><td>Skipping straight to typing — the worked run shows what to read.</td></tr>
-        <tr><td>2 · Card</td><td>Walk the room. Don't type for anyone.</td><td>Stopping at "Ready: no"; a plan with no built-in effect; a result read as cause.</td></tr>
+        <tr><td>2 · Card</td><td>Walk the room. Don't type for anyone.</td><td>Stopping because there's no real data; a plan with no built-in effect; a result read as cause.</td></tr>
         <tr><td>3 · Alone</td><td>Answer questions with a question: "what number did you build in?"</td><td>Write down where each person got stuck and for how long.</td></tr>
         <tr><td>4 · Check</td><td>Review each pull request with its author.</td><td>A doctor named "worst" from one month; the part-2 tests broken by shared code.</td></tr>
       </tbody>
     </table>
 
     <h3 id="ta-measured">Our own run (measured)</h3>
-    <p>We ran this module end to end on 1 December 2026: the setup as above, then every step through Claude Code
-      (non-interactive, our answers typed as above — so these are Claude's times, not yours).</p>
+    <p>We ran this module end to end on 1 December 2026: the setup above, then every step through Claude Code. It ran
+      non-interactive, with our answers typed as on the cards. So these are Claude's times, not yours.</p>
     <table>
       <thead><tr><th>Step</th><th>MET-001 (with the card's answers)</th><th>Per doctor (alone)</th></tr></thead>
       <tbody>
@@ -622,105 +856,284 @@ Checks
     <p>Not measured yet: how long it takes a person. The first pilot will.</p>
 
 <h2 id="training-engineer">Training</h2>
-    <p class="lead">For data engineers. About 2.5 hours. You read how the old-system import (PLAT-004) was built with nexus's
-      four steps in our own run, build it yourself with a guide card, then rehearse the clinic's final export alone. If every row of
-      the final export is accounted for — by you, alone — you've got it.</p>
+    <p class="lead">For data engineers. About 2.5 hours, plus about 90 minutes for the planned "More" part. If you account for every row of the final export, alone, you've got it.</p>
+    <ol>
+      <li>Read how our own run built the old-system import (PLAT-004) with nexus's four steps.</li>
+      <li>Build it yourself, with a guide card.</li>
+      <li>Rehearse the clinic's final export alone.</li>
+    </ol>
+    <p>What you learn:</p>
     <ul>
       <li>Take a data task from <code>/evaluate</code> to a reviewed pull request: profile first, plan for reruns and undo, change files only.</li>
       <li>Know what to read in each step: the profile and the risks in <code>/evaluate</code>, reversibility in <code>/plan</code>, the reconciliation in <code>/validate</code>.</li>
-      <li>Account for every row: imported, or on the problem list with a reason — never silently dropped.</li>
+      <li>Account for every row: imported, or on the problem list with a reason. Never silently dropped.</li>
+      <li>Build the monthly no-show figures (SCHED-004) and the restore drill (PLAT-003), and review the architect's data model.</li>
     </ul>
 
     <h3 id="te-setup">Before the Session <span class="time">10 min</span></h3>
-    <p>Install once: Claude Code, git, the GitHub CLI, <a href="https://docs.astral.sh/uv/" style="color:var(--cyan)">uv</a>, Docker, and the nexus 4 preview (<a href="#setup" style="color:var(--cyan)">Set Up Once</a>). Then your own copy of CareSlot and a local PostgreSQL:</p>
-    <pre><code><span class="prompt">$</span> <span class="cmd">gh repo create</span> careslot-data --private --clone &amp;&amp; <span class="cmd">cd</span> careslot-data
+    <p>Install these once: Claude Code, git, the GitHub CLI, <a href="https://docs.astral.sh/uv/" style="color:var(--cyan)">uv</a>,
+      Docker, and the nexus 4 preview (<a href="#setup" style="color:var(--cyan)">Install</a>). The first step of the
+      <a href="/training#install" style="color:var(--cyan)">team training</a> has the install commands. Then make your own
+      copy of CareSlot and start a local PostgreSQL:</p>
+    <pre><code><span class="prompt">$</span> <span class="cmd">gh repo create</span> careslot-data-eng --private --clone &amp;&amp; <span class="cmd">cd</span> careslot-data-eng
 <span class="prompt">$</span> <span class="cmd">curl</span> -fLO https://v4-preview.nexus-coderstudio.pages.dev/careslot-data-engineer-start.zip &amp;&amp; unzip -q careslot-data-engineer-start.zip &amp;&amp; rm careslot-data-engineer-start.zip
 <span class="prompt">$</span> <span class="cmd">nexus4 init</span> . --role data
 <span class="prompt">$</span> <span class="cmd">git</span> add -A &amp;&amp; git commit -m "chore: CareSlot with booking built" &amp;&amp; git branch -M main &amp;&amp; git push -u origin main
-<span class="prompt">$</span> <span class="cmd">docker run</span> -d --name careslot-pg -e POSTGRES_DB=careslot -e POSTGRES_USER=careslot -e POSTGRES_PASSWORD=careslot -p 5432:5432 postgres:16
-<span class="prompt">$</span> <span class="cmd">uv run python manage.py migrate</span> &amp;&amp; <span class="cmd">uv run pytest</span> -q
+<span class="prompt">$</span> <span class="cmd">cp</span> .env.example .env &amp;&amp; docker compose up -d --wait db   <span class="comment"># PostgreSQL 16; --wait returns once it's healthy</span>
+<span class="prompt">$</span> <span class="cmd">uv run python manage.py migrate</span> &amp;&amp; uv run python manage.py loaddata demo_clinic
+<span class="prompt">$</span> <span class="cmd">uv run pytest</span> -q      <span class="comment"># 37 passed</span>
 <span class="prompt">$</span> <span class="cmd">claude</span></code></pre>
-    <p>The zip is CareSlot later in the project: booking is built (free slots, booking with the 2-appointment limit,
-      and BOOK-004's database rule against double bookings), and the client pack is in
-      <code>docs/requirements/sources/</code> — including the clinics' old-system export, all made up. Don't set
-      <code>DJANGO_DB=sqlite</code> in this module: the import runs on PostgreSQL, where the double-booking rule lives.</p>
+    <p>The zip is CareSlot later in the project:</p>
+    <ul>
+      <li>Booking is built: free slots, booking with the 2-appointment limit, and BOOK-004's database rule against double bookings.</li>
+      <li>The client pack is in <code>docs/requirements/sources/</code>, including the clinics' old-system export. All of it is made up.</li>
+    </ul>
+    <p>Don't set <code>DJANGO_DB=sqlite</code> in this module. The import runs on PostgreSQL, where the double-booking rule lives.</p>
 
     <h3 id="te-watch">1 · Read a worked run <span class="time">15 min</span></h3>
-    <p>Self-paced: before you type anything, read how this step went in our own run — the measured results are at the end of
-      this page. These three moments are what to look for in Claude's output when you do it yourself:</p>
+    <p>Before you type anything, read how this step went in our own run. The measured results are at the end of this page:
+      <a href="#te-measured" style="color:var(--cyan)">Our own run</a>. When you do it yourself, look for these three moments
+      in Claude's output:</p>
     <ul>
-      <li><strong>/evaluate reads the data before the code.</strong> In our run: the cut-over time must be an argument (the sample was exported 20/11/2026 14:05; with "now", most of it counts as past), and the import can't go through <code>book()</code> — it would refuse the patients who already hold more than 2 bookings.</li>
-      <li><strong>/plan starts with a profile.</strong> Windows-1252 encoding, 8 mobile-number formats, 331 people with the same name and birth date, 9 slots booked twice, 48 bookings off the 20-minute grid — each with what the import does about it.</li>
-      <li><strong>/validate reconciles.</strong> 5,801 imported + 60 listed = 5,861 future bookings; a second run adds nothing and writes a byte-identical <code>problems.csv</code>.</li>
+      <li><strong>/evaluate reads the data before the code.</strong> In our run it found two things:
+        <ul>
+          <li>The cut-over time must be an argument. The sample was exported 20/11/2026 14:05; with "now", most of it counts as past.</li>
+          <li>The import can't go through <code>book()</code>. It would refuse the patients who already hold more than 2 bookings.</li>
+        </ul></li>
+      <li><strong>/plan starts with a profile:</strong> Windows-1252 encoding, 8 mobile-number formats, 331 people with the
+        same name and birth date, 9 slots booked twice, 48 bookings off the 20-minute grid. Each comes with what the import
+        does about it.</li>
+      <li><strong>/validate reconciles:</strong> 5,801 imported + 60 listed = 5,861 future bookings. A second run adds
+        nothing and writes a byte-identical <code>problems.csv</code>.</li>
     </ul>
 
     <h3 id="te-card">2 · PLAT-004 With the Card <span class="time">60 min</span></h3>
-    <p>Now you build the same task in your copy. The answers are examples — say it your own way.</p>
+    <p>Now build the same task in your copy. One card per step: what to type, what you'll see, how to reply, and when the
+      step is done. The replies are examples — say it in your own words.</p>
 
-    <div class="card" id="te-c-evaluate">
-      <h3>/evaluate PLAT-004</h3>
-      <table><tbody>
-        <tr><td>type</td><td><code>/evaluate PLAT-004</code></td></tr>
-        <tr><td>read</td><td><strong>Touches</strong> — models in three apps, a management command, the export (in our run: 31 doctors, 14,930 patients, 6,688 appointments, 5,962 booked). <strong>Depends on</strong> — BOOK-004 (the double-booking rule) and PLAT-001 (staging). <strong>Risk</strong> — the cut-over time and <code>book()</code>.</td></tr>
-        <tr><td>answer</td><td><code>PLAT-001 is staging and isn't built yet: rehearse on the local PostgreSQL (container careslot-pg) now, and on staging later. Yes, create the branch.</code></td></tr>
-        <tr><td>done</td><td>You know which export rows the import may refuse, and why the timed rehearsal on staging comes later.</td></tr>
-      </tbody></table>
-    </div>
-
-    <div class="card" id="te-c-plan">
-      <h3>/plan</h3>
-      <table><tbody>
-        <tr><td>type</td><td><code>/plan</code></td></tr>
-        <tr><td>read</td><td><strong>What I measured in the sample export</strong> — the profile table. Then every model change and migration, the command's steps, how a rerun finds what it imported before (the old numbers as unique keys), and how to undo it.</td></tr>
-        <tr><td>answer</td><td>Correct it before any code exists: <code>what happens to a booking at 07:30, off the grid?</code>, <code>why one savepoint per appointment?</code> When it's right, type <code>/apply</code>.</td></tr>
-        <tr><td>done</td><td>For every quirk in the profile you can say: imported as what, or listed with which reason.</td></tr>
-      </tbody></table>
-    </div>
-
-    <div class="card" id="te-c-apply">
-      <h3>/apply</h3>
-      <table><tbody>
-        <tr><td>type</td><td><code>/apply</code></td></tr>
-        <tr><td>read</td><td>Claude Code asks before <code>migrate</code> and the import run on a scratch database — read the command, then approve. <strong>APPLY COMPLETE</strong>: created (in our run 10 files: migrations, <code>booking/old_system.py</code>, the command, 24 tests, the launch-eve runbook), modified (5), checked, skipped.</td></tr>
-        <tr><td>answer</td><td>If it skipped the rehearsal: <code>run it now on a scratch database: migrate, dry run, import, import again, compare the two problems.csv, then drop the database</code>.</td></tr>
-        <tr><td>done</td><td>The tests pass on PostgreSQL (not SQLite); the import ran on the full sample; PLAT-004 is <em>In Progress</em>; nothing committed.</td></tr>
-      </tbody></table>
-    </div>
-
-    <div class="card" id="te-c-validate">
-      <h3>/validate</h3>
-      <table><tbody>
-        <tr><td>type</td><td><code>/validate</code></td></tr>
-        <tr><td>read</td><td><strong>Checks run</strong> — the <code>AGENTS.md</code> commands, then the data checks: deliberate breaks that must fail, migrations up (and down, if run). <strong>Criteria</strong> — one line per acceptance criterion with its numbers. <strong>Backlog</strong>.</td></tr>
-        <tr><td>answer</td><td><code>run the migrations down and up again on a scratch database</code> if it says <em>not run</em>.</td></tr>
-        <tr><td>done</td><td>Every criterion you can check on a laptop passes; the staging timing (NFR-005) stays open, so the task stays <em>In Progress</em> — that's correct.</td></tr>
-      </tbody></table>
-    </div>
-
-    <div class="card" id="te-c-review">
-      <h3>/database-review, then commit and the pull request</h3>
-      <table><tbody>
-        <tr><td>type</td><td><code>/database-review</code> → read the diff yourself → <code>/commit</code> → <code>/create-pr</code></td></tr>
-        <tr><td>read</td><td>Findings by severity. In our run: 2 medium, 8 low — doctors already in CareSlot get a second copy, so the double-booking rule can't see across the two (it reproduced it); and imported bookings will never get a reminder, because reminders are created in <code>book()</code>.</td></tr>
-        <tr><td>answer</td><td><code>fix DB-001 now; DB-002 becomes a dependency of the reminder task — note it</code>; then <code>/validate</code> again; then yes to the commit and the pull request once you've read them.</td></tr>
-        <tr><td>done</td><td>A pull request with only PLAT-004's files. The facilitator reviews it with you.</td></tr>
-      </tbody></table>
+    <div class="steps">
+      <div class="step" id="te-c-evaluate">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-title">/evaluate PLAT-004</div>
+          <pre><code>/evaluate PLAT-004</code></pre>
+          <p class="step-label">What you'll see</p>
+          <ol>
+            <li><strong>Touches</strong>: models in three apps, a management command, the export. In our run: 31 doctors,
+              14,930 patients, 6,688 appointments, 5,962 booked.</li>
+            <li><strong>Depends on</strong>: BOOK-004 (the double-booking rule) and PLAT-001 (staging).</li>
+            <li><strong>Risk</strong>: the cut-over time and <code>book()</code>.</li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>Staging isn't built: <code>PLAT-001 is staging and isn't built yet: rehearse on the local PostgreSQL (docker compose's db) now, and on staging later.</code></li>
+            <li>The branch: <code>Yes, create the branch.</code></li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>You know which export rows the import may refuse, and why the timed rehearsal on staging comes later.</p>
+        </div>
+      </div>
+      <div class="step" id="te-c-plan">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-title">/plan</div>
+          <pre><code>/plan</code></pre>
+          <p class="step-label">What you'll see, in this order</p>
+          <ol>
+            <li><strong>What I measured in the sample export</strong>: the profile table.</li>
+            <li>Every model change and migration.</li>
+            <li>The command's steps.</li>
+            <li>How a rerun finds what it imported before: the old numbers as unique keys.</li>
+            <li>How to undo it.</li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>Correct it before any code exists. Ask, for example: <code>what happens to a booking at 07:30, off the grid?</code>
+              or <code>why one savepoint per appointment?</code></li>
+            <li>When the plan is right: <code>/apply</code></li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>For every quirk in the profile, you can say what it is imported as, or which reason it is listed with.</p>
+        </div>
+      </div>
+      <div class="step" id="te-c-apply">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <div class="step-title">/apply</div>
+          <pre><code>/apply</code></pre>
+          <p class="step-label">What you'll see</p>
+          <ol>
+            <li>Claude Code asks before <code>migrate</code> and the import run on a scratch database. Read the command, then approve.</li>
+            <li><strong>APPLY COMPLETE</strong>: Created (in our run 10 files: migrations, <code>booking/old_system.py</code>,
+              the command, 24 tests, the launch-eve runbook), modified (5), skipped, and Blockers.</li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>If it skipped the rehearsal: <code>run it now on a scratch database: migrate, dry run, import, import again, compare the two problems.csv, then drop the database</code></li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>The tests pass on PostgreSQL (not SQLite) and the import ran on the full sample. PLAT-004 is <em>In Progress</em>, and nothing is committed.</p>
+        </div>
+      </div>
+      <div class="step" id="te-c-validate">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <div class="step-title">/validate</div>
+          <pre><code>/validate</code></pre>
+          <p class="step-label">What you'll see</p>
+          <ol>
+            <li><strong>Checks run</strong>: the <code>AGENTS.md</code> commands, then the data checks. These are deliberate
+              breaks that must fail, and the migrations up (and down, if run).</li>
+            <li><strong>Criteria</strong>: one line per acceptance criterion, with its numbers.</li>
+            <li><strong>Backlog</strong>.</li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>If it says <em>not run</em>: <code>run the migrations down and up again on a scratch database</code></li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>Every criterion you can check on a laptop passes. The staging timing (NFR-005) stays open, so the task stays
+            <em>In Progress</em> — that's correct.</p>
+        </div>
+      </div>
+      <div class="step" id="te-c-review">
+        <div class="step-num">5</div>
+        <div class="step-content">
+          <div class="step-title">/database-review, then commit and the pull request</div>
+          <pre><code><span class="comment"># in Claude Code</span>
+/database-review
+<span class="comment"># in the terminal: read the diff yourself (git add -N . makes new files show)</span>
+git add -N . &amp;&amp; git diff main
+<span class="comment"># then in Claude Code</span>
+/commit
+/create-pr</code></pre>
+          <p class="step-label">What you'll see</p>
+          <ol>
+            <li>The review's findings, by severity. In our run: 2 medium, 8 low. Among them:
+              <ul>
+                <li>Doctors already in CareSlot get a second copy, so the double-booking rule can't see across the two. The review reproduced it.</li>
+                <li>Imported bookings will never get a reminder, because reminders are created in <code>book()</code>.</li>
+              </ul></li>
+            <li>The diff, with the new files.</li>
+            <li><code>/commit</code> and <code>/create-pr</code> each ask before they act.</li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>To the review: <code>fix DB-001 now; DB-002 becomes a dependency of the reminder task — note it</code>. Then run <code>/validate</code> again.</li>
+            <li>To the commit and the pull request: <code>yes</code>, once you've read them.</li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>A pull request holds only PLAT-004's files. The facilitator reviews it with you.</p>
+        </div>
+      </div>
     </div>
 
     <h3 id="te-alone">3 · The Final Export Alone <span class="time">45 min</span></h3>
-    <p>No card. The facilitator adds the clinic's final export — taken the evening before launch — to your copy as
-      <code>docs/requirements/sources/old-system-final/</code>, and asks:</p>
+    <p>No card. The facilitator adds the clinic's final export to your copy, as
+      <code>docs/requirements/sources/old-system-final/</code>. The clinic took it the evening before launch. The
+      facilitator asks:</p>
     <div class="callout">"Rehearse it: import the final export into a database that already holds the sample import, and account for every row."</div>
     <p>You're done when:</p>
     <ul>
-      <li>every row of all three files is either in CareSlot or on <code>problems.csv</code> with a reason — 0 lost, 0 counted twice;</li>
+      <li>every row of all three files is either in CareSlot or on <code>problems.csv</code> with a reason: 0 lost, 0 counted twice;</li>
       <li>you can say what each new row in the final export became, and which of them is a real booking the import refused;</li>
       <li>a second run adds nothing and writes the same <code>problems.csv</code>;</li>
       <li>what the export doesn't tell you (its cut-over time) is written down as a question for clinic IT, not guessed silently;</li>
-      <li>the scratch database is dropped and your notes are in the launch-eve runbook — in a pull request you've read.</li>
+      <li>the scratch database is dropped, and your notes are in the launch-eve runbook, in a pull request you've read.</li>
     </ul>
 
+    <h3 id="te-more">More of Your Job: Figures, a Restore Drill, the Data Model <span class="time">about 90 min, planned</span></h3>
+    <p>Three more jobs the data engineer does on CareSlot. Work on the local PostgreSQL
+      (<code>docker compose up -d --wait db</code>), as above.</p>
+    <p>We wrote these cards from the commands' instructions and the tasks' rows. We haven't run them for this page yet, so
+      there are no measured results for them below.</p>
+
+    <div class="steps">
+      <div class="step" id="te-c-figures">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-title">SCHED-004 — the monthly no-show figures</div>
+          <pre><code>/evaluate SCHED-004
+/plan
+/apply
+/validate
+/database-review</code></pre>
+          <p class="step-label">What you'll see</p>
+          <ol>
+            <li><strong>/evaluate</strong>: its dependencies. SCHED-001 and BOOK-006 (the cancellation reason) aren't built
+              in this copy, so it names them and asks whether to start anyway.</li>
+            <li><strong>/plan</strong>: the <code>NoShowMonth</code> model and migration; <code>close_month</code> with one
+              GROUP BY; what counts as <em>due</em>; the time zone of a month; how a month is written once and never again (AC-015).</li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>Start anyway: <code>start anyway on what exists: build due and no-shows now; the count per reason (AC-017) waits on BOOK-006 — list it as a blocker</code></li>
+            <li>Test write-once: <code>run close_month twice for October and show me there is still one set of rows</code></li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>A second <code>close_month</code> for the same month writes nothing, and a month's figures don't change when an
+            old appointment is edited. AC-017 is listed as waiting on BOOK-006, so the task stays <em>In Progress</em>.</p>
+        </div>
+      </div>
+      <div class="step" id="te-c-restore">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-title">PLAT-003 — backups and the restore drill</div>
+          <pre><code>/evaluate PLAT-003
+/plan
+/apply
+/validate</code></pre>
+          <p class="step-label">What you'll see</p>
+          <ol>
+            <li><strong>/evaluate</strong>:
+              <ul>
+                <li>PLAT-003 waits on PLAT-001 (staging), which isn't built.</li>
+                <li>The platform document's Database and Backups choice: CloudNativePG, WAL archive and a nightly base backup to object storage, a monthly drill.</li>
+                <li>There's no cluster here, so the cluster parts are <em>not checked</em>.</li>
+              </ul></li>
+            <li><strong>/plan</strong>:
+              <ul>
+                <li><code>deploy/k8s/backup.yaml</code>;</li>
+                <li><code>deploy/restore-drill.sh</code>: restore into a scratch cluster, compare row counts, print the time, delete the scratch cluster;</li>
+                <li>the alert on an old WAL;</li>
+                <li>how it can be rehearsed without a cluster.</li>
+              </ul></li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>First: <code>start anyway with the files and a local rehearsal</code></li>
+            <li>Then: <code>rehearse the drill's steps on the local PostgreSQL: dump, restore into a scratch database, compare the row counts, time it, drop the scratch database</code></li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>The new manifests render with <code>kubectl kustomize</code> on their folder. The rehearsal's row counts match, its
+            time is written down, and the scratch database is gone. PLAT-003 stays <em>In Progress</em>: its criteria need the
+            cluster's backups.</p>
+        </div>
+      </div>
+      <div class="step" id="te-c-model">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <div class="step-title">Review the data model</div>
+          <pre><code>compare §5 Data Model of docs/arch-docs/careslot/ARCH-CARESLOT-v1.0.md with the models and migrations: where do they disagree?
+/database-review booking/models.py scheduling/models.py frontdesk/models.py</code></pre>
+          <p class="step-label">What you'll see</p>
+          <ol>
+            <li>Each table in §5 against its model: columns, constraints, indexes. Also §4 Backups and Data migration.</li>
+            <li>The review's findings, by severity. The review only reports.</li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li><code>which of these is the architect's to fix in §5, and which is a task?</code></li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>You have a short list of comments for the architect, as you'd write them on their pull request. You change nothing
+            in the architecture yourself.</p>
+        </div>
+      </div>
+    </div>
+
     <h3 id="te-check">4 · Check Yourself <span class="time">15 min</span></h3>
+    <p>Answer in your own words, then open the answer.</p>
     <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">1. Why profile the export before planning the import?</summary><p>The quirks decide the design: an encoding nobody mentioned, duplicates, doubled slots. Found in the plan, each gets a rule; found during launch eve, each is an outage.</p></details>
     <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">2. Why must a second run add nothing?</summary><p>On launch eve you'll run it more than once — after a failure, or to check. Keyed by the old numbers, a rerun finds what it imported and changes nothing, so running it again is always safe.</p></details>
     <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">3. Why list a row instead of fixing it in the import?</summary><p>A guess in the import is invisible. A listed row with its reason goes to the front desk, who can rebook the patient — and the counts still add up.</p></details>
@@ -728,14 +1141,21 @@ Checks
     <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">5. The final export's import refused a real booking written as "14:20". What do you do?</summary><p>It's listed, so nothing is lost — but a real patient would have to rebook. Say so, add it to the backlog as a fix before launch, and don't hand-edit the export: launch eve gets the clinic's file as it comes.</p></details>
 
     <h3 id="te-facilitator">For the Facilitator</h3>
-    <p>The training is self-paced: each trainee works through the page at their own speed. The facilitator guides — answers a question with a question, notices who is stuck and for how long, and reviews each pull request. They don't run the steps for anyone.</p>
+    <p>The training is self-paced: each trainee works through the page at their own speed. The facilitator guides:</p>
+    <ul>
+      <li>answers a question with a question;</li>
+      <li>notices who is stuck, and for how long;</li>
+      <li>reviews each pull request.</li>
+    </ul>
+    <p>The facilitator doesn't run the steps for anyone.</p>
     <table>
       <thead><tr><th>Part</th><th>Your job</th><th>Watch for</th></tr></thead>
       <tbody>
-        <tr><td>Before</td><td>Every trainee has <code>careslot-pg</code> running and the tests passing on it.</td><td>Port 5432 already taken by another PostgreSQL; <code>DJANGO_DB=sqlite</code> left set from another module.</td></tr>
+        <tr><td>Before</td><td>Every trainee has the compose <code>db</code> running and the tests passing on it.</td><td>Port 5432 already taken by another PostgreSQL; <code>DJANGO_DB=sqlite</code> left set from another module.</td></tr>
         <tr><td>1 · Worked run</td><td>Be there for questions; point to the three moments if someone skims them.</td><td>Skipping straight to typing — the worked run shows what to read.</td></tr>
         <tr><td>2 · Card</td><td>Walk the room. Don't type for anyone.</td><td>Approving a migrate or import against a database they didn't name.</td></tr>
         <tr><td>3 · Alone</td><td>Before part 3, in each trainee's copy on <code>main</code>, run the script below and commit it as <code>docs: the clinic's final export</code>.</td><td>Rows fixed silently in the export; a count that only adds up because a row is counted twice.</td></tr>
+        <tr><td>More</td><td>Check each SCHED-004 and PLAT-003 pull request names what waits on BOOK-006 or the cluster.</td><td>A task marked Done with a criterion nobody could check; a data-model comment turned into an edit of §5.</td></tr>
         <tr><td>4 · Check</td><td>Review each pull request with its author.</td><td>A scratch database or container left behind.</td></tr>
       </tbody>
     </table>
@@ -755,8 +1175,8 @@ EOF
 <span class="prompt">$</span> <span class="cmd">git</span> add -A &amp;&amp; git commit -m "docs: the clinic's final export"</code></pre>
 
     <h3 id="te-measured">Our Own Run (measured)</h3>
-    <p>Run end to end on 1 December 2026: the setup above, then every step through Claude Code (2.1.333, non-interactive,
-      nobody reading — Claude's times, not yours), on PostgreSQL 16 in Docker.</p>
+    <p>We ran it end to end on 1 December 2026: the setup above, then every step through Claude Code (2.1.333), on
+      PostgreSQL 16 in Docker. It ran non-interactive, with nobody reading. So these are Claude's times, not yours.</p>
     <table>
       <thead><tr><th>Step</th><th>PLAT-004 (with the card's answers)</th><th>The final export (alone)</th></tr></thead>
       <tbody>
@@ -769,6 +1189,9 @@ EOF
     </table>
     <p>Not run: anything on staging. Not measured yet: how long it takes a person.</p>
 
+    <div style="margin-top:4rem;padding-top:1.5rem;border-top:1px solid var(--border);color:var(--muted);font-size:0.7rem;">
+      built by <a href="https://coderstudio.co" target="_blank" style="color:var(--cyan-dim);text-decoration:none;">CoderStudio Labs</a>
+    </div>
   </main>
 
   <script>
@@ -849,6 +1272,103 @@ EOF
       var saved = 'all';
       try { saved = localStorage.getItem('nexus-training-role') || 'all'; } catch (e) {}
       pick(bar.querySelector('[data-role="' + saved + '"]') ? saved : 'all');
+    })();
+  </script>
+  <!-- nexus: the sidebar follows the scroll -->
+  <style>nav a.active { color: var(--cyan); font-weight: 700; }
+    nav { padding-top: 0 !important; }
+    nav > .nav-logo { position: sticky; top: -1rem; z-index: 2; margin: 0 -1.25rem 0.25rem; padding: 2rem 1.25rem 0.5rem; background: var(--bg); }
+    nav > .nav-logo a { color: inherit; text-decoration: none; display: block; }
+    nav > .nav-logo pre.mini-logo { margin: 0; padding: 0; border: 0; background: none; color: var(--cyan); font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; font-size: 5.4px; font-weight: normal; line-height: 1.1; white-space: pre; overflow: visible; }
+    body > nav { width: var(--nav-w, 220px); }
+    .nav-resize { position: fixed; top: 0; bottom: 0; left: calc(var(--nav-w, 220px) - 4px); width: 8px; cursor: col-resize; z-index: 25; touch-action: none; outline: none; }
+    .nav-resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: transparent; transition: background 0.15s; }
+    .nav-resize:hover::after, .nav-resize:focus-visible::after, .nav-resize.dragging::after { background: var(--cyan); }
+    body.nav-resizing { cursor: col-resize; user-select: none; }
+    @media (max-width: 640px) { .nav-resize { display: none; } }
+  </style>
+  <script>
+    // Sidebar: highlight the link of the section being read, and keep it in view in the sidebar.
+    (function () {
+      var nav = document.querySelector('body > nav, nav');
+      if (!nav) return;
+      var here = location.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
+      var seen = [], items = [];
+      nav.querySelectorAll('a[href*="#"]').forEach(function (a) {
+        var href = a.getAttribute('href'), i = href.indexOf('#'), path = href.slice(0, i).replace(/\.html$/, '').replace(/\/$/, '');
+        if (path && path !== here) return;
+        var el = document.getElementById(decodeURIComponent(href.slice(i + 1)));
+        if (!el || seen.indexOf(el) >= 0) return;           // several links to one section: the first one lights up
+        seen.push(el); items.push({ a: a, el: el });
+      });
+      if (!items.length) return;
+      var current = null;
+      function update() {
+        var best = null, bestTop = -Infinity;
+        items.forEach(function (x) {
+          if (!x.el.getClientRects().length) return;          // in a hidden tab
+          var top = x.el.getBoundingClientRect().top;
+          if (top <= 120 && top >= bestTop - 2) { best = x; bestTop = top; }   // a tie goes to the later, more specific link
+        });
+        if (!best) best = items.filter(function (x) { return x.el.getClientRects().length; })[0] || null;
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+          var vis = items.filter(function (x) { return x.el.getClientRects().length && x.el.getBoundingClientRect().top < window.innerHeight; });
+          if (vis.length) best = vis[vis.length - 1];
+        }
+        if (best === current) return;
+        if (current) current.a.classList.remove('active');
+        current = best;
+        if (!current) return;
+        current.a.classList.add('active');
+        if (nav.scrollHeight > nav.clientHeight) {             // the sidebar scrolls on its own: keep the link in it
+          var r = current.a.getBoundingClientRect(), n = nav.getBoundingClientRect();
+          var lg = nav.querySelector('.nav-logo'), t = n.top + 48;   // below the logo pinned at the top
+          if (lg) t = Math.max(t, lg.getBoundingClientRect().bottom + 24);
+          if (r.top < t) nav.scrollTop -= t - r.top;
+          else if (r.bottom > n.bottom - 48) nav.scrollTop += r.bottom - n.bottom + 48;
+        }
+      }
+      var queued = false;
+      function onScroll() { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; update(); }); } }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      window.addEventListener('hashchange', onScroll);
+      document.addEventListener('click', function () { setTimeout(update, 50); });   // tabs (changelog) change what is visible
+      update();
+    })();
+  </script>
+  <script>
+    // Sidebar width: drag its right edge (or focus it and use the arrow keys); double-click resets. Saved for every page.
+    (function () {
+      var nav = document.querySelector('body > nav');
+      if (!nav) return;
+      var root = document.documentElement, KEY = 'nexus-nav-width';
+      var h = document.createElement('div');
+      h.className = 'nav-resize'; h.tabIndex = 0;
+      h.title = 'Drag to resize the sidebar · double-click to reset';
+      h.setAttribute('role', 'separator'); h.setAttribute('aria-orientation', 'vertical'); h.setAttribute('aria-label', 'Resize the sidebar');
+      document.body.appendChild(h);
+      function width() { return nav.getBoundingClientRect().width; }
+      function set(w) { w = Math.max(180, Math.min(480, Math.round(w))); root.style.setProperty('--nav-w', w + 'px'); return w; }
+      function save(w) { try { localStorage.setItem(KEY, String(w)); } catch (e) {} }
+      h.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); h.setPointerCapture(e.pointerId);
+        h.classList.add('dragging'); document.body.classList.add('nav-resizing');
+        function move(ev) { set(ev.clientX); }
+        function up(ev) {
+          h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up);
+          h.classList.remove('dragging'); document.body.classList.remove('nav-resizing');
+          save(set(ev.clientX));
+        }
+        h.addEventListener('pointermove', move); h.addEventListener('pointerup', up);
+      });
+      h.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' ? 20 : e.key === 'ArrowLeft' ? -20 : 0;
+        if (d) { e.preventDefault(); save(set(width() + d)); }
+      });
+      h.addEventListener('dblclick', function () {
+        root.style.removeProperty('--nav-w'); try { localStorage.removeItem(KEY); } catch (e) {}
+      });
     })();
   </script>
 </body>

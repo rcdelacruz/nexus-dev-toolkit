@@ -21,7 +21,7 @@ Run in parallel:
 
 Work out, without running any command that changes git:
 
-- **The branch.** If the current branch is `main` (or `master`, or the repo's default branch), the work needs a new branch — `main` is protected and is only changed through pull requests. Name it from the change: `<type>/<short-slug>` — e.g. `docs/brd-v2`, `feat/BOOK-004-free-slots`, `docs/CR-004-reminders`; if that name exists, add `-2`, `-3`…. Otherwise stay on the current branch.
+- **The branch.** If the current branch is `main` (or `master`, or the repo's default branch), the work needs a new branch — `main` is protected and is only changed through pull requests. Name it from the change: `<type>/<short-slug>` — e.g. `docs/brd-v2`, `feat/BOOK-001-free-slots`, `docs/CR-004-reminders`; if that name exists, add `-2`, `-3`…. Otherwise stay on the current branch.
 - **The files.** Pick the files that belong to this change, by name. If the changes touch several unrelated concerns, plan separate commits and say so.
 - **Secrets.** If any of those files looks like a secret (`.env`, credentials, API keys, tokens), leave it out and warn the user.
 - **The message**, written as in "Commit message format" below.

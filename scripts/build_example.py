@@ -41,7 +41,8 @@ PACK_ZIP = ROOT / "public" / "careslot-client-pack.zip"
 # The developer training starts from the example as it is: Day 0 built, tasks planned, BOOK-001 To Do.
 DEV_ZIP = ROOT / "public" / "careslot-developer-start.zip"
 # Role trainings that start before the code exists: the client pack plus only what was written before that
-# role's step (the example's files under these prefixes). Unzipped in an empty repository root.
+# role's step — the example's files under these prefixes, as they were before CR-001 (which arrives a month into the
+# build, after the tasks are planned). Unzipped in an empty repository root.
 ROLE_STARTS = {
     "architect": ("docs/requirements/",),
     "designer": ("docs/requirements/", "docs/arch-docs/"),
@@ -52,6 +53,10 @@ ROLE_ZIP = {role: ROOT / "public" / f"careslot-{role}-start.zip" for role in ROL
 DATA_OVERLAY = ROOT / "examples" / "careslot-training" / "data-engineer"
 DATA_OVERLAY_DONE = ("BOOK-001", "BOOK-003", "BOOK-004")
 DATA_ZIP = ROOT / "public" / "careslot-data-engineer-start.zip"
+# Each start zip's README.md: what that zip holds and the role's next step (the example's own README describes the
+# finished example and links paths a trainee's copy doesn't have).
+TRAINING = ROOT / "examples" / "careslot-training"
+START_README = {role: TRAINING / role / "README.md" for role in ("developer", "data-engineer", *ROLE_STARTS)}
 _SKIP_NAMES = ("__pycache__", ".ruff_cache", ".DS_Store", "node_modules", ".venv", "db.sqlite3", "graphify-out")
 _COPY_SKIP = shutil.ignore_patterns("__pycache__", ".ruff_cache", ".DS_Store", "node_modules", ".venv", "db.sqlite3", "graphify-out")
 MODULE = "careslot"
@@ -85,12 +90,14 @@ BEFORE_CR_001 = [
      "An SMS reminder is sent 2 hours before each appointment. *(changed by CR-001: was 24 hours)*",
      "An SMS reminder is sent 24 hours before each appointment."),
     ("docs/requirements/PRD.md", "D -. 2 h before .->", "D -. 24 h before .->"),
+    ("docs/requirements/PRD.md", "E --> F[Cancel with reason]", "E --> F[Cancel]"),
     ("docs/requirements/PRD.md",
      "| 4 | Since CR-001 the reminder arrives 2 hours before the visit — exactly when online cancelling closes (BR-005), "
      "so the SMS can't offer a working cancel link. Move the cut-off, send the reminder earlier, or make the SMS link "
      "call the front desk? *(raised by CR-001)* | Clinic manager | Before the reminder task ships |\n", ""),
     ("docs/requirements/PRD.md", "FR-BOOK-001 – FR-BOOK-004,", "FR-BOOK-001 – FR-BOOK-003,"),
     ("docs/arch-docs/careslot/ARCH-CARESLOT-v1.0.md", "| Version | 1.0 (updated for CR-001 on 2026-11-30) |", "| Version | 1.0 |"),
+    ("docs/arch-docs/careslot/ARCH-CARESLOT-v1.0.md", "| Sources | BRD.md v1.0, PRD.md v1.1 |", "| Sources | BRD.md v1.0, PRD.md v1.0 |"),
     ("docs/arch-docs/careslot/ARCH-CARESLOT-v1.0.md", "Book, cancel (with reason),", "Book, cancel,"),
     ("docs/arch-docs/careslot/ARCH-CARESLOT-v1.0.md", "FR-BOOK-002, FR-BOOK-003, FR-BOOK-004 |", "FR-BOOK-002, FR-BOOK-003 |"),
     ("docs/arch-docs/careslot/ARCH-CARESLOT-v1.0.md", "status (booked / cancelled / no_show), cancel_reason |",
@@ -156,6 +163,11 @@ def _git(cwd: Path, *args: str) -> None:
 def before_cr_docs(root: Path, repo: Path) -> None:
     """repo/docs = root's docs as they were before CR-001 (no change-requests, no dev tasks re-planned)."""
     shutil.copytree(root / "docs", repo / "docs", ignore=shutil.ignore_patterns("change-requests", *_SKIP_NAMES))
+    undo_cr_001(repo)
+
+
+def undo_cr_001(repo: Path) -> None:
+    """Turn repo/docs (the docs as they are now) back into the docs as they were before CR-001."""
     for rel, now, before in BEFORE_CR_001:
         p = repo / rel
         text = p.read_text(encoding="utf-8")
@@ -177,8 +189,7 @@ def build_cr(root: Path) -> cr_format.ChangeRequest:
         shutil.copytree(root / "docs", repo / "docs", ignore=shutil.ignore_patterns("change-requests", *_SKIP_NAMES))
         with _cwd(repo):
             d = crm.diff_ids("HEAD")
-    record = cr_format.ChangeRequest(CR["id"], CR["title"], CR["date"], changed_ids=d["changed"], added_ids=d["added"],
-                                     removed_ids=d["removed"], files=d["files"], reason=CR["reason"])
+    record = crm.record_from_diff(CR["id"], CR["title"], CR["date"], d, CR["reason"])   # + related_ids
     cr_format.write_cr(root / "docs" / "change-requests" / f"{CR['id']}.json", record)
     return record
 
@@ -206,6 +217,31 @@ def _pack_target(rel: Path) -> str:
     return Path("docs/requirements/sources", *rel.parts).as_posix()
 
 
+_LOCAL_OUTPUT = {"graphify-out", "__pycache__", ".DS_Store", ".ruff_cache", ".pytest_cache", "node_modules", ".venv"}
+
+
+def _git_list(src: Path, *paths: str) -> list[str]:
+    """The git-tracked files under `src`, relative to it. Only tracked files ship: an untracked file (a stray, local
+    tool output) never lands in a zip, and `--check` names it (`_strays`)."""
+    out = subprocess.run(["git", "ls-files", "-z", "--", *(paths or (".",))], cwd=src, check=True,
+                         capture_output=True).stdout.decode()
+    return sorted(r for r in out.split("\0") if r and not _LOCAL_OUTPUT & set(Path(r).parts))
+
+
+def _git_files(src: Path, *paths: str, read_from: Path | None = None) -> dict[str, bytes]:
+    """`_git_list(src)` with each file's bytes, read from `read_from` (a scratch copy in --check) or `src`."""
+    base = read_from or src
+    return {r: (base / r).read_bytes() for r in _git_list(src, *paths) if (base / r).is_file()}
+
+
+def _strays() -> list[str]:
+    """Untracked (not ignored) files in the folders the zips are built from — they would not ship."""
+    dirs = [str(d.relative_to(ROOT)) for d in (EXAMPLE, PACK, TRAINING)]
+    out = subprocess.run(["git", "ls-files", "-z", "--others", "--exclude-standard", "--", *dirs], cwd=ROOT,
+                         check=True, capture_output=True).stdout.decode()
+    return [f"(untracked, in no zip — git add or delete it) {r}" for r in sorted(out.split("\0")) if r]
+
+
 def pack_zip_bytes(pack: Path) -> bytes:
     """careslot-client-pack.zip — what the team receives on day one (no later/), byte-for-byte
     reproducible (sorted entries, fixed timestamps). Unzipped in the repository root."""
@@ -213,13 +249,13 @@ def pack_zip_bytes(pack: Path) -> bytes:
     import zipfile
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        for f in sorted(p for p in pack.rglob("*") if p.is_file() and p.name != ".DS_Store"
-                        and "later" not in p.relative_to(pack).parts      # the CR email arrives later
-                        and not {"graphify-out", "__pycache__"} & set(p.relative_to(pack).parts)):   # local tool output
-            info = zipfile.ZipInfo(_pack_target(f.relative_to(pack)), date_time=(2026, 11, 23, 0, 0, 0))
+        for rel, data in sorted(_git_files(PACK, read_from=pack).items()):
+            if Path(rel).parts[0] == "later":                                  # the CR email arrives later
+                continue
+            info = zipfile.ZipInfo(_pack_target(Path(rel)), date_time=(2026, 11, 23, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
-            z.writestr(info, f.read_bytes())
+            z.writestr(info, data)
     return buf.getvalue()
 
 
@@ -237,26 +273,17 @@ def _zip(files: dict[str, bytes]) -> bytes:
     return buf.getvalue()
 
 
-def _tracked(example: Path, *paths: str) -> dict[str, bytes]:
-    out = subprocess.run(["git", "ls-files", "-z", "--", *(paths or (".",))], cwd=example, check=True,
-                         capture_output=True).stdout.decode()
-    return {r: (example / r).read_bytes() for r in sorted(out.split("\0"))
-            if r and (example / r).is_file() and not {"graphify-out", "__pycache__"} & set(Path(r).parts)}
-
-
-def _pack_sources(pack: Path) -> dict[str, bytes]:
+def _pack_sources(pack: Path = PACK) -> dict[str, bytes]:
     """The client pack at its project paths (no later/: the change request arrives mid-build)."""
-    return {_pack_target(f.relative_to(pack)): f.read_bytes()
-            for f in sorted(p for p in pack.rglob("*") if p.is_file() and p.name != ".DS_Store"
-                            and "later" not in p.relative_to(pack).parts
-                            and not {"graphify-out", "__pycache__"} & set(p.relative_to(pack).parts))}
+    return {_pack_target(Path(rel)): data for rel, data in _git_files(PACK, read_from=pack).items()
+            if Path(rel).parts[0] != "later"}
 
 
 def dev_files(example: Path, pack: Path) -> dict[str, bytes]:
     """The team repository as developers receive it: the client pack's notes and old-system export (the real
     repository has them from day one) plus the example's tracked files (git ls-files: no caches, no build
-    output, no local tool output)."""
-    return {**_pack_sources(pack), **_tracked(example)}
+    output, no local tool output), with the start README instead of the finished example's."""
+    return {**_pack_sources(pack), **_git_files(example), "README.md": START_README["developer"].read_bytes()}
 
 
 def dev_zip_bytes(example: Path, pack: Path = PACK) -> bytes:
@@ -265,24 +292,38 @@ def dev_zip_bytes(example: Path, pack: Path = PACK) -> bytes:
 
 
 def data_engineer_zip_bytes(example: Path, pack: Path = PACK, overlay: Path = DATA_OVERLAY) -> bytes:
-    """careslot-data-engineer-start.zip — the developer start with BOOK-001/003/004 built (the overlay's files)
-    and marked Done: PLAT-004's import needs the double-booking rule BOOK-004 adds."""
+    """careslot-data-engineer-start.zip — the developer start with BOOK-001/003/004 built (the overlay's tracked
+    files, its README included) and marked Done: PLAT-004's import needs the double-booking rule BOOK-004 adds."""
     files = dev_files(example, pack)
-    files.update({f.relative_to(overlay).as_posix(): f.read_bytes() for f in sorted(overlay.rglob("*"))
-                  if f.is_file() and f.name != ".DS_Store" and "__pycache__" not in f.parts})
+    files.update(_git_files(overlay))
     rel = "docs/dev-tasks/careslot/booking-tasks.csv"
     with tempfile.TemporaryDirectory() as tmp:
         csv_path = Path(tmp) / "booking-tasks.csv"
         csv_path.write_bytes(files[rel])
         for task_id in DATA_OVERLAY_DONE:
             tasks.set_cells(csv_path, task_id, {"status": "Done"})
+        tasks.set_cells(csv_path, "EPIC-BOOKING", {"status": "In Progress"})   # some of its tasks Done, not all
         files[rel] = csv_path.read_bytes()
     return _zip(files)
 
 
-def role_zip_bytes(example: Path, pack: Path, prefixes: tuple[str, ...]) -> bytes:
-    """careslot-<role>-start.zip — the client pack plus the example's tracked files under `prefixes`."""
-    return _zip({**_pack_sources(pack), **_tracked(example, *prefixes)})
+def role_files(example: Path, pack: Path, role: str) -> dict[str, bytes]:
+    """The client pack plus the example's tracked docs under the role's prefixes, as they were before CR-001
+    (CR-001 arrives after the tasks are planned, so no upstream role has seen it), and the role's start README."""
+    docs = {r: d for r, d in _git_files(example, "docs").items() if not r.startswith("docs/change-requests/")}
+    with tempfile.TemporaryDirectory(prefix="nexus-example-role-") as tmp:
+        repo = Path(tmp)
+        for r, data in docs.items():
+            (repo / r).parent.mkdir(parents=True, exist_ok=True)
+            (repo / r).write_bytes(data)
+        undo_cr_001(repo)
+        before = {r: (repo / r).read_bytes() for r in docs if r.startswith(ROLE_STARTS[role])}
+    return {**_pack_sources(pack), **before, "README.md": START_README[role].read_bytes()}
+
+
+def role_zip_bytes(example: Path, pack: Path, role: str) -> bytes:
+    """careslot-<role>-start.zip — unzipped in an empty repository root."""
+    return _zip(role_files(example, pack, role))
 
 
 def main(argv=None) -> int:
@@ -295,10 +336,14 @@ def main(argv=None) -> int:
         PACK_ZIP.write_bytes(pack_zip_bytes(PACK))
         DEV_ZIP.write_bytes(dev_zip_bytes(EXAMPLE))
         DATA_ZIP.write_bytes(data_engineer_zip_bytes(EXAMPLE))
-        for role, prefixes in ROLE_STARTS.items():
-            ROLE_ZIP[role].write_bytes(role_zip_bytes(EXAMPLE, PACK, prefixes))
-        print(f"rebuilt generated parts of {EXAMPLE.relative_to(ROOT)}, {PACK.relative_to(ROOT)}, "
-              f"{PACK_ZIP.relative_to(ROOT)} and {DEV_ZIP.relative_to(ROOT)}")
+        for role in ROLE_STARTS:
+            ROLE_ZIP[role].write_bytes(role_zip_bytes(EXAMPLE, PACK, role))
+        zips = [PACK_ZIP, DEV_ZIP, DATA_ZIP, *ROLE_ZIP.values()]
+        print(f"rebuilt generated parts of {EXAMPLE.relative_to(ROOT)} and {PACK.relative_to(ROOT)}, and "
+              f"{len(zips)} zips: " + ", ".join(str(z.relative_to(ROOT)) for z in zips))
+        strays = _strays()
+        if strays:
+            print("not shipped:\n  " + "\n  ".join(strays), file=sys.stderr)
         return 0
 
     def tree_diff(built: Path, committed: Path) -> list[str]:
@@ -320,9 +365,10 @@ def main(argv=None) -> int:
             new.append(str(DEV_ZIP.relative_to(ROOT)))
         if not (DATA_ZIP.is_file() and DATA_ZIP.read_bytes() == data_engineer_zip_bytes(EXAMPLE)):
             new.append(str(DATA_ZIP.relative_to(ROOT)))
-        for role, prefixes in ROLE_STARTS.items():
-            if not (ROLE_ZIP[role].is_file() and ROLE_ZIP[role].read_bytes() == role_zip_bytes(EXAMPLE, PACK, prefixes)):
+        for role in ROLE_STARTS:
+            if not (ROLE_ZIP[role].is_file() and ROLE_ZIP[role].read_bytes() == role_zip_bytes(EXAMPLE, PACK, role)):
                 new.append(str(ROLE_ZIP[role].relative_to(ROOT)))
+        new += _strays()
     if diffs or new:
         print("example out of date — run python3 scripts/build_example.py:\n  " + "\n  ".join(diffs + new), file=sys.stderr)
         return 1

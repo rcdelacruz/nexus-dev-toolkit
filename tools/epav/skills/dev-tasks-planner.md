@@ -12,7 +12,7 @@ Example: `/dev-tasks-planner billing based on docs/arch-docs/billing/`
 
 `<module>` is the app folder the architecture lives in (`docs/arch-docs/<module>/`, e.g. `careslot`, or `core` / `inventory` on a multi-app product). **The epics come from the architecture, not from the requirements:** run `ingest_architecture_doc` with `module=<module>` and use its `epics` (one per epic ADR file — id, name, slug, the story/requirement IDs it covers). Each epic becomes one CSV, `docs/dev-tasks/<module>/<epic-slug>-tasks.csv`, and its rows trace to that epic's IDs. Requirements are product-wide, in `docs/requirements/`. Designs in `docs/designs/<module>/` may have no `design.json` (copied straight from Claude Design or Figma Make) — use the `ingest_design_export` preview for screen DES IDs.
 
-**Change-request mode:** `/dev-tasks-planner cr <CR-id>` — after `/change-request` has recorded `docs/change-requests/<CR-id>.json`. If the record has `updates` and the rows for its earlier IDs were already re-planned, re-plan only the rows for the latest update's `ids` (say so). Run the `trace_tasks` MCP tool with `cr_id=<CR-id>`: it returns the exact rows (file + task_id) that trace to the IDs the change request changed, added or removed. Re-plan **only those rows** (and add rows for added IDs); every other row stays byte-for-byte as it is. The PLAN lists each affected row with the ID that pulled it in; nothing outside that list may change. Requirements that were removed turn their rows `Blocked` (citing the CR) rather than deleting them, unless the user says to delete.
+**Change-request mode:** `/dev-tasks-planner cr <CR-id>` — after `/change-request` has recorded `docs/change-requests/<CR-id>.json`. Run the `trace_tasks` MCP tool with `cr_id=<CR-id>`: it returns the exact rows (file + task_id) that trace to the IDs the change request changed, added or removed, and to the platform areas it changed — for the **whole record**, every update included; each row's `ids` say what pulled it in (an ID, or `platform: <area>`). If the record has `updates` and the rows for its earlier IDs were already re-planned, keep only the rows whose `ids` include one of the latest update's `ids`, or `platform: <area>` for one of its `platform_areas` (say so). A change to the **platform document** (`platform_areas` in the record) re-plans the DevOps rows built on those areas: re-read the area in `load_platform` and update what each row builds. Re-plan **only those rows** (and add rows for added IDs); every other row stays byte-for-byte as it is. The PLAN lists each affected row with the ID that pulled it in; nothing outside that list may change. Requirements that were removed turn their rows `Blocked` (citing the CR) rather than deleting them, unless the user says to delete.
 
 It can also be pointed at existing CSVs to re-evaluate/correct them (as opposed to generating new ones from a blank slate) — e.g. `/dev-tasks-planner re-evaluate docs/dev-tasks/billing/*.csv against docs/arch-docs/billing/`. The EVALUATE/PLAN/APPLY/VALIDATE shape is the same either way; APPLY edits existing rows instead of writing a new file.
 
@@ -74,7 +74,15 @@ Epics/CSVs:   <one line per epic → output filename>
 Repo state:   <per-component: file(s) found, built/partial/absent, wired/stub/no-op — the evidence, not conclusions>
 Doc gaps:     <stale ADRs, unresolved Open Questions, contradictions found>
 Constraints:  <schema/format precedents found in sibling CSVs>
+Blockers:      none | [BLOCKED] / [ROADBLOCK] <what> — <why> — clears it: <who> — <checked | not checked>
 ```
+
+**Blockers** — every output of this command ends with them, `none` when there are none. A blocker is what only someone
+else can clear: an Open Question (`OQ-…`, `OQ-P<n>`) a task depends on, a story or requirement no epic covers (the
+architect), code another team owns that isn't there yet. A gap you can fill yourself is an issue, not a blocker.
+`[BLOCKED]` — this step can't go on until it's cleared. `[ROADBLOCK]` — the CSV can be written (the row goes `Blocked`
+with its Fallback), but the developer will stop on it. Each names what, why, who clears it and `checked` (what you read)
+or `not checked`.
 
 Do NOT plan row content or write any CSV yet. End with:
 
@@ -151,6 +159,7 @@ Per-file row plan (for each changed/new row):
   <TASK_ID> — STATUS: <value> — <one-line reason citing the EVALUATE evidence>
 
 Constraints applied: <schema precedent, pattern citations, ADR-staleness caveats from EVALUATE>
+Blockers:      none | <[BLOCKED] / [ROADBLOCK] lines, as in EVALUATE>
 ```
 
 Output as a blueprint. No CSV writes yet. End with:
@@ -176,6 +185,7 @@ APPLY COMPLETE
 Created:   <new files>
 Modified:  <corrected files, rows touched per file>
 Skipped:   <anything intentionally deferred>
+Blockers:  none | <[BLOCKED] / [ROADBLOCK] lines>
 ```
 
 Then prompt to continue to VALIDATE.

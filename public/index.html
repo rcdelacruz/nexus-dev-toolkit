@@ -268,6 +268,11 @@
       transition: all 0.15s;
     }
     .topnav a:hover { color: var(--cyan); border-color: var(--cyan); }
+    /* the NEXUS logo shows in the header once the big logo has scrolled out of view */
+    .topnav a.brand { display: none; align-self: center; margin: -0.3rem auto -0.3rem 0; border: 0; padding: 0; }
+    .topnav a.brand pre { margin: 0; color: var(--cyan); font-family: inherit; font-size: 4.6px; line-height: 1.1; white-space: pre; }
+    .topnav.scrolled a.brand { display: inline-block; animation: brand-in 0.2s ease-out; }
+    @keyframes brand-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 
     .theme-btn {
       background: none;
@@ -297,11 +302,19 @@
 <body>
 
   <nav class="topnav">
+    <a href="#" class="brand" aria-label="nexus — back to top"><pre class="mini-logo" aria-hidden="true">███╗   ██╗███████╗██╗  ██╗██╗   ██╗███████╗
+████╗  ██║██╔════╝╚██╗██╔╝██║   ██║██╔════╝
+██╔██╗ ██║█████╗   ╚███╔╝ ██║   ██║███████╗
+██║╚██╗██║██╔══╝   ██╔██╗ ██║   ██║╚════██║
+██║ ╚████║███████╗██╔╝ ██╗╚██████╔╝███████║
+╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝</pre></a>
     <a href="/docs">docs</a>
+    <a href="/how-it-works">how it works</a>
     <a href="/workflow">workflow</a>
     <a href="/loop-guide">loop guide</a>
     <a href="/cursor">cursor</a>
     <a href="/changelog">changelog</a>
+    <a href="/docs#v4">v4 preview</a>
     <a href="https://github.com/rcdelacruz/nexus-dev-toolkit" target="_blank">GitHub</a>
     <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle light/dark mode"></button>
   </nav>
@@ -353,6 +366,23 @@
     </div>
   </div>
 
+  <div class="install-box" style="border-color: var(--yellow);">
+    <div class="install-label" style="color: var(--yellow);">Preview — nexus v4 (not on PyPI yet)</div>
+    <div class="install-cmd">
+      <code>
+        <span class="prompt">$</span>
+        <span class="cmd"> alias nexus4=</span><span class="url">"uvx --refresh --from 'git+https://github.com/rcdelacruz/nexus-dev-toolkit@v4-preview' nexus"</span>
+      </code>
+      <button class="copy-btn" onclick="copy(this, 'alias nexus4=&quot;uvx --refresh --from \'git+https://github.com/rcdelacruz/nexus-dev-toolkit@v4-preview\' nexus&quot;')">copy</button>
+    </div>
+    <div style="color: var(--muted); font-size: 0.7rem; margin-top: 0.6rem;">
+      Runs as <code style="color:var(--cyan)">nexus4</code>, next to your <code style="color:var(--cyan)">nexus</code> 3, which stays as it is. Roles for the whole team — product owner, architect, designer, tech lead, developer, DevOps, data — each with a guide and its training.
+      <a href="/v3-vs-v4" style="color: var(--cyan-dim);">→ v3 vs v4</a> ·
+      <a href="/training" style="color: var(--cyan-dim);">Team Training</a> ·
+      <a href="/docs#v4-roles" style="color: var(--cyan-dim);">roles and guides</a> ·
+      <a href="/example" style="color: var(--cyan-dim);">CareSlot example</a>
+    </div>
+  </div>
   <div class="use-cases">
     <div class="use-cases-label">Workflow</div>
     <div class="uc-grid">
@@ -426,6 +456,8 @@
   <div class="footer">
     <a href="/docs">docs</a>
     &nbsp;·&nbsp;
+    <a href="/how-it-works">how it works</a>
+    &nbsp;·&nbsp;
     <a href="/workflow">workflow</a>
     &nbsp;·&nbsp;
     <a href="/changelog">changelog</a>
@@ -487,6 +519,15 @@
     }
 
     checkForUpdate();
+
+    (function () {   // header logo: shown once the big NEXUS logo is out of view
+      var nav = document.querySelector('.topnav'), logo = document.querySelector('pre.logo');
+      if (!nav || !logo) return;
+      function update() { nav.classList.toggle('scrolled', logo.getBoundingClientRect().bottom < nav.offsetHeight); }
+      window.addEventListener('scroll', update, { passive: true });
+      window.addEventListener('resize', update);
+      update();
+    })();
   </script>
 </body>
 </html>

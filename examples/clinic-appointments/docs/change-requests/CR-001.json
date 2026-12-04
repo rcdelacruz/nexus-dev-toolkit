@@ -25,5 +25,11 @@
     "docs/requirements/PRD.md"
   ],
   "reason": "Clinic manager: 24-hour reminders were forgotten by the next day; no-show reasons are needed for the monthly report.",
+  "related_ids": [
+    "ADR-CARESLOT-E003-001",
+    "DES-002",
+    "DES-003",
+    "E003"
+  ],
   "updates": []
 }

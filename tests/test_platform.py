@@ -56,9 +56,121 @@ def test_only_the_open_production_parts_are_blockers(careslot):
     oq = r["open_questions"][0]
     assert oq["id"] == "OQ-P1" and oq["owner"].startswith("architect") and "Infrastructure as Code" in oq["blocks"]
     blocked = {b["area"] for b in r["blockers"] if b["kind"] == "BLOCKED"}
-    assert blocked == {"Hosting", "Infrastructure as Code", "Database and Backups"}
+    # OQ-P1 also blocks Environments (production), a section rather than an area
+    assert blocked == {"Hosting", "Infrastructure as Code", "Database and Backups", "Environments"}
     assert all("Production" in " ".join(b["open_part"]) for b in r["blockers"])
     assert all(b["clears_it"].startswith("architect") for b in r["blockers"])
+
+
+HOSTING_PROD = "- **Choice**: Production: Docker containers on AWS in the clinic's region — Open — OQ-P1 (which AWS service)"
+
+
+def _oq_section(root: Path, new: str) -> None:
+    p = root / DOC
+    text = p.read_text()
+    p.write_text(text[:text.index("## 6. Open Questions")] + "## 6. Open Questions\n\n" + new)
+
+
+def test_careslot_reads_wrapped_fields_whole_and_names_each_oq_once(careslot):
+    r = _load(careslot)
+    a = r["areas"]
+    assert a["Source Control and CI"]["rationale"].endswith("containers run the PostgreSQL tests (AGENTS.md → `## Commands`).")
+    assert a["Container Registry"]["rationale"].endswith("pull secret from the secret store.")
+    assert a["Deployment Method"]["rationale"].startswith("every release stays a commit in git")   # **Rationale** (note):
+    assert {n for n, x in a.items() if x["state"] == "partly decided"} == {"Hosting", "Infrastructure as Code", "Database and Backups"}
+    assert all(x["state"] == "decided" for n, x in a.items() if n not in ("Hosting", "Infrastructure as Code", "Database and Backups"))
+    assert all(b["what"].count("OQ-P1") == 1 for b in r["blockers"])
+
+
+@pytest.mark.parametrize("choice", ["- **Choice**: Production: TBD",
+                                    "- **Choice**: Production: Open (waiting on the client)",
+                                    "- **Choice**: Production: Docker containers on AWS in the clinic's region —\n  Open — OQ-P1 (which AWS service)"])
+def test_an_open_production_choice_is_never_reported_decided(careslot, choice):
+    _rewrite(careslot, HOSTING_PROD, choice)
+    r = _load(careslot)
+    assert r["areas"]["Hosting"]["state"] == "partly decided"
+    assert any(b["area"] == "Hosting" and b["kind"] == "BLOCKED" for b in r["blockers"])
+    if "OQ-P1" in choice:
+        assert r["areas"]["Hosting"]["open_questions"] == ["OQ-P1"] and r["problems"] == []
+    else:
+        assert any(p["rule"] == "P2" and p["text"].startswith("Hosting:") for p in r["problems"])
+
+
+def test_open_source_and_a_closed_oq_are_not_open(careslot):
+    _rewrite(careslot, "- **Choice**: The platform's Prometheus, Alertmanager and Grafana;",
+             "- **Choice**: Open-source Prometheus, Alertmanager and Grafana, self-hosted;")
+    _rewrite(careslot, "- **Choice**: GitHub, with GitHub Actions for CI",
+             "- **Choice**: GitHub, with GitHub Actions for CI (settled in OQ-P2, closed 2026-11-01)")
+    _rewrite(careslot, "- **Choice**: The platform's secret store", "- **Choice**: The platform's secret store (OQ-P3)")
+    _rewrite(careslot, "Planned when staging is live.", "Planned when staging is live.\n- ~~**OQ-P3**~~ — secrets. Closed 2026-10-01.")
+    r = _load(careslot)
+    for name in ("Observability", "Source Control and CI", "Secrets"):
+        assert r["areas"][name]["state"] == "decided" and r["areas"][name]["open_questions"] == []
+    assert r["problems"] == []
+    assert {b["area"] for b in r["blockers"]} == {"Hosting", "Infrastructure as Code", "Database and Backups", "Environments"}
+    assert platform.is_open("Production: Open — OQ-P4") and platform.is_open("EKS, to be settled in OQ-P4")
+    assert not platform.is_open("Open Policy Agent for admission") and not platform.is_open("HTTPS only, open to the internet")
+
+
+@pytest.mark.parametrize("section", [
+    "| ID | Question | Owner | Blocks |\n|---|---|---|---|\n"
+    "| OQ-P1 | Production on AWS: ECS or EKS? | Dr. Reyes, clinic IT | Hosting (production), IaC (production) |\n",
+    "### OQ-P1 — Production on AWS\n\n- Question: ECS or EKS, IaC tool, backups.\n"
+    "- Owner: Dr. Reyes, clinic IT\n- Blocks: Hosting (production), IaC (production)\n",
+    "- **OQ-P1** — Production on AWS: ECS or EKS?\n  - **Owner**: Dr. Reyes, clinic IT\n  - **Blocks**: Hosting (production), IaC (production)\n",
+    "- **OQ-P1** — AWS compute. Owner: Dr. Reyes, clinic IT; Blocks: Hosting (production), IaC (production).\n",
+])
+def test_open_question_owner_and_blocks_in_any_layout(careslot, section):
+    _oq_section(careslot, section)
+    r = _load(careslot)
+    assert [(q["id"], q["owner"], q["blocks"]) for q in r["open_questions"]] == \
+        [("OQ-P1", "Dr. Reyes, clinic IT", "Hosting (production), IaC (production)")]
+    assert r["problems"] == []
+    assert {b["clears_it"] for b in r["blockers"]} == {"Dr. Reyes, clinic IT"}
+
+
+def test_p5_wants_owner_and_blocks_and_p2_wants_the_cited_question_to_exist(careslot):
+    _oq_section(careslot, "- **OQ-P1** — Production on AWS: ECS or EKS? Owner: architect.\n")
+    assert [(p["rule"], p["text"]) for p in _load(careslot)["problems"]] == \
+        [("P5", "OQ-P1: doesn't say which areas or tasks it blocks")]
+    _oq_section(careslot, "None right now.\n")
+    r = _load(careslot)
+    assert {(p["rule"], p["text"].split(":")[0]) for p in r["problems"]} == \
+        {("P2", "Hosting"), ("P2", "Infrastructure as Code"), ("P2", "Database and Backups")}
+    assert all("OQ-P1, which Open Questions doesn't list" in p["text"] for p in r["problems"])
+
+
+def test_p4_wants_every_environment_to_say_where_how_and_who(careslot):
+    _rewrite(careslot, "| Production | AWS, clinic's region — OQ-P1 | OQ-P1 | OQ-P1 | OQ-P1 | real patient data |",
+             "| Production | | | | | real patient data |")
+    r = _load(careslot)
+    assert [(p["rule"], p["text"]) for p in r["problems"]] == \
+        [("P4", "Environments: Production: doesn't say where it runs, how a change reaches it, who approves it")]
+
+
+def test_two_types_in_one_area_are_a_problem_not_ignored(careslot):
+    _rewrite(careslot, "- **Type**: Prescribed\n- **Source**: team-constraints.md, \"Hosting\"\n",
+             "- **Type**: Prescribed\n- **Source**: team-constraints.md, \"Hosting\"\n- **Type**: Decision\n- **Rationale**: ours\n")
+    r = _load(careslot)
+    assert r["areas"]["Hosting"]["types"] == ["Prescribed", "Decision"]
+    assert [p["rule"] for p in r["problems"] if p["text"].startswith("Hosting:")] == ["P3"]
+
+
+def test_a_choice_table_is_read(careslot):
+    _rewrite(careslot, "- **Choice**: The platform's secret store, synced into `careslot-staging` by External Secrets Operator; never in git",
+             "| Environment | Choice |\n|---|---|\n| Staging | External Secrets Operator |\n| Production | Open — OQ-P1 |")
+    r = _load(careslot)
+    s = r["areas"]["Secrets"]
+    assert s["choices"] == ["Staging: External Secrets Operator", "Production: Open — OQ-P1"]
+    assert s["state"] == "partly decided" and s["open_questions"] == ["OQ-P1"] and r["problems"] == []
+
+
+def test_the_tool_documents_every_state_and_status():
+    m = FastMCP("t")
+    platform.register_platform_tool(m)
+    text = m._tool_manager._tools["load_platform"].description
+    for word in ("partly decided", "undecided", "not used", "ambiguous", "not_found", "partial"):
+        assert word in text
 
 
 def test_no_platform_document_blocks_devops(tmp_path):
@@ -151,3 +263,11 @@ def test_architect_writes_the_platform_document_and_devops_never_redecides_it():
     assert "load_platform" in (SKILLS / "scaffold.md").read_text() and "load_platform" in (SKILLS / "dev-tasks-planner.md").read_text()
     agent = (ROOT / "tools" / "agents" / "deployment-reviewer.md").read_text()
     assert "platform-departure" in agent and "platform-gap" in agent
+
+
+def test_an_open_question_blocking_a_section_blocks_it_too(careslot):
+    """Before: OQ-P1's "Blocks: … Environments (production)" made no blocker — only areas did."""
+    r = _load(careslot)
+    env = [b for b in r["blockers"] if b["area"] == "Environments"]
+    assert len(env) == 1 and env[0]["what"] == "Environments (production) waits on OQ-P1"
+    assert env[0]["clears_it"].startswith("architect") and env[0]["open_part"] == ["Production"]

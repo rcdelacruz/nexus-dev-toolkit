@@ -22,7 +22,8 @@ The reviewer checks the change against what the project decided, not only agains
 - **Requirements** — the files in `docs/requirements/` that hold those trace IDs (`grep -rl "US-003" docs/requirements`).
 - **Platform** — the product's platform document (`load_platform` → `file`): the architect's hosting, CI, registry,
   deployment, secrets, networking and observability choices, and its `departures`. The reviewer checks the change
-  against it — it decides, not the reviewer's own preference.
+  against it — it decides, not the reviewer's own preference. `not_found` → tell the agent there is none (it reviews
+  from the files and says so); `ambiguous` → pass both `files` and say the architect must keep one.
 - **Architecture** — the epic's ADR file(s) and the ARCH doc in `docs/arch-docs/<module>/` (`ingest_architecture_doc` with `module=` lists them); the decisions are the `**Choice**` lines.
 - **Design** — for UI changes: `docs/designs/<module>/design.json` (screens by DES ID, tokens) or the exported frames and the token file the scaffold uses.
 - **Rules** — `AGENTS.md` (Commands, Coding standards, Design system) and `knowledge/rules/`.

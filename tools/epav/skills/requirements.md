@@ -11,7 +11,14 @@
 - Follow `docs/requirements/REQUIREMENTS-GUIDE.md` — its ID patterns, its rules and their severities. If the file doesn't exist, nexus's defaults apply (same rules); say so once.
 - Use the project's **existing** ID scheme. Never renumber an existing requirement: a changed requirement keeps its ID (that's what `/change-request` records).
 - Never invent requirements, numbers or acceptance criteria. Anything missing from the source is a question for the user, listed in the plan.
-- Write only under `docs/requirements/`. Never touch code, `docs/arch-docs/` or `docs/designs/`.
+- Write only under `docs/requirements/`. Never touch code or `docs/designs/`, and never edit anything in `docs/arch-docs/` — the one exception is moving a misplaced requirements file out of it (`git mv`, listed under **Move** in the plan, see APPLY).
+- **Client sources** — files the user gives from outside the repo (client notes, emails, briefs, their standards and constraints, exports) are copied unchanged into `docs/requirements/sources/`. That's where `/architect` reads what the client prescribes and what a Prescribed choice cites as its source.
+- **Blockers** — every output of this command ends with them, `none` when there are none. A blocker is what only someone
+  else can clear: a fact only the client or a stakeholder can give, two sources that contradict each other, a source
+  that was named but isn't there. A gap you can fill from the sources is an issue, not a blocker. `[BLOCKED]` — this step
+  can't go on until it's cleared; `[ROADBLOCK]` — the document can be written (the item goes to Open Questions), but a
+  later step (the PRD, the architecture, a task) will stop on it. Each names what, why, who clears it (client, product
+  owner, a named stakeholder) and `checked` (what you read) or `not checked`.
 - **Never commit, push or open a pull request.** Write the files, check them, then stop: the user reviews the changes (`git diff`) and runs `/commit` (it makes a branch when they're on `main`) and then `/create-pr`.
 - **Start from the team's latest docs.** First `git fetch -q origin` (skip it when `git remote` prints nothing). If `git rev-list --count HEAD..origin/main` is above 0, say how many commits behind they are and that they should pull `main` first (`git switch main && git pull`) — then wait for them.
 
@@ -30,6 +37,7 @@ Existing IDs:      <counts per kind, highest number>
 New in source:     <count, by kind>
 Misplaced files:   <BRD/PRD files under docs/arch-docs/, or none>
 Gaps:              <requirements without acceptance criteria, NFRs without a number, ambiguities>
+Blockers:          none | [BLOCKED] / [ROADBLOCK] <what> — <why> — clears it: <who> — <checked | not checked>
 ```
 
 ## PLAN
@@ -43,7 +51,9 @@ Write:     docs/requirements/<file>.md   (new | updated)
 IDs:       <new IDs to assign, one line each: ID — statement>
 Kept:      <existing IDs unchanged>
 Move:      <misplaced file → docs/requirements/ (git mv), or none>
+Sources:   <client files → docs/requirements/sources/<name>, or none>
 Questions: <every gap the user must answer before APPLY>
+Blockers:  none | <[BLOCKED] / [ROADBLOCK] lines, as in EVALUATE>
 ```
 
 > Plan ready. Reply **go** to write these files, or answer the questions first.
@@ -55,7 +65,8 @@ clear go — measured on /design: "only the Booking epic's screens this time" wa
 
 1. Stay on the current branch — don't create one (`/commit` does, when the user commits).
 2. Write the Markdown files. One requirement per line or table row: `ID — statement`, then its acceptance criteria (`AC-…` or a bullet list). Keep original `.docx`/`.pdf` next to the Markdown copy.
-3. `git mv` misplaced requirement files out of `docs/arch-docs/`.
+3. Copy the client's source files into `docs/requirements/sources/`, unchanged.
+4. `git mv` misplaced requirement files out of `docs/arch-docs/` (the plan's **Move** line — the only change this command makes there).
 
 ## VALIDATE
 
@@ -76,7 +87,8 @@ REQUIREMENTS — VALIDATE COMPLETE
 ────────────────────────────────
 IDs written:   <count, by kind>
 Checks:        <rule → PASS / FIXED / BACKLOG>
-Next:           review the changes (`git diff`), then `/commit` and `/create-pr`
+Blockers:      none | <[BLOCKED] / [ROADBLOCK] lines>
+Next:           review the changes (`git status` lists the new files — open them; `git diff` shows edits to existing ones), then `/commit` and `/create-pr`
 ```
 
 Next step for the architect: `/architect <app>` — it splits the product into epics.

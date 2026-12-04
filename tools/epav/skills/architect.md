@@ -17,8 +17,8 @@
   Code, Secrets, Database and Backups, Networking and TLS, Observability, Access and Approvals), plus the Environments
   table and the Pipeline. DevOps builds exactly what it says and never re-decides it, so leave nothing to guess. What
   the client prescribes (their cloud, CI, security standard, a contract) is `Type: Prescribed` with the `Source` — the
-  document in `docs/requirements/sources/` or the client's standard that says it; never call a choice prescribed
-  without one. Your own choices are `Type: Decision` with an ADR or a Rationale. What you can't decide yet is
+  client's document that says it (kept in `docs/requirements/sources/`, where `/brd` and `/requirements` copy the
+  client's files) or the client's standard by name; never call a choice prescribed without one. Your own choices are `Type: Decision` with an ADR or a Rationale. What you can't decide yet is
   `Choice: Open — OQ-P<n>`, with the question in Open Questions: its owner and the areas and tasks it blocks. The app
   doc's Deployment Topology cites the platform document instead of repeating it.
 - **Epics:** each epic is one ADR file `ADR-<PROJECT>-E<NNN>-<Epic-Name>-v<N>.md` starting with an `Epic: E<NNN> — <name>` line and a `Covers:` line listing its user stories and functional requirements. Every user story and functional requirement belongs to exactly one epic (shared rules such as NFRs may be cited by several). Epic IDs are never renumbered.
@@ -30,8 +30,11 @@
 
 1. Read the guide. Read `docs/requirements/` (BRD, PRD, any imported requirements) and list every requirement ID with its kind.
 2. Run `ingest_architecture_doc` with `module=<app>`, `save_summary=false`: current sections found/missing, the stack and `stack_source`, ADR IDs, the current `epics`, skipped (misplaced) files.
-   Run `load_platform`: the platform document's areas and their state, open questions, problems — or `not_found`.
-   Read what the client prescribes for hosting, CI, security and operations in `docs/requirements/sources/`.
+   Run `load_platform`: the platform document's areas and their state, open questions, problems — or `not_found`
+   (none yet: you write it). `ambiguous` (two platform documents, its `files` lists them) → keep one; name the other in
+   the plan for removal — never write a third.
+   Read what the client prescribes for hosting, CI, security and operations: the files in `docs/requirements/sources/`
+   and any the user names. No such folder and none named → ask for the client's constraints; never assume there are none.
 3. If designs already exist in `docs/designs/<app>/` (with or without `design.json`), note their screens and the export's framework — the design must be buildable on the chosen stack (the stack decides; the export's framework doesn't).
 
 ```
@@ -47,7 +50,17 @@ Uncovered IDs:      <requirement IDs no section or ADR covers>
 Platform doc:       <file, areas decided / partly / open>  |  none yet
 Client prescribes:  <each prescription → its source>
 Pattern conflicts:  <team patterns the current design breaks>
+Blockers:           none
+                    | [BLOCKED]   <what> — <why the document can't be written> — clears it: <who> — <checked: … | not checked>
+                    | [ROADBLOCK] <what> — <what it stops later (DevOps, a task)> — clears it: <who> — ask now
 ```
+
+**Blockers** — every output of this command ends with them, `none` when there are none. A blocker is what only someone
+else can clear: a decision only the client or product owner can make (an unanswered client constraint, a requirement
+that contradicts another), a missing source the document must cite. A gap you can fill yourself is an issue, not a
+blocker. `[BLOCKED]` — this step can't go on until it's cleared. `[ROADBLOCK]` — the document can be written, but a later
+step will stop on it (each platform `OQ-P<n>` is one: DevOps is stopped by it). Each names what, why, who clears it and
+`checked` (what you read) or `not checked`.
 
 ## PLAN
 
@@ -66,6 +79,7 @@ Per client:   <web / mobile / API → stack>
 Platform:     docs/arch-docs/ARCH-<PROJECT>-PLATFORM-v<N>.md (new | new version | edit) — each area → choice →
               Prescribed (source) / Decision (ADR or rationale) / Open (OQ-P<n>: owner, blocks); environments; pipeline
 Questions:    <anything only the user can decide>
+Blockers:     none | <[BLOCKED] / [ROADBLOCK] lines, as in EVALUATE>
 ```
 
 > Plan ready. Reply **go** to write these files, or give feedback.
@@ -83,10 +97,15 @@ clear go — measured on /design: "only the Booking epic's screens this time" wa
 
 ## VALIDATE
 
-1. Run `ingest_architecture_doc` again (`module=<app>`, `save_summary=false`): `required_sections_missing` must be empty, `stack_source` must be `choices`, and `epics` lists every epic.
-2. Run `load_platform`: `sections_missing` and `areas_missing` empty, and every entry in `problems` (rules P1–P5) fixed.
-   Its `blockers` are what DevOps will be stopped by — each must be an Open Question with an owner, never a silent gap.
-3. Check every guide rule and report BLOCKER / FIX NOW / BACKLOG — at least: every functional requirement covered (list any ID not cited), every required section present, decisions on Choice lines, an ADR per major decision, pattern breaks justified by an ADR, each client's stack stated and consistent with the design, every NFR ID in NFR Fulfillment, every user story and functional requirement in exactly one epic (A9), and the platform rules P1–P6.
+1. Run `ingest_architecture_doc` again (`module=<app>`, `save_summary=false`): `status` must be `ok` — every entry in
+   `documents[]` that has a `required_sections_missing` list (the architecture documents; ADR files have none) has it
+   empty — `stack_source` must be `choices`, and `epics` lists every epic.
+2. Run `load_platform`: `status` `ok` (`sections_missing` and `areas_missing` empty), and every entry in `problems` fixed
+   — each names the guide rule it breaks (P1–P5: sections, areas, Type and Source, Environments, Open Questions). P6
+   is about the app documents, which `load_platform` doesn't read: check it by hand in step 3. Its `blockers` are what DevOps will be stopped by — each must be an Open Question with an owner and the areas
+   or tasks it blocks, never a silent gap.
+3. Check every guide rule and report BLOCKER / FIX NOW / BACKLOG — at least: every functional requirement covered (list any ID not cited), every required section present, decisions on Choice lines, an ADR per major decision, pattern breaks justified by an ADR, each client's stack stated and consistent with the design, every NFR ID in NFR Fulfillment, every user story and functional requirement in exactly one epic (A9), and the platform rules P1–P6 (P1–P5 from `load_platform` → `problems`; P6 by hand: each app's Deployment Topology
+   cites the platform document and doesn't contradict it).
    Versions on Choice lines must work together, not only exist: when one package uses another through an extra or a
    plugin (Celery's Redis transport is `celery[redis]`, which pulls kombu's own redis range), name the extra and check
    the pair against the newer package's declared requirements — `resolve_package_versions` resolves each package on its
@@ -106,7 +125,8 @@ Epics:         <E001 … E0nn, each with its story count>
 ADRs:          <new / total>
 Platform:      <areas decided / partly / open — each open one with its OQ-P and owner>
 Checks:        <rule → PASS / FIXED / BACKLOG>
-Next:           review the changes (`git diff`), then `/commit` and `/create-pr`
+Blockers:      none | <[BLOCKED] / [ROADBLOCK] lines — every open OQ-P with its owner is a [ROADBLOCK]>
+Next:           review the changes (`git status` lists the new files — open them; `git diff` shows edits to existing ones), then `/commit` and `/create-pr`
 ```
 
 Next: designs — `/design <app> --system <design system>`, or a Claude Design / Figma Make export copied into `docs/designs/<app>/` (no command needed). Then the tech lead runs `/scaffold` (Day 0, once) and `/dev-tasks-planner <app>` against that code — one task CSV per epic.

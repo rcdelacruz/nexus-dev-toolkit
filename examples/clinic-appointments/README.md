@@ -10,9 +10,9 @@ Read it in order with [WALKTHROUGH.md](WALKTHROUGH.md), or jump to a file:
 |---|---|---|---|
 | 1. Business requirements | Product owner / BA | `/brd` | [docs/requirements/BRD.md](docs/requirements/BRD.md) — BR-001 … BR-007 |
 | 2. Product requirements | Product owner / BA | `/prd` | [docs/requirements/PRD.md](docs/requirements/PRD.md) — US-001 … US-010, FR-, NFR-, AC- |
-| 3. Architecture and epics | Architect | `/architect careslot` | [docs/arch-docs/careslot/](docs/arch-docs/careslot/) — 9-section doc + one ADR file per epic (E001 Booking, E002 Schedule, E003 Notifications, E004 Platform) |
+| 3. Architecture and epics | Architect | `/architect careslot` | [docs/arch-docs/careslot/](docs/arch-docs/careslot/) — 9-section doc + one ADR file per epic (E001 Booking, E002 Schedule, E003 Notifications, E004 Platform); the platform document [docs/arch-docs/ARCH-CARESLOT-PLATFORM-v1.0.md](docs/arch-docs/ARCH-CARESLOT-PLATFORM-v1.0.md) — CI, registry, deployment, secrets, environments (read with `load_platform`) |
 | 4. Design (optional command) | Designer | `/design careslot --system docs/designs/design-system`, or copy a Claude Design / Figma Make export | [docs/designs/careslot/](docs/designs/careslot/) — 4 frames, tokens, a React export, `design.json`; the design system in [docs/designs/design-system/](docs/designs/design-system/) |
-| 5. Project scaffold (Day 0) | Tech lead | `/scaffold` | the codebase skeleton at the repo root — `careslot/`, the five apps, templates per screen, theme, Docker, CI, `AGENTS.md` |
+| 5. Project scaffold (Day 0) | Tech lead | `/scaffold` | the codebase skeleton at the repo root — `careslot/`, the five apps, templates per screen, theme, demo data, Docker, CI, `AGENTS.md` |
 | 6. Dev tasks | Tech lead | `/dev-tasks-planner careslot` | [docs/dev-tasks/careslot/](docs/dev-tasks/careslot/) — one task file per epic, with `TRACE_IDS` |
 | 7. Build each task | Developers, DevOps and data engineers | `/evaluate`, `/plan`, `/apply`, `/validate` | the code — and, for E004, `deploy/` |
 | 8. Change request | Product owner, then everyone | `/change-request CR-001 "…"` | [docs/change-requests/CR-001.json](docs/change-requests/CR-001.json) |
@@ -51,6 +51,10 @@ export TYPESAFE_API_KEY=<your key>                 # optional: TypeSafe judgment
 ```
 
 Then open Claude Code in `~/careslot` and follow the exercise at the end of the walkthrough.
+
+To run the app (Day 0: every screen on mock data, a mock sign-in): the commands are in
+[AGENTS.md](AGENTS.md) → "Run it locally" — `uv sync`, `npm ci && npm run build:css` (the CSS is build output, not in
+git), `export DJANGO_DEBUG=true DJANGO_DB=sqlite`, `migrate`, `loaddata demo_clinic`, `runserver`.
 
 ## Generated vs written by hand
 

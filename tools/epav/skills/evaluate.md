@@ -43,7 +43,9 @@ a description). Name the kind of work, then read what it needs — read-only, ne
   Decision. An area the task needs that the document leaves open (`undecided`, or the open part of a `partly decided`
   one) is `[BLOCKED]`, cleared by the question's owner; areas the task doesn't need are not its blockers. A
   `departures` entry in a file the task touches means the repository already departs from the document — say so. No
-  platform document (`not_found`) → `[BLOCKED]`, cleared by the architect (`/architect` writes it).
+  platform document (`not_found`) → `[BLOCKED]`, cleared by the architect (`/architect` writes it). Two platform
+  documents (`ambiguous`, its `files` lists both) → `[BLOCKED]`, cleared by the architect (keep one, remove the other) —
+  never pick one yourself.
   Then: which environment, cluster/namespace and apps it touches; their current state (`kubectl get`/`describe`/`logs`,
   the GitOps tool's status); what depends on them. List what the work needs from outside the repository — read access
   to the cluster, a registry it can push to, a secret's path in the store, a namespace, DNS. Check what you can
@@ -54,7 +56,7 @@ a description). Name the kind of work, then read what it needs — read-only, ne
   measures (`MET-` in the BRD) and its definition; sources, grain, date range and time zone; known caveats. Data is read
   from staging or a read replica — never written, never production unless the person says so.
 
-If `load_task` returns a status other than `found` (`empty_fields`, `ambiguous`, `not_found`, `invalid_file`), report it and ask — never fill a blank field or pick a file yourself.
+If `load_task` returns a status other than `found` (`empty_fields`, `ambiguous`, `not_found`, `no_file`, `invalid_file`, `out_of_range`, `error`), report it with its `error` text and ask — never fill a blank field or pick a file yourself. `ambiguous` also covers one task ID repeated in the same file (its `rows` lists both). A found task with `encoding_warning` was not saved as UTF-8: say so in the summary.
 
 **Can this task start?** Run `next_task` with `task_id=<id>` and check its `task`:
 - `ready: false` → name each dependency that isn't Done and its status ("BOOK-004 waits on BOOK-003 — To Do"), and ask whether to start anyway or pick a ready task.
@@ -97,7 +99,7 @@ Leave out the Platform line for work that isn't infrastructure.
 
 Each task gets its own branch, so its pull request holds only this task. Check `git branch --show-current`:
 
-- **On `main`** (or `master`, the repo's default branch) → recommend a new branch named from the task: `<type>/<TASK-ID>-<short-slug>` — `feat` for new behaviour, `fix` for a bug, `refactor`/`test`/`docs` when that's the whole task; the slug is 2–5 lowercase words from the task title, e.g. `feat/BOOK-004-free-slots`. If that name exists, add `-2`, `-3`…. If there are uncommitted changes, say they'll come along to the new branch.
+- **On `main`** (or `master`, the repo's default branch) → recommend a new branch named from the task: `<type>/<TASK-ID>-<short-slug>` — `feat` for new behaviour, `fix` for a bug, `refactor`/`test`/`docs` when that's the whole task; the slug is 2–5 lowercase words from the task title, e.g. `feat/BOOK-001-free-slots`. If that name exists, add `-2`, `-3`…. If there are uncommitted changes, say they'll come along to the new branch.
 - **On a branch whose name has this task's ID** → nothing to do; say so on the Branch line.
 - **On another task's branch** → say so, and recommend finishing that one first (`/commit`), then `git switch main && git pull`, then this task's branch.
 
@@ -107,6 +109,6 @@ Recommend it — don't create it on your own. Create the branch (`git switch -c 
 
 Do NOT plan. Do NOT write code. End with:
 
-> "Ready to /plan. Recommended first: a branch for this task — `feat/BOOK-004-free-slots`; say yes and I'll create it. Then type `/plan` for the implementation blueprint."
+> "Ready to /plan. Recommended first: a branch for this task — `feat/BOOK-001-free-slots`; say yes and I'll create it. Then type `/plan` for the implementation blueprint."
 
-(Leave out the branch sentence when the user is already on this task's branch.)
+(Leave out the branch recommendation when the user is already on this task's branch.)

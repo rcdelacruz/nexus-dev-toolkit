@@ -200,3 +200,74 @@ def test_every_role_guide_has_its_training():
     for page in ("developer-guide", "techlead-guide"):
         assert (pub / f"{page}.html").is_file()
     assert not list(pub.glob("*-training.html"))                             # one page per role, named <role>-guide
+
+
+def test_upstream_role_zips_are_from_before_cr_001():
+    """CR-001 arrives after the tasks are planned, so the architect, designer and tech lead start without it — and
+    without a PRD line pointing at a CR record their zip doesn't hold."""
+    import zipfile
+    for role in ("architect", "designer", "techlead"):
+        z = zipfile.ZipFile(ROOT / "public" / f"careslot-{role}-start.zip")
+        assert not any(n.startswith("docs/change-requests/") for n in z.namelist())
+        prd = z.read("docs/requirements/PRD.md").decode()
+        assert "| Version | 1.0 |" in prd and "AC-016" not in prd and "FR-BOOK-004" not in prd
+        for n in z.namelist():
+            if n.endswith((".md", ".html", ".json")):
+                assert "CR-001" not in z.read(n).decode("utf-8", "replace"), (role, n)
+
+
+def test_every_start_zip_has_its_own_readme():
+    """The example's README describes the finished example; each start zip says what it holds instead."""
+    import zipfile
+    finished = (EXAMPLE / "README.md").read_bytes()
+    for zip_name, role in (("developer", "developer"), ("data-engineer", "data-engineer"), ("architect", "architect"),
+                           ("designer", "designer"), ("techlead", "techlead")):
+        readme = zipfile.ZipFile(ROOT / "public" / f"careslot-{zip_name}-start.zip").read("README.md")
+        assert readme == (ROOT / "examples" / "careslot-training" / role / "README.md").read_bytes() != finished
+
+
+def test_commit_hooks_skip_the_generated_migrations():
+    """pre-commit passes files by name, and ruff then ignores extend-exclude unless --force-exclude is given."""
+    cfg = (EXAMPLE / ".pre-commit-config.yaml").read_text()
+    entries = re.findall(r"entry: (uv run ruff .+)", cfg)
+    assert len(entries) == 2 and all("--force-exclude" in e for e in entries)
+
+
+def test_day0_docker_and_ci_match_the_scaffold_and_platform_document():
+    """scaffold.md: multi-stage, non-root, HEALTHCHECK, compose healthchecks, .dockerignore. Platform document §5:
+    CI runs every AGENTS.md check and docker build. The theme CSS (build output) is built in the image."""
+    dockerfile = (EXAMPLE / "Dockerfile").read_text()
+    assert len(re.findall(r"(?m)^FROM ", dockerfile)) >= 2 and "npm run build:css" in dockerfile
+    assert "uv.lock" in dockerfile and "--frozen" in dockerfile
+    user = re.findall(r"(?m)^USER (\S+)", dockerfile)
+    assert user and user[-1] not in ("root", "0") and "HEALTHCHECK" in dockerfile and "/healthz" in dockerfile
+    compose = (EXAMPLE / "docker-compose.yml").read_text()
+    services = re.findall(r"(?m)^  (\w+):\n", compose.split("services:", 1)[1])
+    assert services == ["web", "worker", "beat", "db", "redis"]
+    assert compose.split("services:", 1)[1].count("healthcheck:") == len(services)
+    ignore = (EXAMPLE / ".dockerignore").read_text().split()
+    assert {".git", ".env", "node_modules", "graphify-out", "!.env.example"} <= set(ignore)
+    ci = (EXAMPLE / ".github" / "workflows" / "ci.yml").read_text()
+    agents = (EXAMPLE / "AGENTS.md").read_text().split("## Commands", 1)[1].split("\n## ", 1)[0]
+    commands = re.findall(r"(?m)^- [^:]+: `([^`]+)`", agents)
+    assert len(commands) == 5 and all(f"- run: {c}" in ci for c in commands)
+    assert "docker build" in ci
+    urls = (EXAMPLE / "careslot" / "urls.py").read_text()
+    assert 'path("healthz"' in urls                                   # the HEALTHCHECK's URL exists at Day 0
+
+
+def test_epic_status_follows_its_tasks():
+    import csv
+    import io
+    import zipfile
+
+    def check(rows):
+        for epic in (r for r in rows if r["ISSUE_TYPE"] == "Epic"):
+            states = {r["STATUS"] for r in rows if r["EPIC_LINK"] == epic["TASK_ID"]}
+            want = "Done" if states == {"Done"} else "To Do" if states == {"To Do"} else "In Progress"
+            assert epic["STATUS"] == want, (epic["TASK_ID"], epic["STATUS"], states)
+
+    for f in sorted((DOCS / "dev-tasks" / "careslot").glob("*.csv")):
+        check(list(csv.DictReader(io.StringIO(f.read_text()))))
+    z = zipfile.ZipFile(ROOT / "public" / "careslot-data-engineer-start.zip")
+    check(list(csv.DictReader(io.StringIO(z.read("docs/dev-tasks/careslot/booking-tasks.csv").decode()))))

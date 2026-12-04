@@ -9,13 +9,15 @@ repos:
       - id: commitizen
   - repo: local
     hooks:
+      # pre-commit passes each staged file by name; --force-exclude keeps pyproject's extend-exclude
+      # (the generated migrations) out even then.
       - id: ruff
         name: ruff
-        entry: uv run ruff check --fix
+        entry: uv run ruff check --fix --force-exclude
         language: system
         types: [python]
       - id: ruff-format
         name: ruff format
-        entry: uv run ruff format
+        entry: uv run ruff format --force-exclude
         language: system
         types: [python]

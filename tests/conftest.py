@@ -27,3 +27,11 @@ def _no_global_claude_commands(monkeypatch, tmp_path_factory):
     """The owner's own ~/.claude/commands (nexus 3 copies) must not change test results: point nexus at an empty one."""
     import nexus_cli
     monkeypatch.setattr(nexus_cli, "_GLOBAL_CLAUDE_DIR", tmp_path_factory.mktemp("home-claude"))
+
+
+@pytest.fixture(autouse=True)
+def _installed_from_pypi(monkeypatch):
+    """Tests run from an editable checkout, which points MCP configs at the checkout's path; unless a test
+    says otherwise, nexus behaves as a PyPI install (MCP configs name nexus-dev-toolkit by channel)."""
+    import nexus_cli
+    monkeypatch.setattr(nexus_cli, "_direct_url", lambda: {})

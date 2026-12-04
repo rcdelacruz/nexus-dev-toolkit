@@ -11,6 +11,8 @@
       var t = localStorage.getItem('nexus-theme');
       if (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) t = 'light';
       if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      var w = parseInt(localStorage.getItem('nexus-nav-width'), 10);   // the sidebar width you dragged to
+      if (w >= 180 && w <= 480) document.documentElement.style.setProperty('--nav-w', w + 'px');
     })();
   </script>
   <style>
@@ -267,7 +269,12 @@
   <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle light/dark mode"></button>
 
   <nav>
-    <div class="nav-logo">NEXUS</div>
+    <div class="nav-logo"><a href="/" aria-label="nexus home"><pre class="mini-logo" aria-hidden="true">███╗   ██╗███████╗██╗  ██╗██╗   ██╗███████╗
+████╗  ██║██╔════╝╚██╗██╔╝██║   ██║██╔════╝
+██╔██╗ ██║█████╗   ╚███╔╝ ██║   ██║███████╗
+██║╚██╗██║██╔══╝   ██╔██╗ ██║   ██║╚════██║
+██║ ╚████║███████╗██╔╝ ██╗╚██████╔╝███████║
+╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝</pre></a></div>
     <div class="nav-version">v3.2.1</div>
 
     <div class="nav-section">Team Training</div>
@@ -279,6 +286,7 @@
     <div class="nav-section">Links</div>
     <a href="/">← Home</a>
     <a href="/docs">Docs</a>
+    <a href="/how-it-works">How nexus works</a>
     <a href="/docs#v4">nexus v4 (preview)</a>
     <a href="/v3-vs-v4">v3 vs v4</a>
     <a href="/product-guide">Product guide</a>
@@ -324,14 +332,14 @@
     <p>Small group? One person can hold two roles — the tech lead can also be a developer, the product owner can also
       review designs. No DevOps or data people? The tech lead takes their tasks and the product owner the success metrics — the steps are the same. Each person
       still works in their own clone with their own role. Plan for a day.</p>
-    <div class="callout"><strong>Before the team day: the training in your role's guide.</strong> About 2.5 hours each, on the finished
-      CareSlot example, so nobody waits for another role: read how the step went in a worked run, do it with a guide card, then do a second one
-      alone. <a href="/product-guide#training" style="color:var(--cyan)">Product owner</a> ·
+    <div class="callout"><strong>Before the team day: the training in your role's guide.</strong> About 2.5 hours each (the tech lead's 2.5–3), on CareSlot,
+      so nobody waits for another role: each starts from a download at that role's starting point — the product owner's from the client pack alone.
+      Read how the step went in a worked run, do it with a guide card, then do a second one alone. <a href="/product-guide#training" style="color:var(--cyan)">Product owner</a> ·
       <a href="/data-guide#training-analyst" style="color:var(--cyan)">Data analyst</a> ·
       <a href="/architect-guide#training" style="color:var(--cyan)">Architect</a> ·
       <a href="/designer-guide#training" style="color:var(--cyan)">Designer</a> ·
-      <a href="/techlead-guide" style="color:var(--cyan)">Tech lead</a> ·
-      <a href="/developer-guide" style="color:var(--cyan)">Developer</a> ·
+      <a href="/techlead-guide#who" style="color:var(--cyan)">Tech lead</a> ·
+      <a href="/developer-guide#who" style="color:var(--cyan)">Developer</a> ·
       <a href="/devops-guide#training" style="color:var(--cyan)">DevOps</a> ·
       <a href="/data-guide#training-engineer" style="color:var(--cyan)">Data engineer</a></div>
 
@@ -385,14 +393,17 @@ flowchart TB
       <button data-role="analyst">Data analyst</button>
     </div>
     <div class="steps">
-      <div class="step" data-roles="everyone">
+      <div class="step" data-roles="everyone" id="install">
         <div class="step-num">·</div>
         <div class="step-content">
-          <div class="step-title">Install Claude Code, git, the GitHub CLI and nexus v4<span class="step-who">everyone</span></div>
-<pre><code><span class="prompt">$</span> <span class="cmd">npm</span> install -g @anthropic-ai/claude-code
+          <div class="step-title">Install Claude Code, git, the GitHub CLI, uv and nexus v4<span class="step-who">everyone</span></div>
+<pre><code><span class="prompt">$</span> <span class="cmd">brew</span> install git gh uv node   <span class="comment"># macOS with Homebrew; other systems: the links below</span>
+<span class="prompt">$</span> <span class="cmd">brew</span> install kubectl   <span class="comment"># DevOps only</span>
+<span class="prompt">$</span> <span class="cmd">brew</span> install --cask docker   <span class="comment"># DevOps and data engineers: a container runtime (Docker Desktop; OrbStack works too)</span>
+<span class="prompt">$</span> <span class="cmd">npm</span> install -g @anthropic-ai/claude-code
 <span class="prompt">$</span> <span class="cmd">gh</span> auth login
 <span class="prompt">$</span> <span class="cmd">alias</span> nexus4="uvx --refresh --from 'git+https://github.com/rcdelacruz/nexus-dev-toolkit@v4-preview' nexus"
-<span class="prompt">$</span> <span class="cmd">nexus4</span> --version   <span class="comment"># nexus-dev-toolkit v4.0.0a1</span></code></pre>          <div class="step-desc"><code>nexus4</code> is the preview under its own name: your <code>nexus</code> (nexus 3) and your other projects stay as they are, and every run picks up the newest preview by itself. To keep it in new terminals, add the <code>alias</code> line to <code>~/.zshrc</code> (or <code>~/.bashrc</code>). In the careslot repository always use <code>nexus4</code>. New to git? Read the <a href="/git-guide" style="color:var(--cyan)">git guide</a> first.</div><pre><code><span class="prompt">$</span> <span class="cmd">export</span> TYPESAFE_API_KEY=&lt;your key&gt;   <span class="comment"># optional: TypeSafe judgments</span></code></pre>          <div class="step-desc"><strong>Optional — TypeSafe.</strong> With a key, nexus asks <a href="https://typesafe.ai" target="_blank" rel="noopener" style="color:var(--cyan)">TypeSafe</a> where it would otherwise guess from keywords: the sections of a doc that doesn't follow the guide, design tokens its rules can't place, and which technologies a doc really uses. Without a key, nexus uses its built-in rules and nothing is sent. Add the line to <code>~/.zshrc</code> (or <code>~/.bashrc</code>) and start Claude Code from that terminal. Never put the key in <code>.mcp.json</code>: it's shared in git.</div>
+<span class="prompt">$</span> <span class="cmd">nexus4</span> --version   <span class="comment"># nexus-dev-toolkit v4.0.0a1</span></code></pre>          <div class="step-desc"><code>nexus4</code> is the preview under its own name: your <code>nexus</code> (nexus 3) and your other projects stay as they are, and every run picks up the newest preview by itself. To keep it in new terminals, add the <code>alias</code> line to <code>~/.zshrc</code> (or <code>~/.bashrc</code>). In the careslot repository always use <code>nexus4</code>. <code>nexus4</code> runs through <code>uvx</code>, which comes with uv: without uv the first <code>nexus4</code> command fails with "uvx: command not found". Without Homebrew: <a href="https://git-scm.com/downloads" target="_blank" rel="noopener" style="color:var(--cyan)">git</a>, <a href="https://cli.github.com/" target="_blank" rel="noopener" style="color:var(--cyan)">the GitHub CLI</a>, <a href="https://docs.astral.sh/uv/getting-started/installation/" target="_blank" rel="noopener" style="color:var(--cyan)">uv</a> (<code>curl -LsSf https://astral.sh/uv/install.sh | sh</code> on macOS and Linux) and <a href="https://nodejs.org/" target="_blank" rel="noopener" style="color:var(--cyan)">Node.js</a> for npm. New to git? Read the <a href="/git-guide" style="color:var(--cyan)">git guide</a> first.</div><pre><code><span class="prompt">$</span> <span class="cmd">export</span> TYPESAFE_API_KEY=&lt;your key&gt;   <span class="comment"># optional: TypeSafe judgments</span></code></pre>          <div class="step-desc"><strong>Optional — TypeSafe.</strong> With a key, nexus asks <a href="https://typesafe.ai" target="_blank" rel="noopener" style="color:var(--cyan)">TypeSafe</a> where it would otherwise guess from keywords: the sections of a doc that doesn't follow the guide, design tokens its rules can't place, and which technologies a doc really uses. Without a key, nexus uses its built-in rules and nothing is sent. Add the line to <code>~/.zshrc</code> (or <code>~/.bashrc</code>) and start Claude Code from that terminal. Never put the key in <code>.mcp.json</code>: it's shared in git.</div>
         </div>
       </div>
       <div class="step" data-roles="lead">
@@ -479,7 +490,7 @@ flowchart TB
         <div class="step-num">·</div>
         <div class="step-content">
           <div class="step-title">The screens<span class="step-who">designer</span></div>
-<pre><code><span class="prompt">&gt;</span> <span class="skill">/design</span> careslot --system docs/designs/design-system</code></pre>          <div class="step-desc">Claude designs one screen per story, epic by epic, using only the colours and components of the design system. Using Claude Design or Figma Make instead? Export the screens, copy the files into <code>docs/designs/careslot/</code>, commit and open a pull request — you don't need the command.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> the screen list is right   <span class="comment"># confirming the plan</span>
+<pre><code><span class="prompt">&gt;</span> <span class="skill">/design</span> careslot --system docs/designs/design-system</code></pre>          <div class="step-desc">Claude designs every screen of every epic, epic by epic, using only the colours and components of the design system. Using Claude Design or Figma Make instead? Export the screens, copy the files into <code>docs/designs/careslot/</code>, commit and open a pull request — you don't need the command.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> the screen list is right   <span class="comment"># confirming the plan</span>
 <span class="prompt">&gt;</span> the red on the cancel button is a mistake — use the system&#x27;s danger colour   <span class="comment"># an off-token colour</span>
 <span class="prompt">&gt;</span> go
 <span class="prompt">&gt;</span> which requirements have no screen yet?
@@ -492,7 +503,7 @@ flowchart TB
         <div class="step-content">
           <div class="step-title">Day 0 — the scaffold<span class="step-who">tech lead</span></div>
 <pre><code><span class="prompt">&gt;</span> <span class="skill">/scaffold</span></code></pre>          <div class="step-desc">Run this once, after the architecture and designs are merged. Claude builds a working Day 0 app on mock data: every screen from the designs with a mock sign-in (any password, the email picks the role), the stack from the Choice lines with exact versions, the theme from the design tokens, Docker, CI, <code>AGENTS.md</code>, the stack's lines added to <code>.gitignore</code> (dependencies, build output, <code>.env</code> — never <code>.env.example</code>) and a build check that must pass. No business logic yet. Merge it before planning the tasks. Allow about an hour: in our run on 1 December 2026, Claude itself took about 40 minutes (the build 22½ minutes, the checks 13), plus your reading — the <a href="/techlead-guide" style="color:var(--cyan)">tech lead guide</a> walks it step by step. When Claude Code asks to change <code>.pre-commit-config.yaml</code> (it adds the stack's formatter and linter next to the commit-message check), approve it.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> yes, that summary is right   <span class="comment"># after its first summary</span>
-<span class="prompt">&gt;</span> /apply   <span class="comment"># approves the plan</span>
+<span class="prompt">&gt;</span> go   <span class="comment"># approves the plan — not /apply, which is the developer's command</span>
 <span class="prompt">&gt;</span> the build gate failed — show me the error and fix it
 <span class="prompt">&gt;</span> /commit   <span class="comment"># shows the files and message; say yes once you have reviewed them</span>
 <span class="prompt">&gt;</span> /create-pr   <span class="comment"># shows the pull request; say yes to push and open it</span></code></pre>
@@ -526,11 +537,11 @@ flowchart TB
 <span class="prompt">&gt;</span> <span class="skill">/plan</span>
 <span class="prompt">&gt;</span> <span class="skill">/apply</span>
 <span class="prompt">&gt;</span> <span class="skill">/validate</span>
-<span class="prompt">&gt;</span> <span class="skill">/code-review</span>   <span class="comment"># recommended: a separate reviewer reads your changes</span></code></pre>          <div class="step-desc">First time with these four? Do the training in the <a href="/developer-guide" style="color:var(--cyan)">developer guide</a> before the team day: the same steps on CareSlot, with a guide card. Run them one after the other and read each result before the next. <code>/apply</code> marks your task In Progress in its task file and <code>/validate</code> runs the project's lint, tests and build, then marks it Done when everything passes — those changes go into your pull request with the code. <code>/evaluate</code> also recommends a branch named after your task (for example <code>feat/BOOK-004-free-slots</code>) — say yes, so the task's pull request holds only that task. <code>/validate</code> ends by recommending <code>/code-review</code> — do it: a second reader often finds what the checks miss. It only reports; you decide which findings to fix, then run <code>/validate</code> and <code>/code-review</code> again. Then read the changes yourself before <code>/commit</code>. Pick different tasks so you don't collide; the tech lead reviews the pull requests.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> yes, create the branch   <span class="comment"># after /evaluate recommends one</span>
+<span class="prompt">&gt;</span> <span class="skill">/code-review</span>   <span class="comment"># recommended: a separate reviewer reads your changes</span></code></pre>          <div class="step-desc">First time with these four? Do the training in the <a href="/developer-guide" style="color:var(--cyan)">developer guide</a> before the team day: the same steps on CareSlot, with a guide card. Run them one after the other and read each result before the next. <code>/apply</code> marks your task In Progress in its task file and <code>/validate</code> runs the project's lint, tests and build, then marks it Done when everything passes — those changes go into your pull request with the code. <code>/evaluate</code> also recommends a branch named after your task (for example <code>feat/BOOK-001-free-slots</code>) — say yes, so the task's pull request holds only that task. <code>/validate</code> ends by recommending <code>/code-review</code> — do it: a second reader often finds what the checks miss. It only reports; you decide which findings to fix, then run <code>/validate</code> and <code>/code-review</code> again. Then read the changes yourself before <code>/commit</code>. Pick different tasks so you don't collide; the tech lead reviews the pull requests.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> yes, create the branch   <span class="comment"># after /evaluate recommends one</span>
 <span class="prompt">&gt;</span> why these files?   <span class="comment"># after /plan</span>
 <span class="prompt">&gt;</span> keep the change smaller: no refactoring outside the task   <span class="comment"># before /apply</span>
 <span class="prompt">&gt;</span> one check failed — show me why, then fix it   <span class="comment"># after /validate</span>
-<span class="prompt">&gt;</span> fix the two high findings, then run /validate and /code-review again   <span class="comment"># after /code-review</span>
+<span class="prompt">&gt;</span> fix the critical and high findings, then run /validate and /code-review again   <span class="comment"># after /code-review</span>
 <span class="prompt">&gt;</span> /commit   <span class="comment"># shows the files and message; say yes once you have reviewed them</span>
 <span class="prompt">&gt;</span> /create-pr   <span class="comment"># shows the pull request; say yes to push and open it</span></code></pre>
         </div>
@@ -703,6 +714,103 @@ flowchart TB
       var saved = 'all';
       try { saved = localStorage.getItem('nexus-training-role') || 'all'; } catch (e) {}
       pick(bar.querySelector('[data-role="' + saved + '"]') ? saved : 'all');
+    })();
+  </script>
+  <!-- nexus: the sidebar follows the scroll -->
+  <style>nav a.active { color: var(--cyan); font-weight: 700; }
+    nav { padding-top: 0 !important; }
+    nav > .nav-logo { position: sticky; top: -1rem; z-index: 2; margin: 0 -1.25rem 0.25rem; padding: 2rem 1.25rem 0.5rem; background: var(--bg); }
+    nav > .nav-logo a { color: inherit; text-decoration: none; display: block; }
+    nav > .nav-logo pre.mini-logo { margin: 0; padding: 0; border: 0; background: none; color: var(--cyan); font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; font-size: 5.4px; font-weight: normal; line-height: 1.1; white-space: pre; overflow: visible; }
+    body > nav { width: var(--nav-w, 220px); }
+    .nav-resize { position: fixed; top: 0; bottom: 0; left: calc(var(--nav-w, 220px) - 4px); width: 8px; cursor: col-resize; z-index: 25; touch-action: none; outline: none; }
+    .nav-resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: transparent; transition: background 0.15s; }
+    .nav-resize:hover::after, .nav-resize:focus-visible::after, .nav-resize.dragging::after { background: var(--cyan); }
+    body.nav-resizing { cursor: col-resize; user-select: none; }
+    @media (max-width: 640px) { .nav-resize { display: none; } }
+  </style>
+  <script>
+    // Sidebar: highlight the link of the section being read, and keep it in view in the sidebar.
+    (function () {
+      var nav = document.querySelector('body > nav, nav');
+      if (!nav) return;
+      var here = location.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
+      var seen = [], items = [];
+      nav.querySelectorAll('a[href*="#"]').forEach(function (a) {
+        var href = a.getAttribute('href'), i = href.indexOf('#'), path = href.slice(0, i).replace(/\.html$/, '').replace(/\/$/, '');
+        if (path && path !== here) return;
+        var el = document.getElementById(decodeURIComponent(href.slice(i + 1)));
+        if (!el || seen.indexOf(el) >= 0) return;           // several links to one section: the first one lights up
+        seen.push(el); items.push({ a: a, el: el });
+      });
+      if (!items.length) return;
+      var current = null;
+      function update() {
+        var best = null, bestTop = -Infinity;
+        items.forEach(function (x) {
+          if (!x.el.getClientRects().length) return;          // in a hidden tab
+          var top = x.el.getBoundingClientRect().top;
+          if (top <= 120 && top >= bestTop - 2) { best = x; bestTop = top; }   // a tie goes to the later, more specific link
+        });
+        if (!best) best = items.filter(function (x) { return x.el.getClientRects().length; })[0] || null;
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+          var vis = items.filter(function (x) { return x.el.getClientRects().length && x.el.getBoundingClientRect().top < window.innerHeight; });
+          if (vis.length) best = vis[vis.length - 1];
+        }
+        if (best === current) return;
+        if (current) current.a.classList.remove('active');
+        current = best;
+        if (!current) return;
+        current.a.classList.add('active');
+        if (nav.scrollHeight > nav.clientHeight) {             // the sidebar scrolls on its own: keep the link in it
+          var r = current.a.getBoundingClientRect(), n = nav.getBoundingClientRect();
+          var lg = nav.querySelector('.nav-logo'), t = n.top + 48;   // below the logo pinned at the top
+          if (lg) t = Math.max(t, lg.getBoundingClientRect().bottom + 24);
+          if (r.top < t) nav.scrollTop -= t - r.top;
+          else if (r.bottom > n.bottom - 48) nav.scrollTop += r.bottom - n.bottom + 48;
+        }
+      }
+      var queued = false;
+      function onScroll() { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; update(); }); } }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      window.addEventListener('hashchange', onScroll);
+      document.addEventListener('click', function () { setTimeout(update, 50); });   // tabs (changelog) change what is visible
+      update();
+    })();
+  </script>
+  <script>
+    // Sidebar width: drag its right edge (or focus it and use the arrow keys); double-click resets. Saved for every page.
+    (function () {
+      var nav = document.querySelector('body > nav');
+      if (!nav) return;
+      var root = document.documentElement, KEY = 'nexus-nav-width';
+      var h = document.createElement('div');
+      h.className = 'nav-resize'; h.tabIndex = 0;
+      h.title = 'Drag to resize the sidebar · double-click to reset';
+      h.setAttribute('role', 'separator'); h.setAttribute('aria-orientation', 'vertical'); h.setAttribute('aria-label', 'Resize the sidebar');
+      document.body.appendChild(h);
+      function width() { return nav.getBoundingClientRect().width; }
+      function set(w) { w = Math.max(180, Math.min(480, Math.round(w))); root.style.setProperty('--nav-w', w + 'px'); return w; }
+      function save(w) { try { localStorage.setItem(KEY, String(w)); } catch (e) {} }
+      h.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); h.setPointerCapture(e.pointerId);
+        h.classList.add('dragging'); document.body.classList.add('nav-resizing');
+        function move(ev) { set(ev.clientX); }
+        function up(ev) {
+          h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up);
+          h.classList.remove('dragging'); document.body.classList.remove('nav-resizing');
+          save(set(ev.clientX));
+        }
+        h.addEventListener('pointermove', move); h.addEventListener('pointerup', up);
+      });
+      h.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' ? 20 : e.key === 'ArrowLeft' ? -20 : 0;
+        if (d) { e.preventDefault(); save(set(width() + d)); }
+      });
+      h.addEventListener('dblclick', function () {
+        root.style.removeProperty('--nav-w'); try { localStorage.removeItem(KEY); } catch (e) {}
+      });
     })();
   </script>
 </body>

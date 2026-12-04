@@ -5,7 +5,7 @@ Release check for nexus-dev-toolkit — run before every push that changes the v
 
 Checks, in order, and stops at the first failure (nothing is published by this script):
   1. version is the same in pyproject.toml and nexus_cli.py
-  2. branch fits the version: stable → main, pre-release (aN/bN/rcN) → v4
+  2. branch fits the version: stable → main, pre-release (aN/bN/rcN) → v4-preview
   3. CHANGELOG.md's newest entry is this version
   4. stable only: every site page shows this version, and the changelog page is up to date
   5. git working tree is clean (what gets tested is exactly what gets released)
@@ -24,7 +24,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PRE = re.compile(r"(a|b|rc|dev)\d+$")
-PAGES = ["public/docs.html", "public/cursor.html", "public/loop-guide.html"]
+PAGES = sorted(str(f.relative_to(ROOT)) for f in (ROOT / "public").glob("*.html")
+               if "nav-version" in f.read_text(encoding="utf-8"))   # every page with a version label
 PACKAGE_DATA = ["tools/epav/stack_catalog.json", "tools/epav/skills/epav.md", "tools/agents/code-reviewer.md",
                 "tools/epav/skills/design.md", "tools/epav/skills/change-request.md",
                 "tools/templates/ARCHITECTURE-GUIDE.md", "tools/templates/DESIGN-GUIDE.md",
@@ -58,9 +59,9 @@ def check_versions(v: str) -> None:
 
 def check_branch(v: str) -> str:
     branch = _run(["git", "rev-parse", "--abbrev-ref", "HEAD"]).strip()
-    want = "v4" if PRE.search(v) else "main"
+    want = "v4-preview" if PRE.search(v) else "main"
     if branch != want:
-        raise Fail(f"{v} is {'a pre-release' if want == 'v4' else 'stable'}: release it from `{want}`, not `{branch}`")
+        raise Fail(f"{v} is {'a pre-release' if want == 'v4-preview' else 'stable'}: release it from `{want}`, not `{branch}`")
     return branch
 
 

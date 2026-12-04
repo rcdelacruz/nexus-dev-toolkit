@@ -1467,6 +1467,35 @@ def test_sync_brings_an_older_project_up_to_date(tmp_project):
     assert _lines(tmp_project / ".graphifyignore")[0] == "vendor/" and ".nexus/" in _lines(tmp_project / ".graphifyignore")
 
 
+def test_a_3x_team_that_commits_claude_keeps_it_in_git(tmp_project):
+    """Measured in a real 3.2.1 → 4.0.0 upgrade: sync added .claude/ to .gitignore while the team's
+    21 committed commands stayed tracked — the old ones in git, every new one (and settings.json) out."""
+    import subprocess
+    g = lambda *a: subprocess.run(["git", "-C", str(tmp_project), *a], capture_output=True, text=True, check=True)
+    g("init", "-q")
+    (tmp_project / ".claude" / "commands").mkdir(parents=True)
+    (tmp_project / ".claude" / "commands" / "evaluate.md").write_text("# v3\n")
+    g("add", "-A")
+    result = runner.invoke(app, ["sync", str(tmp_project)], env={"COLUMNS": "400"})
+    assert ".claude/" not in _lines(tmp_project / ".gitignore") and "graphify-out/" in _lines(tmp_project / ".gitignore")
+    assert "git rm -r --cached .claude/" in " ".join(result.output.split())
+    # a fresh project still keeps .claude/ out of git
+    fresh = tmp_project / "fresh"
+    fresh.mkdir()
+    runner.invoke(app, ["init", str(fresh), "--graph-backend", "none"])
+    assert ".claude/" in _lines(fresh / ".gitignore")
+
+
+def test_doctor_names_the_sync_that_adds_the_commit_check(tmp_project):
+    runner.invoke(app, ["init", str(tmp_project), "--graph-backend", "none"])
+    (tmp_project / ".pre-commit-config.yaml").unlink()
+    runner.invoke(app, ["sync", str(tmp_project)])
+    assert not (tmp_project / ".pre-commit-config.yaml").exists()      # plain sync only lists it
+    assert "nexus sync --add-missing" in " ".join(runner.invoke(app, ["doctor", str(tmp_project)], env={"COLUMNS": "400"}).output.split())
+    runner.invoke(app, ["sync", "--add-missing", str(tmp_project)])
+    assert (tmp_project / ".pre-commit-config.yaml").exists()
+
+
 def test_sync_recreates_a_missing_mcp_json(tmp_project):
     runner.invoke(app, ["init", str(tmp_project)])
     (tmp_project / ".mcp.json").unlink()
@@ -1479,3 +1508,103 @@ def test_codex_agents_say_read_only():
     toml = _to_codex_agent("code-reviewer.md", "---\nname: code-reviewer\ndescription: d\ntools: Read, Bash\n---\n\nBody\n")
     assert "Read-only: never create, edit" in toml
     assert "Read-only" not in _to_codex_agent("x.md", "---\nname: x\ndescription: d\ntools: Read, Write\n---\n\nBody\n")
+
+
+# ── 2026-12-04 CLI audit fixes ───────────────────────────────────────────────
+
+def test_init_puts_back_a_deleted_mcp_json(tmp_project):
+    """Measured: `Already initialized — nothing to do`, and .mcp.json stayed missing."""
+    runner.invoke(app, ["init", str(tmp_project), "--role", "architect"])
+    (tmp_project / ".mcp.json").unlink()
+    r = runner.invoke(app, ["init", str(tmp_project), "--role", "architect"])
+    assert ".mcp.json (it was missing" in r.output and "nothing to do" not in r.output
+    assert "nexus" in json.loads((tmp_project / ".mcp.json").read_text())["mcpServers"]
+
+
+def test_init_with_another_role_switches_it_and_says_so(tmp_project):
+    """Measured: the manifest became `product` while 15 commands and 6 agents stayed on disk, untracked,
+    and init printed `Already initialized — nothing to do`."""
+    runner.invoke(app, ["init", str(tmp_project), "--graph-backend", "graphify"])
+    edited = tmp_project / ".claude" / "commands" / "apply.md"
+    edited.write_text(edited.read_text() + "\n# mine\n")
+    r = runner.invoke(app, ["init", str(tmp_project), "--role", "product"])
+    flat = " ".join(r.output.split())
+    assert "role developer → product: removed 20 developer-only files" in flat and "nothing to do" not in flat
+    assert "kept .claude/commands/apply.md — developer-only, but you edited it" in flat
+    assert sorted(p.name for p in (tmp_project / ".claude" / "commands").iterdir()) == sorted(
+        nexus_cli._ROLE_SKILLS["product"] + ["apply.md"])
+    agents = tmp_project / ".claude" / "agents"
+    assert not agents.exists() or not any(agents.iterdir())
+    assert "graphify update" not in (tmp_project / ".claude" / "settings.json").read_text()
+    m = json.loads((tmp_project / ".nexus" / "manifest.json").read_text())
+    assert m["role"] == "product" and len(m["files"]) == len(nexus_cli._ROLE_SKILLS["product"])
+
+
+def test_plain_init_keeps_the_checkouts_role(tmp_project):
+    """Measured: `nexus init` without --role in a product checkout turned it into a developer checkout."""
+    runner.invoke(app, ["init", str(tmp_project), "--role", "product"])
+    r = runner.invoke(app, ["init", str(tmp_project)])
+    assert "nothing to do" in r.output
+    assert json.loads((tmp_project / ".nexus" / "manifest.json").read_text())["role"] == "product"
+    assert not (tmp_project / ".claude" / "commands" / "scaffold.md").exists()
+
+
+@pytest.mark.parametrize("role", ["product", "architect", "designer"])
+def test_an_invalid_graph_backend_is_refused_for_every_role(tmp_project, role):
+    r = runner.invoke(app, ["init", str(tmp_project), "--role", role, "-g", "foo"])
+    assert r.exit_code == 1 and "Unknown --graph-backend 'foo'" in r.output and not (tmp_project / ".claude").exists()
+
+
+@pytest.mark.parametrize("role", ["product", "architect", "designer"])
+def test_doctor_doesnt_ask_non_code_roles_for_a_knowledge_graph(tmp_project, role):
+    runner.invoke(app, ["init", str(tmp_project), "--role", role])
+    out = runner.invoke(app, ["doctor", str(tmp_project)], env={"COLUMNS": "300"}).output
+    assert f"not used ({role} role" in out and "graphify ." not in out and "graphifyy" not in out
+
+
+def test_json_configs_end_with_a_newline(tmp_project, monkeypatch):
+    monkeypatch.setattr(nexus_cli, "_opencode_major", lambda: 2)
+    runner.invoke(app, ["init", str(tmp_project), "--graph-backend", "graphify"])
+    runner.invoke(app, ["init", str(tmp_project), "--tool", "opencode", "--graph-backend", "graphify"])
+    runner.invoke(app, ["init", str(tmp_project), "--tool", "codex", "--graph-backend", "graphify"])
+    for f in (".mcp.json", "opencode.json", ".codex/hooks.json", ".claude/settings.json"):
+        assert (tmp_project / f).read_text().endswith("}\n"), f
+
+
+def test_a_developer_joining_a_built_project_is_told_evaluate_not_scaffold(tmp_project):
+    (tmp_project / "AGENTS.md").write_text((Path(__file__).resolve().parent.parent / "examples" / "clinic-appointments" / "AGENTS.md").read_text())
+    flat = " ".join(runner.invoke(app, ["init", str(tmp_project), "-g", "none"]).output.split())
+    assert "type /evaluate with a task ID — Day 0 is already built here" in flat and "so skip /scaffold" in flat
+
+
+def test_a_developer_in_a_new_project_is_told_who_runs_scaffold(tmp_project):
+    flat = " ".join(runner.invoke(app, ["init", str(tmp_project), "-g", "none"]).output.split())
+    assert "type /scaffold if you build Day 0 (the tech lead, once)" in flat and "then starts with /evaluate" in flat
+
+
+def test_an_editable_checkout_points_mcp_at_itself(tmp_project, monkeypatch):
+    """Measured: an editable install wrote `nexus-dev-toolkit>=4.0.0a0`, which no PyPI release satisfied."""
+    checkout = tmp_project / "checkout"
+    checkout.mkdir()
+    monkeypatch.setattr(nexus_cli, "_direct_url", lambda: {"url": checkout.as_uri(), "dir_info": {"editable": True}})
+    runner.invoke(app, ["init", str(tmp_project / "p"), "--role", "product"])
+    args = json.loads((tmp_project / "p" / ".mcp.json").read_text())["mcpServers"]["nexus"]["args"]
+    assert args[args.index("--from") + 1] == str(checkout)
+
+
+def test_doctor_checks_the_mcp_server_source(tmp_project, monkeypatch):
+    runner.invoke(app, ["init", str(tmp_project), "--role", "product"])
+    mcp = tmp_project / ".mcp.json"
+    data = json.loads(mcp.read_text())
+    data["mcpServers"]["nexus"]["args"] = ["--refresh", "--from", "nexus-dev-toolkit>=4.0.0a0", "nexus-mcp"]
+    mcp.write_text(json.dumps(data))
+    monkeypatch.setattr(nexus_cli, "_fetch_releases", lambda: ["3.2.0", "3.2.1"])
+    out = " ".join(runner.invoke(app, ["doctor", str(tmp_project)], env={"COLUMNS": "400"}).output.split())
+    assert "nexus-dev-toolkit>=4.0.0a0 has no release on PyPI (newest: 3.2.1)" in out
+    monkeypatch.setattr(nexus_cli, "_fetch_releases", lambda: ["3.2.1", "4.0.0a1"])
+    out = runner.invoke(app, ["doctor", str(tmp_project)], env={"COLUMNS": "400"}).output
+    assert "nexus entry present" in out and "no release on PyPI" not in out
+    data["mcpServers"]["nexus"]["args"] = ["--refresh", "--from", str(tmp_project / "gone"), "nexus-mcp"]
+    mcp.write_text(json.dumps(data))
+    out = " ".join(runner.invoke(app, ["doctor", str(tmp_project)], env={"COLUMNS": "400"}).output.split())
+    assert "gone doesn't exist" in out

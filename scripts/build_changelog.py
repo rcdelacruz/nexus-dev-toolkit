@@ -32,7 +32,7 @@ TEMPLATE = Path(__file__).resolve().parent / "changelog_template.html"
 CHANGELOG_PAGE = ROOT / "public" / "changelog.html"
 DOCS_PAGE = ROOT / "public" / "docs.html"
 JEV_REF = "origin/experimental-jev"
-V4_REF = "origin/v4"
+V4_REF = "origin/v4-preview"
 
 _PRE = re.compile(r"\d(a|b|rc|dev)\d+$")
 _HEADER = re.compile(r"^## \[(?P<label>[^\]]+)\](?:\s*-\s*(?P<date>\S+))?\s*$")
@@ -232,7 +232,7 @@ def _current_version() -> str:
 
 def _v4_releases() -> tuple[list[dict], str]:
     """Pre-release entries (4.0.0a1 …) for the "v4 preview" tab: from this checkout's CHANGELOG.md
-    when it is the pre-release branch, otherwise from origin/v4. ([], source) when unavailable."""
+    when it is the pre-release branch, otherwise from origin/v4-preview. ([], source) when unavailable."""
     local = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     pre = [r for r in parse(local, include_pre=True) if _PRE.search(r["version"])]
     if pre:

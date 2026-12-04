@@ -154,3 +154,48 @@ def test_reviewers_get_context_and_graphify_and_are_read_only():
     assert all(names[n].stem == n for n in names), "agent name must equal its file name — OpenCode names agents by file"
     cr = (AGENTS / "code-reviewer.md").read_text()
     assert "Design tokens" in cr and "Accessibility" in cr and "Acceptance criteria" in cr
+
+
+def _status_tool():
+    tools = {}
+
+    class FakeMCP:
+        def tool(self):
+            def deco(fn):
+                tools[fn.__name__] = fn
+                return fn
+            return deco
+    task_loader.register_task_loader_tool(FakeMCP())
+    return lambda **kw: json.loads(asyncio.run(tools["set_task_status"](**kw)))
+
+
+def test_status_is_set_even_when_the_file_has_no_assignee_column(tmp_path, monkeypatch):
+    """Measured 2026-12-04: a file without ASSIGNEE returned an error and the status change was lost too."""
+    monkeypatch.chdir(tmp_path)
+    f = tmp_path / "docs" / "dev-tasks" / "m" / "x-tasks.csv"
+    f.parent.mkdir(parents=True)
+    f.write_text("TASK_ID,USER_STORY,DESCRIPTION,ACCEPTANCE_CRITERIA,STATUS\nX-1,As a user,Do it,Works,To Do\n")
+    r = _status_tool()(task_id="X-1", status="In Progress", assignee="Ana")
+    assert r["status"] == "updated" and r["new"] == {"status": "In Progress"}
+    assert "has no ASSIGNEE column" in r["assignee_not_written"]
+    assert f.read_text().endswith("X-1,As a user,Do it,Works,In Progress\n")
+
+
+def test_status_refuses_a_file_that_repeats_the_id(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    f = tmp_path / "docs" / "dev-tasks" / "m" / "x-tasks.csv"
+    f.parent.mkdir(parents=True)
+    text = "TASK_ID,USER_STORY,DESCRIPTION,ACCEPTANCE_CRITERIA,STATUS\nX-1,a,b,c,To Do\nX-1,d,e,f,To Do\n"
+    f.write_text(text)
+    r = _status_tool()(task_id="X-1", status="Done")
+    assert r["status"] == "ambiguous" and "2 rows" in r["error"] and f.read_text() == text
+
+
+def test_status_keeps_a_latin1_file_latin1(tmp_path, monkeypatch):
+    """A file Excel saved as Windows-1252: only the status bytes change, é stays the byte 0xE9."""
+    monkeypatch.chdir(tmp_path)
+    f = tmp_path / "docs" / "dev-tasks" / "m" / "x-tasks.csv"
+    f.parent.mkdir(parents=True)
+    f.write_bytes("TASK_ID,USER_STORY,DESCRIPTION,ACCEPTANCE_CRITERIA,STATUS\nX-1,caf\xe9,R\xe9server,OK,To Do\n".encode("latin-1"))
+    assert _status_tool()(task_id="X-1", status="Done")["status"] == "updated"
+    assert f.read_bytes().endswith("X-1,caf\xe9,R\xe9server,OK,Done\n".encode("latin-1"))

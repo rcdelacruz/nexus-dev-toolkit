@@ -27,7 +27,7 @@ The reviewer checks the change against what the project decided, not only agains
 
 ### 3 — Delegate to the code-reviewer agent
 
-Launch the `code-reviewer` agent (Agent tool, `subagent_type: "code-reviewer"`) with a prompt stating the scope from Step 1, the context from Step 2, and any focus areas the user mentioned (e.g. "focus on the auth changes"). The agent discovers repo context itself, reviews read-only, and reports findings via `ReportFindings` — do not ask it to edit code. If the `ReportFindings` tool isn't available (non-Claude Code tools), the agent prints the findings as a numbered list instead.
+Launch the `code-reviewer` agent (Agent tool, `subagent_type: "code-reviewer"`) with a prompt stating the scope from Step 1, the context from Step 2, and any focus areas the user mentioned (e.g. "focus on the auth changes"). The agent discovers repo context itself, reviews read-only, and reports its findings as a numbered list with a severity each (`critical` / `high` / `medium` / `low`) and a `Blocking:` count — do not ask it to edit code.
 
 ### 4 — Output
 
@@ -45,7 +45,7 @@ So `/create-pr` doesn't review the same changes again (in this session or a late
 t=$(mktemp -u); cp "$(git rev-parse --git-path index)" "$t" 2>/dev/null; GIT_INDEX_FILE="$t" git add -A && GIT_INDEX_FILE="$t" git write-tree; rm -f "$t"
 ```
 
-Write `$(git rev-parse --git-path nexus-code-review)` (inside `.git/`, never committed) with three lines. **Blocking** = a finding with severity `important` (from `ReportFindings`) or `critical` / `high` (a numbered list or a specialist reviewer's JSON); a JSON with `"blocked": true` is blocking too:
+Write `$(git rev-parse --git-path nexus-code-review)` (inside `.git/`, never committed) with three lines. **Blocking** = a finding with severity `critical` — the same rule for every reviewer (the code reviewer's numbered list, and a specialist reviewer's JSON, where `"blocked": true` means it has one). `high` findings are reported for fixing but don't block:
 
 ```
 tree <the fingerprint>

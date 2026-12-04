@@ -40,7 +40,7 @@ Otherwise check whether these exact files were already reviewed. Read `$(git rev
 
 Then:
 - **Same fingerprint as the record** → don't review again. Use the record: "Review: done earlier (`/code-review`, <date>), nothing changed since." If the record's `blocking` is above 0, say so and ask whether those findings were fixed or accepted before going on.
-- **No record, or a different fingerprint** → run `/code-review` (it delegates to the `code-reviewer` agent and writes a new record). If it reports a blocking finding — severity `important`, or `critical` / `high` in a numbered list — stop and show them; ask whether to fix them now or go on anyway. Never open the PR while a blocking finding stands unless the user explicitly says to go on.
+- **No record, or a different fingerprint** → run `/code-review` (it delegates to the `code-reviewer` agent and writes a new record). If it reports a blocking finding — severity `critical` (the same rule for every reviewer; `high` doesn't block) — stop and show them; ask whether to fix them now or go on anyway. Never open the PR while a blocking finding stands unless the user explicitly says to go on.
 
 ### 4 — Show it all and wait for one yes
 
@@ -48,12 +48,12 @@ Draft the PR (see "PR description" below), then show the user, and stop:
 
 ```
 READY — nothing is committed or pushed yet
-Commit:  feat/BOOK-004-free-slots (new, from main)    ← only when step 2 has a commit
+Commit:  feat/BOOK-001-free-slots (new, from main)    ← only when step 2 has a commit
          src/booking/slots.ts (modified), src/booking/slots.test.ts (new)
          feat(booking): show free slots for a day
 Review:  done earlier (/code-review, 2026-11-24 09:12), nothing changed since
          ← or: passed / skipped (docs only) / the findings you showed
-PR:      feat/BOOK-004-free-slots → main   (2 commits)
+PR:      feat/BOOK-001-free-slots → main   (2 commits)
 Title:   feat(booking): show free slots for a day
 <the full description>
 

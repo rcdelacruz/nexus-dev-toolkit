@@ -161,7 +161,8 @@ def register_task_loader_tool(mcp: FastMCP) -> None:
 
         Returns:
             JSON: status (updated | unchanged | not_found | ambiguous | invalid_status | error),
-            file, old and new values.
+            file, old and new values. A file without an ASSIGNEE column still gets the status;
+            "assignee_not_written" then says the name wasn't recorded.
         """
         try:
             want = next((s for s in task_format.STATUSES if s.lower() == status.strip().lower()), None)
@@ -173,14 +174,28 @@ def register_task_loader_tool(mcp: FastMCP) -> None:
             if len(having) > 1:
                 return json.dumps({"status": "ambiguous", "error": f"task_id {task_id!r} is in {len(having)} files",
                                    "candidates": [str(f) for f in having]})
+            tf = task_format.read_tasks(having[0])
+            rows = tf.find_all(task_id)
+            if len(rows) > 1:
+                return json.dumps({"status": "ambiguous", "error": f"task_id {task_id!r} is on {len(rows)} rows of {having[0]} "
+                                   "— give each row its own ID first; nothing was changed", "file": str(having[0])})
+            if "status" not in tf.header_map:
+                return json.dumps({"status": "error", "error": f"{having[0]} has no STATUS column — nothing was changed",
+                                   "file": str(having[0])})
             values = {"status": want}
+            not_written = ""
             if assignee.strip():
-                values["assignee"] = assignee.strip()
-            current = task_format.read_tasks(having[0]).find(task_id) or {}
+                if "assignee" in tf.header_map:
+                    values["assignee"] = assignee.strip()
+                else:   # the status still matters more than the name: set it, and say the name had nowhere to go
+                    not_written = (f"assignee {assignee.strip()!r} not written: {having[0]} has no ASSIGNEE column "
+                                   "(add one, or record who took it in the pull request)")
+            current = rows[0]
+            extra = {"assignee_not_written": not_written} if not_written else {}
             if all(current.get(k, "") == v for k, v in values.items()):
-                return json.dumps({"status": "unchanged", "file": str(having[0]), "values": values})
+                return json.dumps({"status": "unchanged", "file": str(having[0]), "values": values, **extra})
             old = task_format.set_cells(having[0], task_id, values)
-            return json.dumps({"status": "updated", "file": str(having[0]), "old": old, "new": values}, indent=2)
+            return json.dumps({"status": "updated", "file": str(having[0]), "old": old, "new": values, **extra}, indent=2)
         except ValueError as e:
             return json.dumps({"status": "error", "error": str(e)})
         except Exception as e:
@@ -247,6 +262,8 @@ def register_task_loader_tool(mcp: FastMCP) -> None:
                 })
 
             tf = task_format.read_tasks(csv_file)
+            if tf.problem:
+                return json.dumps({"status": "invalid_file", "error": f"{csv_file}: {tf.problem}"}, indent=2)
             if tf.missing_required:
                 return json.dumps({
                     "status": "invalid_file",
@@ -257,7 +274,15 @@ def register_task_loader_tool(mcp: FastMCP) -> None:
                 return json.dumps({"status": "invalid_file", "error": f"task file has no rows: {csv_file}"})
 
             if task_id:
-                task = tf.find(task_id)
+                same = tf.find_all(task_id)
+                if len(same) > 1:
+                    return json.dumps({
+                        "status": "ambiguous",
+                        "error": f"task_id {task_id!r} is on {len(same)} rows of {csv_file} — nothing is guessed; "
+                                 "give each row its own ID (ask the user which one is meant)",
+                        "rows": [{f: r.get(f, "") for f in ("task_id", "summary", "user_story")} for r in same],
+                    }, indent=2)
+                task = same[0] if same else None
                 if not task:
                     return json.dumps({
                         "status": "not_found",
@@ -282,6 +307,8 @@ def register_task_loader_tool(mcp: FastMCP) -> None:
                 context["empty_fields"] = blank
                 context["warning"] = (f"Required fields are blank in {csv_file}: {', '.join(blank)}. "
                                       "Do not invent them — ask the user or fix the task file.")
+            if tf.encoding_note:
+                context["encoding_warning"] = f"{csv_file}: {tf.encoding_note}"
             context["_csv_file"] = str(csv_file)
             context["_all_fields"] = dict(task)
 
@@ -305,6 +332,8 @@ def register_task_loader_tool(mcp: FastMCP) -> None:
             ]
             if blank:
                 evaluate_block += ["", f"WARNING: blank required fields: {', '.join(blank)}"]
+            if tf.encoding_note:
+                evaluate_block += ["", f"WARNING: {tf.encoding_note}"]
             if blast_radius:
                 evaluate_block += ["", "Graphify blast radius:", blast_radius[:800]]
             context["evaluate_block"] = "\n".join(evaluate_block)

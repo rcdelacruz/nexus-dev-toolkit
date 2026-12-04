@@ -93,4 +93,4 @@ program on the front-desk PCs doesn't stop two staff members taking the same slo
 | # | Question | Owner | Due |
 |---|---|---|---|
 | 1 | Should walk-in patients be added to the online schedule by the front desk? | Front-desk lead | Before release 2 |
-| 2 | MET-002 needs to know who made each booking (the patient online, or the front desk), but nothing in the requirements records it. Add it to the booking? | Data analyst, product owner | Before release |
+| 2 | Is every success metric in §7 measured from data that release 1 records? The data analyst checks each one; a metric without its data becomes a requirement. | Data analyst, product owner | Before release |

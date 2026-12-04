@@ -16,6 +16,9 @@ trace requirements → architecture → designs → dev tasks → change request
 - Don't split requirements into modules here. The architect splits the product into **epics**
   (`/architect`), and designs and dev tasks follow those epics.
 - Keep the original files (`.docx`, `.pdf`) next to a Markdown copy; nexus reads the Markdown.
+- The client's own files (meeting notes, emails, briefs, their standards and constraints) go unchanged in
+  `docs/requirements/sources/`. `/brd`, `/prd` and `/requirements` copy them there; `/architect` reads the
+  client's constraints (hosting, CI, security) from that folder.
 - Never put requirements in `docs/arch-docs/`.
 
 ## IDs

@@ -11,6 +11,8 @@
       var t = localStorage.getItem('nexus-theme');
       if (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) t = 'light';
       if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      var w = parseInt(localStorage.getItem('nexus-nav-width'), 10);   // the sidebar width you dragged to
+      if (w >= 180 && w <= 480) document.documentElement.style.setProperty('--nav-w', w + 'px');
     })();
   </script>
   <style>
@@ -118,7 +120,8 @@
 
     .lead { color: var(--text2); font-size: 0.85rem; margin-bottom: 2rem; }
 
-    ul { margin: 0 0 1rem 1.25rem; }
+    ul, ol { margin: 0 0 1rem 1.25rem; }
+    li > ul, li > ol { margin: 0.35rem 0 0.35rem 1.25rem; }
     li { color: var(--muted); font-size: 0.8rem; line-height: 1.7; margin-bottom: 0.35rem; }
     li strong { color: var(--text2); font-weight: normal; }
 
@@ -250,6 +253,10 @@
     .step-title { color: var(--white); font-size: 0.82rem; margin-bottom: 0.35rem; }
     .step-desc { color: var(--text2); font-size: 0.85rem; line-height: 1.7; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif; }
     .step-desc code { font-size: 0.8rem; }
+    .steps .step-content > p, .steps .step-content > ol, .steps .step-content > ul { margin: 0.35rem 0 0.6rem; }
+    .steps .step-content > ol, .steps .step-content > ul { margin-left: 1.25rem; }
+    .steps .step-content > pre { margin: 0.5rem 0 0.75rem; }
+    .steps .step-content > p.step-label { color: var(--white); font-weight: 600; margin: 0.9rem 0 0.3rem; }
     .step-desc strong { color: var(--white); }
     .step-who { color: var(--cyan); font-size: 0.72rem; margin-left: 0.5rem; }
     .step-content pre { margin: 0.5rem 0 0.75rem; }
@@ -259,6 +266,10 @@
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.25rem 0.25rem; margin-bottom: 1.25rem; }
     .card h3 { margin-top: 0; }
     .card table { margin-bottom: 0.75rem; }
+    .card .card-label { color: var(--cyan); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin: 1rem 0 0.4rem; }
+    .card ol, .card ul { margin-bottom: 0.5rem; }
+    .card li { margin-bottom: 0.4rem; }
+    .card pre { margin-bottom: 0.5rem; }
     .card td:first-child { width: 7.5rem; color: var(--white); font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; font-size: 0.75rem; }
     .time { color: var(--muted); font-size: 0.72rem; font-weight: normal; margin-left: 0.5rem; }
 </style>
@@ -269,12 +280,18 @@
   <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle light/dark mode"></button>
 
   <nav>
-    <div class="nav-logo">NEXUS</div>
+    <div class="nav-logo"><a href="/" aria-label="nexus home"><pre class="mini-logo" aria-hidden="true">███╗   ██╗███████╗██╗  ██╗██╗   ██╗███████╗
+████╗  ██║██╔════╝╚██╗██╔╝██║   ██║██╔════╝
+██╔██╗ ██║█████╗   ╚███╔╝ ██║   ██║███████╗
+██║╚██╗██║██╔══╝   ██╔██╗ ██║   ██║╚════██║
+██║ ╚████║███████╗██╔╝ ██╗╚██████╔╝███████║
+╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝</pre></a></div>
     <div class="nav-version">v3.2.1</div>
 
     <div class="nav-section">Architect Guide</div>
     <a href="#who">Who this is for</a>
-    <a href="#setup">Set up once</a>
+    <a href="#situation">Your path</a>
+    <a href="#setup">Install</a>
     <a href="#flow">Where you fit</a>
     <a href="#architect" class="sub">/architect</a>
     <a href="#platform" class="sub">The platform document</a>
@@ -295,6 +312,7 @@
     <div class="nav-section">Links</div>
     <a href="/">← Home</a>
     <a href="/docs">Docs</a>
+    <a href="/how-it-works">How nexus works</a>
     <a href="/docs#v4">nexus v4 (preview)</a>
     <a href="/v3-vs-v4">v3 vs v4</a>
     <a href="/product-guide">Product guide</a>
@@ -316,32 +334,134 @@
 
     <div class="badge">nexus v4 — preview (pre-release)</div>
     <h1>nexus for Architects</h1>
-    <p class="lead">You write the requirements and the architecture that developers build from. nexus gives you
-      commands that follow your team's own templates, check every requirement is covered, and hand
-      developers exactly what changed when a change request comes in — without you touching any code.</p>
-    <div class="callout warn"><strong>Preview.</strong> nexus v4 isn't on PyPI yet. This page runs it as <code>nexus4</code>, next to your nexus 3, which stays exactly as it is. Set it up with one line: <a href="#setup" style="color:var(--cyan)">Set Up Once</a>.</div>
+    <p class="lead">You write the architecture that designers, the tech lead and DevOps build from, starting from the product owner's requirements. You never touch code.
+      nexus gives you commands that:</p>
+    <ul>
+      <li>follow your team's own templates</li>
+      <li>check that every requirement is covered</li>
+      <li>tell developers exactly what changed when a change request comes in</li>
+    </ul>
+    <div class="callout warn"><strong>Preview.</strong> nexus v4 isn't on PyPI yet. This page runs it as <code>nexus4</code>, next to your nexus 3, which stays exactly as it is. Set it up with one line: <a href="#setup" style="color:var(--cyan)">Install</a>.</div>
 
     <h2 id="who">Who This Is For</h2>
-    <p>Architects, solution designers, and the product owners or business analysts who own the requirements.
-      You work in the project's git repository, but only in <code>docs/</code>. you commit with <code>/commit</code> and open the pull request with <code>/create-pr</code> — each shows you what it will do and waits for your yes; nothing is committed or pushed before you've reviewed it — the <a href="/git-guide" style="color:var(--cyan)">git guide</a> covers the rest.</p>
+    <p>Architects and solution designers. The requirements you start from belong to the product owner: see the <a href="/product-guide" style="color:var(--cyan)">product guide</a>.</p>
+    <ul>
+      <li>You work in the project's git repository, but only in <code>docs/</code>.</li>
+      <li>You commit with <code>/commit</code> and open the pull request with <code>/create-pr</code>.</li>
+      <li>Each of those shows you what it will do and waits for your yes. Nothing is committed or pushed before you've reviewed it.</li>
+    </ul>
+    <p>The <a href="/git-guide" style="color:var(--cyan)">git guide</a> covers the rest of git.</p>
 
-    <h2 id="setup">Set Up Once</h2>
-    <pre><code><span class="comment"># 1. install the nexus 4 preview</span>
-<span class="prompt">$</span> <span class="cmd">alias</span> nexus4="uvx --refresh --from 'git+https://github.com/rcdelacruz/nexus-dev-toolkit@v4-preview' nexus"   <span class="comment"># the nexus 4 preview</span>
+    <h2 id="situation">Your Path</h2>
+    <p>You decide how the product is built — the architecture, its epics and the platform — from the requirements. Pick your situation below. Each tab is the whole job, in order. Install nexus first, once per computer: <a href="#setup" style="color:var(--cyan)">Install</a>, below.</p>
+    <style>
+      .paths { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.75rem 0 1rem; }
+      .paths button { background: none; border: 1px solid var(--border); color: var(--muted); padding: 0.35rem 0.8rem; border-radius: 4px; font-family: inherit; font-size: 0.75rem; cursor: pointer; transition: all 0.15s; }
+      .paths button:hover { border-color: var(--cyan); color: var(--cyan); }
+      .paths button[aria-selected="true"] { border-color: var(--cyan); color: var(--cyan); }
+      .path { border: 1px solid var(--border); border-radius: 6px; padding: 1.25rem 1.25rem 0.25rem; margin-bottom: 1.5rem; background: var(--surface); }
+      .path h3 { margin-top: 0; }
+      .js-paths .path h3 { display: none; }
+      .js-paths .path[hidden] { display: none; }
+      .path .need { margin-bottom: 1.25rem; }
+    </style>
+    <div id="paths">
+      <div class="paths" role="tablist">
+        <button type="button" role="tab" data-path="team-new" aria-controls="path-team-new">Team · new project</button>
+        <button type="button" role="tab" data-path="team-existing" aria-controls="path-team-existing">Team · existing project</button>
+        <button type="button" role="tab" data-path="solo-new" aria-controls="path-solo-new">Solo · new project</button>
+        <button type="button" role="tab" data-path="solo-existing" aria-controls="path-solo-existing">Solo · existing project</button>
+      </div>
+      <div class="path" id="path-team-new" role="tabpanel">
+        <h3>Team · new project</h3>
+        <p class="need"><strong>You need:</strong> The product owner's BRD and PRD, merged.</p>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus4 init . --role architect</code></div><div class="step-desc">Your commands: <code>/architect</code>, <code>/change-request</code>, <code>/commit</code>, <code>/create-pr</code>.</div></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title"><code>/architect &lt;app&gt;</code></div><div class="step-desc">Writes the architecture, one ADR file per epic, and the platform document. It asks for the client's constraints first.</div></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/commit</code> → <code>/create-pr</code></div><div class="step-desc">Designers, the tech lead and DevOps start from your merged architecture.</div></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/change-request CR-004 "&lt;the change&gt;"</code></div><div class="step-desc">Later, when a decision changes.</div></div></div>
+        </div>
+      </div>
+      <div class="path" id="path-team-existing" role="tabpanel">
+        <h3>Team · existing project</h3>
+        <p class="need"><strong>You need:</strong> The BRD and PRD. Without them, <code>/architect</code> stops and writes nothing.</p>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus4 init . --role architect</code></div><div class="step-desc">Your commands only.</div></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title"><code>/architect &lt;app&gt;</code></div><div class="step-desc">Reads the stack the code already uses and decides from the requirements. Files that use a tool the platform document doesn't name are listed as departures for DevOps.</div></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/commit</code> → <code>/create-pr</code></div><div class="step-desc">Designers, the tech lead and DevOps start from your merged architecture.</div></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/change-request CR-004 "&lt;the change&gt;"</code></div><div class="step-desc">Later, when a decision changes.</div></div></div>
+        </div>
+      </div>
+      <div class="path" id="path-solo-new" role="tabpanel">
+        <h3>Solo · new project</h3>
+        <p class="need"><strong>You need:</strong> A BRD and PRD. The architect role can't write them, so use the developer role.</p>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus4 init . --role developer</code></div><div class="step-desc">Every command, including <code>/brd</code>, <code>/prd</code> and <code>/architect</code>.</div></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title"><code>/brd &lt;notes file&gt;</code> → <code>/prd</code></div><div class="step-desc">The requirements the architecture is decided from.</div></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/architect &lt;app&gt;</code></div><div class="step-desc">The architecture, the epics and the platform document.</div></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/commit</code> → <code>/create-pr</code></div><div class="step-desc">Review and merge your own pull request.</div></div></div>
+        </div>
+      </div>
+      <div class="path" id="path-solo-existing" role="tabpanel">
+        <h3>Solo · existing project</h3>
+        <p class="need"><strong>You need:</strong> A BRD and PRD, written from what you know. nexus doesn't read code to write them.</p>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus4 init . --role developer</code></div><div class="step-desc">Every command, including <code>/brd</code>, <code>/prd</code> and <code>/architect</code>.</div></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title"><code>/requirements &lt;file&gt;</code> or <code>/brd "&lt;how it works today&gt;"</code></div><div class="step-desc"><code>/requirements</code> if the requirements are written down, <code>/brd</code> if they aren't. Then <code>/prd</code>.</div></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/architect &lt;app&gt;</code></div><div class="step-desc">Reads the stack the code uses and decides from the requirements.</div></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/commit</code> → <code>/create-pr</code></div><div class="step-desc">Review and merge your own pull request.</div></div></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {   // Your path: one tab per situation; #path-<id> in the address opens that tab
+        var box = document.getElementById('paths');
+        if (!box) return;
+        box.classList.add('js-paths');
+        var tabs = box.querySelectorAll('.paths button'), panels = box.querySelectorAll('.path');
+        function show(id, keep) {
+          tabs.forEach(function (b) { b.setAttribute('aria-selected', b.dataset.path === id ? 'true' : 'false'); });
+          panels.forEach(function (p) { p.hidden = p.id !== 'path-' + id; });
+          if (keep) history.replaceState(null, '', '#path-' + id);
+        }
+        tabs.forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.path, true); }); });
+        var m = location.hash.match(/^#path-(team-new|team-existing|solo-new|solo-existing)$/);
+        show(m ? m[1] : 'team-new', false);
+        if (m) document.getElementById('situation').scrollIntoView();
+      })();
+    </script>
 
-<span class="comment"># 2. in your copy of the project repository</span>
-<span class="prompt">$</span> <span class="cmd">nexus4 init</span> . --role architect
-
-<span class="comment"># 3. open Claude Code there and type /architect</span></code></pre>
+    <h2 id="setup">Install</h2>
+    <p>Do this once per computer:</p>
+    <pre><code><span class="prompt">$</span> <span class="cmd">alias</span> nexus4="uvx --refresh --from 'git+https://github.com/rcdelacruz/nexus-dev-toolkit@v4-preview' nexus"   <span class="comment"># the nexus 4 preview</span></code></pre>
     <p><code>nexus4</code> is the preview under its own name: your <code>nexus</code> (nexus 3) and your other projects stay as they are, and every run picks up the newest preview by itself. To keep <code>nexus4</code> in new terminals, add the <code>alias</code> line to <code>~/.zshrc</code> (or <code>~/.bashrc</code>).</p>
+    <p>Then run <code>nexus4 init</code> in your project, with the role your path above names.
+      <code>--role architect</code> installs only these commands, and no developer tools:</p>
+    <ul>
+      <li><code>/architect</code></li>
+      <li><code>/change-request</code></li>
+      <li><code>/commit</code></li>
+      <li><code>/create-pr</code></li>
+    </ul>
+    <p>It also adds the guides to <code>docs/</code> if they aren't there yet. Check the setup any time with
+      <code>nexus4 doctor</code>.</p>
+    <p>The requirements in <code>docs/requirements/</code> belong to the product owner, who writes them with
+      <code>/brd</code>, <code>/prd</code> and <code>/requirements</code>. You read them and ask for changes.</p>
+    <p><strong>Optional: TypeSafe.</strong> Without a key, nexus uses its built-in rules and sends nothing. With a key,
+      nexus asks <a href="https://typesafe.ai" target="_blank" rel="noopener" style="color:var(--cyan)">TypeSafe</a>
+      instead of guessing from keywords. It asks about:</p>
+    <ul>
+      <li>the sections of a doc that doesn't follow the guide</li>
+      <li>design tokens its rules can't place</li>
+      <li>which technologies a doc really uses</li>
+    </ul>
     <pre><code><span class="prompt">$</span> <span class="cmd">export</span> TYPESAFE_API_KEY=&lt;your key&gt;   <span class="comment"># optional: TypeSafe judgments</span></code></pre>
-    <p><strong>Optional — TypeSafe.</strong> With a key, nexus asks <a href="https://typesafe.ai" target="_blank" rel="noopener" style="color:var(--cyan)">TypeSafe</a> where it would otherwise guess from keywords: the sections of a doc that doesn't follow the guide, design tokens its rules can't place, and which technologies a doc really uses. Without a key, nexus uses its built-in rules and nothing is sent. Add the line to <code>~/.zshrc</code> (or <code>~/.bashrc</code>) and start Claude Code from that terminal. Never put the key in <code>.mcp.json</code>: it's shared in git.</p>
-    <p><code>--role architect</code> installs only <code>/architect</code>, <code>/change-request</code>,
-      <code>/commit</code> and <code>/create-pr</code> — no developer tools. Requirements in <code>docs/requirements/</code>
-      are the product owner's (<code>/brd</code>, <code>/prd</code>, <code>/requirements</code>); you read them and ask for changes. It also adds the guides to <code>docs/</code> if they
-      aren't there yet. Check the setup any time with <code>nexus4 doctor</code>.</p>
+    <p>Add this line to <code>~/.zshrc</code> (or <code>~/.bashrc</code>), then start Claude Code from that terminal.
+      Never put the key in <code>.mcp.json</code>: that file is shared in git.</p>
+
 
     <h2 id="flow">Where You Fit</h2>
+    <p>Read the diagram top to bottom. The dashed lines are a change request that comes later.</p>
     <div class="diagram">
 <pre class="mermaid">
 flowchart TB
@@ -359,37 +479,69 @@ flowchart TB
   class CR human
 </pre>
     </div>
-    <p>Every command runs the same four steps developers use: it looks first, shows you a plan,
-      <strong>stops for your approval</strong>, writes, then checks its own work against your guide. Nothing is
-      written before you say go, and nothing is committed until you type <code>/commit</code>.</p>
+    <p>Every command runs the same four steps developers use:</p>
+    <ol>
+      <li>It looks first.</li>
+      <li>It shows you a plan and <strong>stops for your approval</strong>.</li>
+      <li>It writes.</li>
+      <li>It checks its own work against your guide.</li>
+    </ol>
+    <p>Nothing is written before you say go. Nothing is committed until you type <code>/commit</code>.</p>
 
     <h2 id="architect">/architect &lt;app&gt;</h2>
-    <p>Reads the product's BRD and PRD and writes or updates <code>docs/arch-docs/&lt;app&gt;/ARCH-…-vN.md</code>
-      (one folder per application — <code>careslot</code>, or <code>core</code> / <code>inventory</code> on a bigger
-      product) with exactly your guide's sections. <strong>This is where the product is split into epics:</strong>
-      one ADR file per epic, starting with <code>Epic: E001 — &lt;name&gt;</code> and <code>Covers: US-…, FR-…</code>;
-      every story and functional requirement belongs to exactly one epic. Designs and dev tasks (one CSV per epic)
-      follow your epics. The plan shows a <strong>coverage map</strong>: every requirement ID → the section or ADR
-      that covers it, so nothing is left out. Decisions go on <code>- **Choice**:</code> lines — that's what nexus and
-      developers read as the stack, so a technology that's only mentioned, an "e.g." or a superseded option never
-      ends up in the build.</p>
+    <p><code>/architect</code> reads the product's BRD and PRD. It writes or updates
+      <code>docs/arch-docs/&lt;app&gt;/ARCH-…-vN.md</code>, with exactly your guide's sections. There is one folder per
+      application: <code>careslot</code>, or <code>core</code> and <code>inventory</code> on a bigger product.</p>
+    <p><strong>This is where the product is split into epics.</strong></p>
+    <ul>
+      <li>Each epic gets one ADR file. It starts with <code>Epic: E001 — &lt;name&gt;</code> and <code>Covers: US-…, FR-…</code>.</li>
+      <li>Every story and functional requirement belongs to exactly one epic.</li>
+      <li>Designs and dev tasks follow your epics: one task CSV per epic.</li>
+    </ul>
+    <p>The plan shows a <strong>coverage map</strong>: each requirement ID and the section or ADR that covers it.
+      That way nothing is left out.</p>
+    <p><strong>Put every decision on a <code>- **Choice**:</code> line.</strong> nexus and developers read these lines
+      as the stack. A technology that is only mentioned, an "e.g." or a superseded option never ends up in the build.</p>
     <pre><code>### Caching
 - **Choice**: none — sessions live in SQL Server   <span class="comment">← read as a decision</span>
 - **Prior choice (superseded)**: Redis              <span class="comment">← never read as the stack</span>
 - **ADR**: ADR-ACME-CORE-E001-009</code></pre>
+    <p>The top of an epic's ADR file:</p>
     <pre><code>ADR-CARESLOT-E001-Booking-v1.0.md
 Epic: E001 — Booking
-Covers: US-002, US-003, US-004, US-005, FR-BOOK-001, FR-BOOK-002, FR-BOOK-003, FR-BOOK-004
+Covers: US-002, US-003, US-004, US-005, FR-BOOK-001, FR-BOOK-002, FR-BOOK-003
 
 ## ADR-CARESLOT-E001-002: Prevent double bookings with a database constraint</code></pre>
 
     <h2 id="platform">The Platform Document</h2>
-    <p><code>/architect</code> also writes the product's platform document, one per product:
+    <p><code>/architect</code> also writes the platform document. There is one per product:
       <code>docs/arch-docs/ARCH-&lt;PROJECT&gt;-PLATFORM-v&lt;N&gt;.md</code>. It says where and how the product is built,
-      deployed and run, in eleven areas: Hosting, Region and Data Residency, Source Control and CI, Container Registry,
-      Deployment Method, Infrastructure as Code, Secrets, Database and Backups, Networking and TLS, Observability, Access
-      and Approvals. It also holds the Environments table and the Pipeline. <strong>DevOps builds exactly what it says and
-      never re-decides it</strong>, so a gap here becomes a blocker for them, not their choice.</p>
+      deployed and run.</p>
+    <p><strong>DevOps builds exactly what it says and never re-decides it.</strong> So a gap here becomes a blocker
+      for DevOps, not their choice.</p>
+    <p>It covers eleven areas:</p>
+    <ul>
+      <li>Hosting</li>
+      <li>Region and Data Residency</li>
+      <li>Source Control and CI</li>
+      <li>Container Registry</li>
+      <li>Deployment Method</li>
+      <li>Infrastructure as Code</li>
+      <li>Secrets</li>
+      <li>Database and Backups</li>
+      <li>Networking and TLS</li>
+      <li>Observability</li>
+      <li>Access and Approvals</li>
+    </ul>
+    <p>It also holds the Environments table and the Pipeline.</p>
+    <p>Each area's choice is one of three kinds:</p>
+    <ul>
+      <li><strong>Prescribed</strong>: the client dictates it. Name its source: their document in
+        <code>docs/requirements/sources/</code>, their standard, or a contract.</li>
+      <li><strong>Decision</strong>: your own choice. Back it with an ADR or a rationale.</li>
+      <li><strong>Open</strong>: you can't decide it yet. Put it in Open Questions with its owner and the areas and
+        tasks it blocks.</li>
+    </ul>
     <pre><code>### Source Control and CI
 - **Choice**: GitLab CI (the client's self-hosted GitLab 17)
 - **Type**: Prescribed                                  <span class="comment">← the client dictates it</span>
@@ -397,34 +549,43 @@ Covers: US-002, US-003, US-004, US-005, FR-BOOK-001, FR-BOOK-002, FR-BOOK-003, F
 
 ### Container Registry
 - **Choice**: Open — OQ-P2                              <span class="comment">← undecided: an Open Question with an owner</span></code></pre>
-    <p>What the client prescribes needs its source (their document in <code>docs/requirements/sources/</code>, their
-      standard, a contract). Your own choices are a <em>Decision</em> with an ADR or a rationale. Anything you can't decide
-      yet goes in Open Questions with its owner and the areas and tasks it blocks. Each app's Deployment Topology cites
-      the document instead of repeating it.</p>
+    <p>Each app's Deployment Topology cites the platform document instead of repeating it.</p>
 
     <h2 id="change-request">/change-request CR-004 "…"</h2>
-    <p>A change request goes upstream first: requirements, then architecture, then (via designers) designs. When
-      the docs are updated, nexus reads the git diff and records exactly which IDs changed, were added or removed —
-      and lists the dev tasks that trace to them. The tech lead then runs <code>/dev-tasks-planner cr CR-004</code>,
-      which re-plans <strong>only those tasks</strong>; every other task stays as it is.</p>
+    <p>A change request updates the docs first, in this order:</p>
+    <ol>
+      <li>the requirements</li>
+      <li>the architecture</li>
+      <li>the designs, through the designers</li>
+    </ol>
+    <p>When the docs are updated, nexus reads the git diff. It records exactly which IDs changed, were added or were
+      removed. It also lists the dev tasks that trace to those IDs.</p>
+    <p>The tech lead then runs <code>/dev-tasks-planner cr CR-004</code>. It re-plans <strong>only those tasks</strong>.
+      Every other task stays as it is.</p>
     <pre><code>CR-004  Changed: NFR-SEC-003   Added: US-003   Removed: US-002
 Affected dev tasks: core/login-tasks.csv — TASK-001 (NFR-SEC-003), TASK-002 (US-002)</code></pre>
 
     <h2 id="guide">Your Guide</h2>
-    <p><code>docs/arch-docs/ARCHITECTURE-GUIDE.md</code> is your team's template, in plain Markdown: where files
-      go, the section list, the ADR template, your team patterns ("authorization is enforced server-side", "modular
-      monolith first"). Edit it freely — nexus writes it once and never overwrites it. The block at the bottom tells
-      nexus which rules to check and how strictly:</p>
+    <p><code>docs/arch-docs/ARCHITECTURE-GUIDE.md</code> is your team's template, in plain Markdown. It holds:</p>
+    <ul>
+      <li>where files go</li>
+      <li>the section list</li>
+      <li>the ADR template</li>
+      <li>your team patterns, such as "authorization is enforced server-side" or "modular monolith first"</li>
+    </ul>
+    <p>Edit it freely. nexus writes it once and never overwrites it.</p>
+    <p>The block at the bottom tells nexus which rules to check and how strictly:</p>
     <pre><code>```nexus-guide
 { "kind": "architecture",
   "required_sections": ["Document Metadata", "System Overview", …],
   "stack_section": "Technology Choices",
   "rules": [{"id": "A1", "severity": "BLOCKER", "text": "Every functional requirement is covered"}, …] }
 ```</code></pre>
-    <p>The requirements guide (<code>docs/requirements/REQUIREMENTS-GUIDE.md</code>) works the same way and holds
-      your ID patterns. Without a project guide, nexus uses its defaults — the same rules.</p>
+    <p>The requirements guide, <code>docs/requirements/REQUIREMENTS-GUIDE.md</code>, works the same way. It holds
+      your ID patterns. If the project has no guide, nexus uses its defaults, which have the same rules.</p>
 
     <h2 id="checks">What nexus Checks</h2>
+    <p>The A rules check the architecture. The P rules check the platform document.</p>
     <table>
       <thead><tr><th>Rule</th><th>Severity</th><th>What it means</th></tr></thead>
       <tbody>
@@ -445,119 +606,213 @@ Affected dev tasks: core/login-tasks.csv — TASK-001 (NFR-SEC-003), TASK-002 (U
         <tr><td>P6</td><td>FIX NOW</td><td>Each app's Deployment Topology cites the platform document and doesn't contradict it</td></tr>
       </tbody>
     </table>
-    <p>BLOCKER and FIX NOW must be resolved before the pull request is opened; BACKLOG items are listed for later.</p>
+    <p>Resolve every BLOCKER and FIX NOW before the pull request is opened. BACKLOG items are listed for later.</p>
 
-    <div style="margin-top:4rem;padding-top:1.5rem;border-top:1px solid var(--border);color:var(--muted);font-size:0.7rem;">
-      built by <a href="https://coderstudio.co" target="_blank" style="color:var(--cyan-dim);text-decoration:none;">CoderStudio Labs</a>
-    </div>
     <h2 id="training">Training</h2>
-    <p class="lead">About 2.5 hours. You read how the CareSlot architecture was written in our own run, write it yourself with a guide
-      card, then take a client change through the architecture alone. If you can do the change alone, you've got it.</p>
+    <p class="lead">About 2.5 hours. You:</p>
+    <ol>
+      <li>read how the CareSlot architecture was written in our own run</li>
+      <li>write it yourself, with a guide card for each step</li>
+      <li>take a client change through the architecture alone</li>
+    </ol>
+    <p>If you can do the change alone, you've got it.</p>
 
     <h3 id="t-who">What You'll Be Able to Do</h3>
     <ul>
       <li>Turn the product's BRD and PRD into an architecture document, ADRs and epics with <code>/architect</code>.</li>
-      <li>Read the plan before anything is written: the Choice lines, the epics and the questions only the client can answer.</li>
+      <li>In the same run, write the product's platform document: where and how CareSlot is built, deployed and run. Each choice is <em>Prescribed</em> (with its source), a <em>Decision</em> (with an ADR or a rationale), or an open question (<code>OQ-P&lt;n&gt;</code>) with an owner.</li>
+      <li>Read the plan before anything is written: the Choice lines, the epics, the platform choices, and the questions only the client can answer.</li>
       <li>Take a client change through the requirements and the architecture with <code>/change-request</code>, and check its record.</li>
     </ul>
-    <p>You start where the architect starts on <strong>CareSlot</strong>: the client's notes and the team's constraints
-      (<code>docs/requirements/sources/</code>), the design system, and the product owner's merged BRD and PRD.</p>
+    <p>You start where the architect starts on <strong>CareSlot</strong>, with:</p>
+    <ul>
+      <li>the client's notes and the team's constraints, in <code>docs/requirements/sources/</code></li>
+      <li>the design system</li>
+      <li>the example's BRD v1.0 and PRD v1.0, as the product owner merged them before the client's change request CR-001</li>
+    </ul>
 
     <h3 id="t-setup">Before the Session <span class="time">10 min</span></h3>
-    <p>Install once: Claude Code, git, the GitHub CLI (<code>gh auth login</code>), <a href="https://docs.astral.sh/uv/" style="color:var(--cyan)">uv</a>
-      and the nexus 4 preview (the first step of the <a href="/training" style="color:var(--cyan)">team training</a>). Then make your own copy:</p>
+    <p>Install these once:</p>
+    <ul>
+      <li>Claude Code</li>
+      <li>git</li>
+      <li>the GitHub CLI, signed in with <code>gh auth login</code></li>
+      <li><a href="https://docs.astral.sh/uv/" style="color:var(--cyan)">uv</a></li>
+      <li>the nexus 4 preview</li>
+    </ul>
+    <p>The install commands are in the first step of the <a href="/training#install" style="color:var(--cyan)">team training</a>.
+      Then make your own copy:</p>
     <pre><code><span class="prompt">$</span> <span class="cmd">gh repo create</span> careslot-arch --private --clone &amp;&amp; <span class="cmd">cd</span> careslot-arch
 <span class="prompt">$</span> <span class="cmd">curl</span> -fLO https://v4-preview.nexus-coderstudio.pages.dev/careslot-architect-start.zip &amp;&amp; unzip -q careslot-architect-start.zip &amp;&amp; rm careslot-architect-start.zip
 <span class="prompt">$</span> <span class="cmd">nexus4 init</span> . --role architect
 <span class="prompt">$</span> <span class="cmd">git</span> add -A &amp;&amp; git commit -m "chore: CareSlot requirements and nexus setup" &amp;&amp; git branch -M main &amp;&amp; git push -u origin main
 <span class="prompt">$</span> <span class="cmd">claude</span></code></pre>
     <p><code>--role architect</code> installs <code>/architect</code>, <code>/change-request</code>, <code>/commit</code> and
-      <code>/create-pr</code> — no code tooling — and writes <code>docs/arch-docs/ARCHITECTURE-GUIDE.md</code>, the rules
-      <code>/architect</code> checks against. <code>nexus4 init</code> asks which knowledge graph to use: <em>none</em> is fine here.</p>
+      <code>/create-pr</code>, and no code tooling. It also writes <code>docs/arch-docs/ARCHITECTURE-GUIDE.md</code>, the rules
+      <code>/architect</code> checks against: A1–A9 for the architecture and P1–P6 for the platform document.</p>
+    <p>This role gets no knowledge graph, so <code>nexus4 init</code> doesn't ask about one.</p>
 
     <h3 id="t-watch">1 · Read a worked run <span class="time">15 min</span></h3>
-    <p>Self-paced: before you type anything, read how this step went in our own run — the measured results are at the end of
-      this page. These three moments are what to look for in Claude's output when you do it yourself:</p>
+    <p>Self-paced. Before you type anything, read how this step went in our own run. There is no transcript. Read these instead:</p>
     <ul>
-      <li><strong>The plan ends with questions</strong> only you or the client can settle — six in our run, from the cancel link inside the 2-hour cut-off to which AWS region. They go into §9 as Open Questions either way.</li>
-      <li><strong>A question changes nothing.</strong> "Why this stack, and not React?" gets an answer from the team's constraints and the requirements, and the plan is still waiting for <em>go</em>.</li>
-      <li><strong>The Choice lines carry versions</strong> — and versions that each install fine can still clash. In our run the plan paired Celery 5.7.0 with redis-py 5.3.1; kombu 5.7.0, which Celery 5.7.0 uses, needs redis-py 6.4 or newer. Nothing in the check caught it: read them yourself.</li>
+      <li>the three moments below</li>
+      <li><a href="#t-measured" style="color:var(--cyan)">our run's results</a>, at the end of this page</li>
+      <li>the finished files and their story: section 3 (Architect) of the example's
+        <a href="https://github.com/rcdelacruz/nexus-dev-toolkit/blob/v4-preview/examples/clinic-appointments/WALKTHROUGH.md" target="_blank" rel="noopener" style="color:var(--cyan)">walkthrough</a>,
+        and its <a href="https://github.com/rcdelacruz/nexus-dev-toolkit/tree/v4-preview/examples/clinic-appointments/docs/arch-docs" target="_blank" rel="noopener" style="color:var(--cyan)"><code>docs/arch-docs/</code></a>,
+        platform document included</li>
+    </ul>
+    <p>When you do it yourself, look for these three moments in Claude's output:</p>
+    <ul>
+      <li><strong>The plan ends with questions</strong> only you or the client can settle. Our run had six, from the cancel link inside the 2-hour cut-off to which AWS region. They go into §9 as Open Questions either way.</li>
+      <li><strong>A question changes nothing.</strong> Ask "Why this stack, and not React?". Claude answers from the team's constraints and the requirements. The plan still waits for <em>go</em>.</li>
+      <li><strong>The Choice lines carry versions.</strong> Versions that each install fine can still clash. In our run the plan paired Celery 5.7.0 with redis-py 5.3.1. Celery 5.7.0 uses kombu 5.7.0, which needs redis-py 6.4 or newer. The check didn't catch it, so read the versions yourself.</li>
     </ul>
 
     <h3 id="t-card">2 · The Architecture With the Card <span class="time">60 min</span></h3>
-    <p>Now in your copy. One card per step: what to type, what to read, how to answer, what done looks like. The answers are examples — say it your own way.</p>
+    <p>Now work in your copy. Each step has a card: what to type, what you'll see, how to reply, and when the step is done.
+      The replies are examples. Say them in your own words.</p>
 
-    <div class="card" id="t-c-plan">
-      <h3>/architect careslot</h3>
-      <table><tbody>
-        <tr><td>type</td><td><code>/architect careslot — the team's constraints are in docs/requirements/sources/team-constraints.md</code></td></tr>
-        <tr><td>read</td><td><strong>EVALUATE</strong>: how many requirements of each kind it read (in our run 59 IDs: 7 BR, 4 MET, 10 US, 21 AC, 10 FR, 7 NFR) and which are uncovered. <strong>PLAN</strong>: the 9 sections, every <em>Choice</em> with its reason and requirement IDs, the epics with their <code>Covers:</code> lists, Coverage, and Questions.</td></tr>
-        <tr><td>answer</td><td><code>why this stack, and not React?</code> · <code>pin redis-py to a version kombu accepts (6.4 or newer)</code> · for each question: answer it, or <code>leave it open, owner: the clinic manager</code>. When the plan is right: <code>go</code>.</td></tr>
-        <tr><td>done</td><td>You agree with every Choice line and every epic, and each question has an answer or an owner.</td></tr>
-      </tbody></table>
-    </div>
-
-    <div class="card" id="t-c-apply">
-      <h3>go — write and check</h3>
-      <table><tbody>
-        <tr><td>type</td><td><code>go</code></td></tr>
-        <tr><td>read</td><td><strong>ARCHITECT — VALIDATE COMPLETE</strong>: Sections (9/9), Stack, Coverage (every requirement ID cited), Epics (each with its story count), Checks A1–A9 and anything it FIXED. Then the decisions that need the client, now in §9.</td></tr>
-        <tr><td>answer</td><td><code>which stories ended up in which epic?</code> — the table the tech lead's task files will follow. <code>why is FR-BOOK-003 in E002 and not with the schedule?</code></td></tr>
-        <tr><td>done</td><td><code>docs/arch-docs/careslot/</code> holds <code>ARCH-CARESLOT-v1.md</code> and one ADR file per epic; no BLOCKER or FIX NOW left; you've read the Choice lines once more.</td></tr>
-      </tbody></table>
-    </div>
-
-    <div class="card" id="t-c-commit">
-      <h3>/commit, then /create-pr</h3>
-      <table><tbody>
-        <tr><td>type</td><td><code>git diff</code> (read it) → <code>/commit</code> → <code>/create-pr</code></td></tr>
-        <tr><td>read</td><td>Both show exactly what they'll commit or push and wait. The pull request lists the Choices, the epics and the new ADRs.</td></tr>
-        <tr><td>answer</td><td><code>yes</code> once you've read them.</td></tr>
-        <tr><td>done</td><td>A pull request titled <code>Architecture: careslot</code>. On a team, DevOps and the data engineer review it before it's merged; here, the facilitator does. Merge, then <code>git switch main &amp;&amp; git pull</code>.</td></tr>
-      </tbody></table>
+    <div class="steps">
+      <div class="step" id="t-c-plan">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-title">/architect careslot — the plan</div>
+          <pre><code>/architect careslot the team's constraints are in docs/requirements/sources/team-constraints.md</code></pre>
+          <p>One line: the command and the app, then where the client's constraints are.</p>
+          <p class="step-label">What you'll see, in this order</p>
+          <ol>
+            <li><strong>EVALUATE</strong> — the requirements it read, counted by kind (the start zip has 56: 7 BR, 4 MET, 10 US, 19 AC, 9 FR, 7 NFR), and any that nothing covers yet.</li>
+            <li><strong>PLAN</strong> — the architecture document: its 9 sections; each <em>Choice</em> (a technology or an approach) with its reason and the requirement IDs behind it; the <strong>epics</strong>, each with a <code>Covers:</code> line listing its stories; and <strong>Coverage</strong>, where every requirement is placed.</li>
+            <li><strong>Platform</strong> — the plan for <code>docs/arch-docs/ARCH-CARESLOT-PLATFORM-v1.md</code>: one line per area (hosting, CI, secrets …) with its choice and where the choice comes from:
+              <ul>
+                <li><em>Prescribed</em> — the client decided it; the source is named (<code>team-constraints.md</code>, the kickoff notes)</li>
+                <li><em>Decision</em> — the architect decides it, with an ADR or a reason</li>
+                <li><em>Open</em> — not decided yet: a question <code>OQ-P&lt;n&gt;</code> with an owner</li>
+              </ul></li>
+            <li><strong>Questions</strong> — what it needs answered before it writes.</li>
+            <li><strong>Blockers</strong> — what only someone else can clear. Each open platform question is a <code>[ROADBLOCK]</code>: DevOps can't build that area until it's answered.</li>
+          </ol>
+          <p>Nothing is written yet.</p>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>Ask why: <code>why this stack, and not React?</code> or <code>which platform choices does the client prescribe, and where does it say so?</code></li>
+            <li>Correct a version: <code>pin redis-py to a version kombu accepts (6.4 or newer)</code> — our run's plan paired Celery 5.7.0 with redis-py 5.3.1, the pair that crash-looped CareSlot's worker on staging.</li>
+            <li>For each question: answer it, or leave it open with an owner. Production on AWS, for example: <code>leave it open as an OQ-P question, owner: the architect with the clinic's IT</code>.</li>
+            <li>When the plan is right: <code>go</code>.</li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>You agree with every Choice line, every epic and every platform choice, and every question has an answer or an owner.</p>
+        </div>
+      </div>
+      <div class="step" id="t-c-apply">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-title">go — it writes and checks</div>
+          <pre><code>go</code></pre>
+          <p class="step-label">What you'll see</p>
+          <p><strong>ARCHITECT — VALIDATE COMPLETE</strong>, with:</p>
+          <ol>
+            <li><strong>Sections</strong> 9/9, the <strong>Stack</strong>, and <strong>Coverage</strong> — every requirement ID cited.</li>
+            <li><strong>Epics</strong>, each with its story count, and the <strong>ADRs</strong>.</li>
+            <li><strong>Platform</strong> — the areas decided, partly decided and open; each open one with its <code>OQ-P</code> and owner.</li>
+            <li><strong>Checks</strong> — the architecture rules A1–A9 and the platform rules P1–P6, each PASS, FIXED or BACKLOG.</li>
+            <li>The decisions that need the client, now in §9 and in the platform document's Open Questions.</li>
+          </ol>
+          <p class="step-label">Your reply — questions worth asking</p>
+          <ul>
+            <li><code>which stories ended up in which epic?</code> — the tech lead's task lists follow this table.</li>
+            <li><code>which epic is FR-BOOK-003 in, and why there?</code></li>
+            <li><code>what will DevOps be blocked by, and who clears each?</code></li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p><code>docs/arch-docs/careslot/</code> holds <code>ARCH-CARESLOT-v1.md</code> and one ADR file per epic;
+            <code>docs/arch-docs/ARCH-CARESLOT-PLATFORM-v1.md</code> exists; no BLOCKER or FIX NOW is left in A1–A9 or P1–P6;
+            and you've read the Choice lines once more.</p>
+        </div>
+      </div>
+      <div class="step" id="t-c-commit">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <div class="step-title">/commit, then /create-pr</div>
+          <pre><code><span class="comment"># in the terminal: see the new files before anything is committed</span>
+git add -N . &amp;&amp; git diff
+<span class="comment"># then in Claude Code</span>
+/commit
+/create-pr</code></pre>
+          <p class="step-label">What you'll see</p>
+          <ol>
+            <li><code>git diff</code> shows the new files. Plain <code>git diff</code> skips new files; <code>git add -N .</code> lists them without committing anything. (Or run <code>git status</code> and open each file.)</li>
+            <li><code>/commit</code> and <code>/create-pr</code> each show exactly what they will commit or push, then wait.</li>
+            <li>The pull request lists the Choices, the epics, the new ADRs and the platform document.</li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <p><code>yes</code>, once you've read them.</p>
+          <p class="step-label">Done when</p>
+          <p>A pull request titled <code>Architecture: careslot</code> is open. In a team, DevOps and the data engineer review it before it's merged;
+            in this training, the facilitator does. After the merge: <code>git switch main &amp;&amp; git pull</code>.</p>
+        </div>
+      </div>
     </div>
 
     <h3 id="t-alone">3 · A Change Alone <span class="time">45 min</span></h3>
-    <p>No card. The clinic manager writes: <em>"We'd like each patient to be able to hold <strong>3</strong> future appointments instead of 2."</em> Take it through:</p>
+    <p>No card this time. The clinic manager writes: <em>"We'd like each patient to be able to hold <strong>3</strong> future appointments instead of 2."</em> Take it through with:</p>
     <pre><code><span class="prompt">&gt;</span> <span class="skill">/change-request</span> CR-002 "Allow 3 future appointments"</code></pre>
-    <p>On a team the product owner changes the requirements first and you then update the architecture; alone, you do both in one change. You're done when:</p>
+    <p>On a team, the product owner changes the requirements first, then you update the architecture. Here you're
+      alone, so you do both in one change.</p>
+    <p>You're done when:</p>
     <ul>
-      <li>the record <code>docs/change-requests/CR-002.json</code> lists exactly <code>AC-006</code>, <code>BR-002</code>, <code>FR-BOOK-002</code> and <code>US-003</code> as changed, and nothing added or removed;</li>
-      <li>every ADR and section that enforced or described the cap of 2 now says 3 — and nothing else in them changed;</li>
-      <li>the architecture check passes again, you've read the diff, and the pull request holds only CR-002.</li>
+      <li>The record <code>docs/change-requests/CR-002.json</code> lists exactly <code>AC-006</code>, <code>BR-002</code>, <code>FR-BOOK-002</code> and <code>US-003</code> as changed, and nothing added or removed.</li>
+      <li>Every ADR and section that enforced or described the cap of 2 now says 3. Nothing else in them changed.</li>
+      <li>The architecture check passes again.</li>
+      <li>You've read the diff with <code>git add -N . &amp;&amp; git diff</code>, so the new <code>CR-002.json</code> shows too.</li>
+      <li>The pull request holds only CR-002.</li>
     </ul>
-    <p>Stuck? Ask Claude first: <code>which ADRs cite BR-002?</code>, <code>why is US-003 in the record when I didn't change it?</code></p>
+    <p>Stuck? Ask Claude first. For example: <code>which ADRs cite BR-002?</code> or <code>why is US-003 in the record when I didn't change it?</code></p>
 
     <h3 id="t-check">4 · Check Yourself <span class="time">15 min</span></h3>
     <p>Answer in your own words, then open the answer.</p>
-    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">1. Why must every decision be on a Choice line?</summary><p><code>/scaffold</code> reads the Choice lines as the project's stack. A technology that's only mentioned is not a decision, and a dropped option is written as a superseded choice, never as a Choice.</p></details>
-    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">2. Why does every story belong to exactly one epic?</summary><p>Screens, task files and change requests all follow the epics. A story in two epics gets built twice; a story in none gets built by nobody.</p></details>
-    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">3. Why write down an option you rejected — the designer's React export?</summary><p>So nobody reopens it next month without new facts. The ADR also says when it should be revisited — a native app or an API client, for example.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">1. Why must every decision be on a Choice line?</summary><p><code>/scaffold</code> reads the Choice lines as the project's stack. A technology that's only mentioned is not a decision. A dropped option is written as a superseded choice, never as a Choice.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">2. Why does every story belong to exactly one epic?</summary><p>Screens, task files and change requests all follow the epics. A story in two epics gets built twice. A story in no epic gets built by nobody.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">3. Why write down an option you rejected — the designer's React export?</summary><p>So nobody reopens it next month without new facts. The ADR also says when to revisit it: for a native app or an API client, for example.</p></details>
     <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">4. The requirements don't say something the architecture needs. What do you do?</summary><p>Ask, and record it as an Open Question with an owner. The architecture never invents a requirement.</p></details>
     <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">5. The check passed. Why read the versions on the Choice lines yourself?</summary><p>Each package can install on its own and still clash at run time. Celery 5.7.0 with redis-py 5.3.1 is exactly the pair that crash-looped CareSlot's worker on staging.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">6. Nobody has decided where production runs yet. What goes in the platform document, and why not your best guess?</summary><p>Write <code>Choice: Open — OQ-P1</code>. Put the question in Open Questions with its owner and the areas and tasks it blocks. DevOps builds exactly what the document says and never picks a choice it leaves open. So a guess would be built as if it were decided. (A choice the client prescribes names its source, so anyone can check it.)</p></details>
     <p>Then the facilitator reviews your CR-002 pull request with you.</p>
 
     <h3 id="t-facilitator">For the Facilitator</h3>
-    <p>The training is self-paced: each trainee works through the page at their own speed. The facilitator guides — answers a question with a question, notices who is stuck and for how long, and reviews each pull request. They don't run the steps for anyone.</p>
+    <p>The training is self-paced: each trainee works through the page at their own speed. As the facilitator, you guide:</p>
+    <ul>
+      <li>Answer a question with a question.</li>
+      <li>Notice who is stuck, and for how long.</li>
+      <li>Review each pull request.</li>
+    </ul>
+    <p>Don't run the steps for anyone.</p>
     <table>
       <thead><tr><th>Part</th><th>Your job</th><th>Watch for</th></tr></thead>
       <tbody>
         <tr><td>Before</td><td>Everyone has their copy pushed and <code>claude</code> open in it.</td><td>A missing <code>gh auth login</code>; <code>nexus4</code> not on the path.</td></tr>
-        <tr><td>1 · Worked run</td><td>Be there for questions; point to the three moments if someone skims them.</td><td>Skipping straight to typing — the worked run shows what to read.</td></tr>
-        <tr><td>2 · Card</td><td>Walk the room. Don't answer the plan's questions for anyone.</td><td><code>go</code> without reading the Choice lines; questions answered with a guess instead of an owner.</td></tr>
-        <tr><td>3 · Alone</td><td>Answer questions with a question: "what does the record say, and why?"</td><td>Write down where each person got stuck and for how long.</td></tr>
-        <tr><td>4 · Check</td><td>Review each CR-002 pull request with its author.</td><td>A record with an extra or missing ID; an ADR that still says 2.</td></tr>
+        <tr><td>1 · Worked run</td><td>Be there for questions; point to the three moments if someone skims them.</td><td>Skipping straight to typing. The worked run shows what to read.</td></tr>
+        <tr><td>2 · Card</td><td>Walk the room. Don't answer the plan's questions for anyone.</td><td><code>go</code> without reading the Choice lines; questions answered with a guess instead of an owner; a platform area with no choice, a "Prescribed" choice with no source, or an <code>OQ-P</code> question with no owner.</td></tr>
+        <tr><td>3 · Alone</td><td>Answer questions with a question: "what does the record say, and why?"</td><td>Where each person gets stuck, and for how long. Write it down.</td></tr>
+        <tr><td>4 · Check</td><td>Review each CR-002 pull request with its author.</td><td>A record with an extra or missing ID; an ADR that still says 2. In the card's pull request: P1–P6 not in the check, or no platform document at all.</td></tr>
       </tbody>
     </table>
 
     <h3 id="t-measured">Our Own Run (measured)</h3>
-    <p>We ran this training end to end on 1 December 2026: the setup above (from the local start zip), then every step through
-      Claude Code 2.1.333, non-interactive, nobody reading — so these are Claude's times, not yours. This run was before
-      <code>/architect</code> wrote the platform document; with it, the run hasn't been repeated yet.</p>
+    <p>We ran this training end to end on 1 December 2026:</p>
+    <ul>
+      <li>the setup above, from the local start zip</li>
+      <li>then every step, through Claude Code 2.1.333, non-interactive, with nobody reading</li>
+    </ul>
+    <p>So the times below are Claude's, not yours.</p>
+    <p>This run was before <code>/architect</code> wrote the platform document. It hasn't been repeated with it yet. The platform
+      parts of the cards above come from <code>/architect</code>'s instructions and the example's
+      <code>ARCH-CARESLOT-PLATFORM-v1.0.md</code>, not from a run.</p>
     <table>
       <thead><tr><th>Step</th><th>Time</th><th>Result</th></tr></thead>
       <tbody>
-        <tr><td><code>/architect careslot …</code></td><td>116 s</td><td>Read 59 requirement IDs; planned 9 sections, 14 decisions, 6 epics, 12 ADRs; asked 6 questions</td></tr>
+        <tr><td><code>/architect careslot …</code></td><td>116 s</td><td>Read 59 requirement IDs (the PRD then already held CR-001; today's zip has 56); planned 9 sections, 14 decisions, 6 epics, 12 ADRs; asked 6 questions</td></tr>
         <tr><td><code>why this stack, and not React?</code></td><td>20 s</td><td>An answer from the constraints and the requirements; nothing written</td></tr>
         <tr><td><code>go</code></td><td>334 s</td><td><code>ARCH-CARESLOT-v1.md</code> + 6 epic ADR files; 9/9 sections, 59/59 IDs cited, A1–A9 pass; fixed one uncited ID itself</td></tr>
         <tr><td><code>which stories ended up in which epic?</code></td><td>11 s</td><td>The epic table, each story and FR in exactly one epic</td></tr>
@@ -565,11 +820,18 @@ Affected dev tasks: core/login-tasks.csv — TASK-001 (NFR-SEC-003), TASK-002 (U
         <tr><td><code>go</code></td><td>117 s</td><td>Record: <code>AC-006</code>, <code>BR-002</code>, <code>FR-BOOK-002</code>, <code>US-003</code> changed, nothing added or removed — what the example's walkthrough expects</td></tr>
       </tbody>
     </table>
-    <p>What the run showed, and this training now covers: the plan paired Celery 5.7.0 with redis-py 5.3.1, which kombu 5.7.0
-      refuses (it needs <code>redis&gt;=6.4.0,&lt;9</code>), and the architecture check passed it — hence the third worked-run moment
-      and question 5. The change-request tool also listed <code>MET-004</code>, cited on the same line as the cap; Claude removed it
-      from the record by hand and said so — read the record, don't just trust it. Not measured yet: how long it takes a person.</p>
+    <p>What the run showed, which this training now covers:</p>
+    <ul>
+      <li>The plan paired Celery 5.7.0 with redis-py 5.3.1. kombu 5.7.0 refuses that pair (it needs <code>redis&gt;=6.4.0,&lt;9</code>),
+        and the architecture check passed it. That is why the worked run has its third moment, and Check yourself has question 5.</li>
+      <li>The change-request tool also listed <code>MET-004</code>, which is cited on the same line as the cap. Claude removed it
+        from the record by hand and said so. Read the record; don't just trust it.</li>
+    </ul>
+    <p>Not measured yet: how long it takes a person.</p>
 
+    <div style="margin-top:4rem;padding-top:1.5rem;border-top:1px solid var(--border);color:var(--muted);font-size:0.7rem;">
+      built by <a href="https://coderstudio.co" target="_blank" style="color:var(--cyan-dim);text-decoration:none;">CoderStudio Labs</a>
+    </div>
   </main>
 
   <script>
@@ -650,6 +912,103 @@ Affected dev tasks: core/login-tasks.csv — TASK-001 (NFR-SEC-003), TASK-002 (U
       var saved = 'all';
       try { saved = localStorage.getItem('nexus-training-role') || 'all'; } catch (e) {}
       pick(bar.querySelector('[data-role="' + saved + '"]') ? saved : 'all');
+    })();
+  </script>
+  <!-- nexus: the sidebar follows the scroll -->
+  <style>nav a.active { color: var(--cyan); font-weight: 700; }
+    nav { padding-top: 0 !important; }
+    nav > .nav-logo { position: sticky; top: -1rem; z-index: 2; margin: 0 -1.25rem 0.25rem; padding: 2rem 1.25rem 0.5rem; background: var(--bg); }
+    nav > .nav-logo a { color: inherit; text-decoration: none; display: block; }
+    nav > .nav-logo pre.mini-logo { margin: 0; padding: 0; border: 0; background: none; color: var(--cyan); font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; font-size: 5.4px; font-weight: normal; line-height: 1.1; white-space: pre; overflow: visible; }
+    body > nav { width: var(--nav-w, 220px); }
+    .nav-resize { position: fixed; top: 0; bottom: 0; left: calc(var(--nav-w, 220px) - 4px); width: 8px; cursor: col-resize; z-index: 25; touch-action: none; outline: none; }
+    .nav-resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: transparent; transition: background 0.15s; }
+    .nav-resize:hover::after, .nav-resize:focus-visible::after, .nav-resize.dragging::after { background: var(--cyan); }
+    body.nav-resizing { cursor: col-resize; user-select: none; }
+    @media (max-width: 640px) { .nav-resize { display: none; } }
+  </style>
+  <script>
+    // Sidebar: highlight the link of the section being read, and keep it in view in the sidebar.
+    (function () {
+      var nav = document.querySelector('body > nav, nav');
+      if (!nav) return;
+      var here = location.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
+      var seen = [], items = [];
+      nav.querySelectorAll('a[href*="#"]').forEach(function (a) {
+        var href = a.getAttribute('href'), i = href.indexOf('#'), path = href.slice(0, i).replace(/\.html$/, '').replace(/\/$/, '');
+        if (path && path !== here) return;
+        var el = document.getElementById(decodeURIComponent(href.slice(i + 1)));
+        if (!el || seen.indexOf(el) >= 0) return;           // several links to one section: the first one lights up
+        seen.push(el); items.push({ a: a, el: el });
+      });
+      if (!items.length) return;
+      var current = null;
+      function update() {
+        var best = null, bestTop = -Infinity;
+        items.forEach(function (x) {
+          if (!x.el.getClientRects().length) return;          // in a hidden tab
+          var top = x.el.getBoundingClientRect().top;
+          if (top <= 120 && top >= bestTop - 2) { best = x; bestTop = top; }   // a tie goes to the later, more specific link
+        });
+        if (!best) best = items.filter(function (x) { return x.el.getClientRects().length; })[0] || null;
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+          var vis = items.filter(function (x) { return x.el.getClientRects().length && x.el.getBoundingClientRect().top < window.innerHeight; });
+          if (vis.length) best = vis[vis.length - 1];
+        }
+        if (best === current) return;
+        if (current) current.a.classList.remove('active');
+        current = best;
+        if (!current) return;
+        current.a.classList.add('active');
+        if (nav.scrollHeight > nav.clientHeight) {             // the sidebar scrolls on its own: keep the link in it
+          var r = current.a.getBoundingClientRect(), n = nav.getBoundingClientRect();
+          var lg = nav.querySelector('.nav-logo'), t = n.top + 48;   // below the logo pinned at the top
+          if (lg) t = Math.max(t, lg.getBoundingClientRect().bottom + 24);
+          if (r.top < t) nav.scrollTop -= t - r.top;
+          else if (r.bottom > n.bottom - 48) nav.scrollTop += r.bottom - n.bottom + 48;
+        }
+      }
+      var queued = false;
+      function onScroll() { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; update(); }); } }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      window.addEventListener('hashchange', onScroll);
+      document.addEventListener('click', function () { setTimeout(update, 50); });   // tabs (changelog) change what is visible
+      update();
+    })();
+  </script>
+  <script>
+    // Sidebar width: drag its right edge (or focus it and use the arrow keys); double-click resets. Saved for every page.
+    (function () {
+      var nav = document.querySelector('body > nav');
+      if (!nav) return;
+      var root = document.documentElement, KEY = 'nexus-nav-width';
+      var h = document.createElement('div');
+      h.className = 'nav-resize'; h.tabIndex = 0;
+      h.title = 'Drag to resize the sidebar · double-click to reset';
+      h.setAttribute('role', 'separator'); h.setAttribute('aria-orientation', 'vertical'); h.setAttribute('aria-label', 'Resize the sidebar');
+      document.body.appendChild(h);
+      function width() { return nav.getBoundingClientRect().width; }
+      function set(w) { w = Math.max(180, Math.min(480, Math.round(w))); root.style.setProperty('--nav-w', w + 'px'); return w; }
+      function save(w) { try { localStorage.setItem(KEY, String(w)); } catch (e) {} }
+      h.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); h.setPointerCapture(e.pointerId);
+        h.classList.add('dragging'); document.body.classList.add('nav-resizing');
+        function move(ev) { set(ev.clientX); }
+        function up(ev) {
+          h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up);
+          h.classList.remove('dragging'); document.body.classList.remove('nav-resizing');
+          save(set(ev.clientX));
+        }
+        h.addEventListener('pointermove', move); h.addEventListener('pointerup', up);
+      });
+      h.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' ? 20 : e.key === 'ArrowLeft' ? -20 : 0;
+        if (d) { e.preventDefault(); save(set(width() + d)); }
+      });
+      h.addEventListener('dblclick', function () {
+        root.style.removeProperty('--nav-w'); try { localStorage.removeItem(KEY); } catch (e) {}
+      });
     })();
   </script>
 </body>

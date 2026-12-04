@@ -77,11 +77,11 @@ def test_broken_guide_is_reported_not_fatal(project):
 
 
 def test_summary_labels_only_real_choices_as_choices(project):
-    _ingest(module="core")
+    _ingest(module="core", save_summary=True)
     text = (project / "knowledge" / "rules" / "arch-summary.md").read_text()
     assert "- **Choice**: Next.js" in text
     assert project_rules._infer_stack(text).startswith("Next.js")
-    _ingest(module="legacy")
+    _ingest(module="legacy", save_summary=True)
     text = (project / "knowledge" / "rules" / "arch-summary.md").read_text()
     stack_part = text.split("## Stack")[1].split("\n## ")[0]
     assert "NOT confirmed" in stack_part and "- **Choice**:" not in stack_part
@@ -124,3 +124,33 @@ def test_only_the_newest_version_of_a_doc_is_read(tmp_path, monkeypatch):
     stack = " ".join(r["stack"]).lower()
     assert "vue" in stack and "react" not in stack and "svelte" not in stack
     assert sorted(Path(s["file"]).name for s in r["files_skipped"] if "older version" in s["reason"]) == ["ARCH-SHOP-v1.0.md", "ARCH-SHOP-v1.10.md"]
+
+
+def test_reading_the_docs_writes_nothing_unless_asked(project):
+    """Before: save_summary defaulted to True, so read-only skills (/evaluate, reviews, /change-request)
+    left knowledge/rules/arch-summary.md behind as an untracked file."""
+    r = _ingest(module="core")
+    assert r["files_written"] == [] and not (project / "knowledge").exists()
+    r = _ingest(module="core", save_summary=True)
+    assert r["files_written"] == ["knowledge/rules/arch-summary.md"]
+
+
+def test_two_adr_files_declaring_one_epic_are_reported_not_dropped(tmp_path, monkeypatch):
+    """Before: the second file replaced the first in `epics` with no warning (Booking and its 8 IDs vanished)."""
+    d = tmp_path / "docs" / "arch-docs" / "shop"
+    d.mkdir(parents=True)
+    (d / "ADR-ACME-E001-Booking-v1.0.md").write_text("Epic: E001 — Booking\nCovers: US-001, US-002\n")
+    (d / "ADR-ACME-E001-Payments-v1.0.md").write_text("Epic: E001 — Payments\nCovers: US-011\n")
+    monkeypatch.chdir(tmp_path)
+    r = _ingest(module="shop")
+    assert r["status"] == "partial"
+    assert [(e["id"], e["name"], e.get("duplicate_id")) for e in r["epics"]] == [("E001", "Booking", True), ("E001", "Payments", True)]
+    assert len(r["problems"]) == 1 and r["problems"][0].startswith("A9: epic E001 is declared by two ADR files")
+
+
+def test_the_guide_passed_as_doc_path_is_refused(project):
+    """Before: the guide was read as an architecture doc (status partial, stack taken from its examples)."""
+    guide = project / "docs" / "arch-docs" / "ARCHITECTURE-GUIDE.md"
+    guide.write_text("# Architecture Guide\n- **Choice**: GitLab CI (example)\n")
+    r = _ingest(doc_path=str(guide.relative_to(project)))
+    assert r["status"] == "not_an_arch_doc" and "architecture guide" in r["error"]

@@ -76,97 +76,57 @@ uv tool list      # lists the nexus and nexus-mcp commands
 ```
 `command not found`? Run `uv tool update-shell` and restart your terminal. If `--version` prints a different name, another package is providing a `nexus` command — `uv tool list` shows which.
 
+**On nexus 3 already?** Don't reinstall — see [Upgrading from nexus 3](#upgrading-from-nexus-3).
+
 ### 3. Initialize your project
+
+Run `nexus init` once in **every clone**, with the role of the person using it — git doesn't carry the commands, so each teammate runs it in their own copy:
 
 ```bash
 cd my-project
-nexus init .                                        # Claude Code (default), prompts for graphify/codegraph/none
-nexus init . --tool opencode                        # OpenCode
-nexus init . --tool codex                           # Codex
-nexus init . --graph-backend codegraph              # skip the prompt, use codegraph
+nexus init . --role developer        # developer is the default; the tech lead uses it too
+nexus init . --role product          # or architect, designer, devops, data
+nexus init . --tool opencode         # or --tool codex; Claude Code is the default
 ```
 
-**Quick try-out** (training and demos) — practise on a throwaway project first; nothing real is touched.
+`--graph-backend graphify|codegraph|none` picks the knowledge graph (asked when left out; only developer, devops and data get one). Left out, `--role` keeps the role the clone was set up with (`.nexus/manifest.json`), or `developer` on a new one; a different role switches the clone — the old role's files nexus wrote and you didn't edit are removed, the ones you edited are kept and named.
 
-1. **Create the project.** This also creates the folder, so there's nothing to set up first.
-2. **Describe the app to build.** `/scaffold` needs to know what it's building. In a real project that's your architecture document, saved in `docs/arch-docs/`. For this try-out, paste the sample below — it saves a short todo-app description into that folder.
-3. **Check the setup and open the project in OpenCode.** `nexus doctor` lists each item as working, missing or broken — a `⚠` is fine for optional things; a `✗` needs fixing before you go on.
-4. **Type `/scaffold` inside OpenCode.** It starts by reviewing the sample (the EVALUATE phase), then stops and waits — you check what it found, then type the next command.
+| Role | Commands |
+|---|---|
+| `developer` | all 21: `/scaffold`, `/evaluate`, `/plan`, `/apply`, `/validate`, `/epav`, `/dev-tasks-planner`, `/commit`, `/create-pr`, `/pr-review`, the five reviews (`/code-review`, `/database-review`, `/deployment-review`, `/performance-review`, `/monitoring-review`), and `/brd`, `/prd`, `/requirements`, `/architect`, `/design`, `/change-request` — plus the 6 reviewer agents; in a repo that already has an app, an `AGENTS.md` whose `## Commands` lists its checks |
+| `devops`, `data` | all 21 and the 6 reviewer agents, plus an `AGENTS.md` whose `## Commands` lists the repo's own checks |
+| `product` | `/brd`, `/prd`, `/requirements`, `/change-request`, `/commit`, `/create-pr` |
+| `architect` | `/architect`, `/change-request`, `/commit`, `/create-pr` |
+| `designer` | `/design`, `/change-request`, `/commit`, `/create-pr` |
+
+**Try it on CareSlot** (the example clinic booking app; a throwaway folder). Its tech lead start pack holds what `/scaffold` needs — the requirements, the architecture with one ADR file per epic, the platform document and the screens:
 
 ```bash
-# 1. create the project
-nexus init ~/nexus-test-opencode --tool opencode --graph-backend graphify
-
-# 2. save the sample as docs/arch-docs/ARCH.md
-cd ~/nexus-test-opencode
-cat > docs/arch-docs/ARCH.md <<'EOF'
-# Nexus Todo - Architecture
-
-A small three-tier todo app used for training.
-
-## Design goals
-A modern, minimal UI with a feature-rich UX: clean on screen, but with
-inline editing, filters (all / active / done), keyboard shortcuts and
-dark mode.
-
-## Tech stack
-- Presentation: React 19, Vite, TypeScript, Tailwind CSS (client/)
-- Application: Node.js, Express REST API (server/)
-- Data: SQLite via better-sqlite3 (migrations/)
-
-## Data model
-todos(id, title, completed, created_at)
-
-## API
-GET /api/todos, POST /api/todos
-PATCH /api/todos/:id, DELETE /api/todos/:id
-
-## Auth
-Single-user demo, no login.
-
-## Error handling
-JSON body { "error": { "code", "message" } } with the right HTTP status.
-
-## Security
-Validate every request body on the server. Parameterised SQL only.
-EOF
-
-# 3. check the setup, then open the project in OpenCode
-nexus doctor   # checks the setup (✓ ok, ⚠ optional, ✗ fix)
-opencode       # opens OpenCode in this project
+mkdir careslot-try && cd careslot-try && git init -q
+curl -fLO https://v4-preview.nexus-coderstudio.pages.dev/careslot-techlead-start.zip && unzip -q careslot-techlead-start.zip && rm careslot-techlead-start.zip
+nexus init . --role developer --graph-backend none
+nexus doctor     # ✓ ok, ⚠ optional, ✗ fix before you go on
+claude           # then type /scaffold
 ```
-Then, inside OpenCode (step 4):
-```
-/scaffold → (review) → /plan → (review) → /apply → (review) → /validate
-```
-Delete the folder when you're done.
 
-### 4. Place your reference docs
+### 4. The docs/ folder
 
-`nexus init` creates these folders for you (it never touches files already in `docs/`). Before running `/scaffold`, put everything Claude needs in them:
+`nexus init` creates these folders with their guides (never overwritten); each role writes its part and the next role builds on it:
 
 ```
 docs/
-├── arch-docs/   ← architecture doc, ADRs
-├── dev-tasks/   ← task CSVs — read by /evaluate and the load_task MCP tool
-├── designs/     ← design exports (e.g. Figma export ZIP)
-└── requirements/ ← BRD, PRD, user stories — the what and why
+├── requirements/    ← BRD, PRD, requirements — /brd, /prd, /requirements (REQUIREMENTS-GUIDE.md)
+├── arch-docs/       ← architecture per app with ADRs, the platform document — /architect (ARCHITECTURE-GUIDE.md)
+├── designs/         ← screens and the design system — copied from Claude Design / Figma Make, or /design (DESIGN-GUIDE.md)
+├── dev-tasks/       ← task CSVs, one per epic — /dev-tasks-planner
+└── change-requests/ ← written by /change-request
 ```
 
-Keep requirements out of `arch-docs/`: `ingest_architecture_doc` scans that whole folder, so a PRD there gets parsed as architecture. See the [docs folder guide](https://nexus.coderstudio.co/docs#docs-folder) for what reads each folder.
+Keep requirements out of `arch-docs/`: `ingest_architecture_doc` scans that folder, so a PRD there gets parsed as architecture. See the [docs folder guide](https://nexus.coderstudio.co/docs#docs-folder).
 
 ### 5. Start Day 0
 
-Open the project in Claude Code and run:
-```
-/scaffold
-```
-
-`/scaffold` runs EVALUATE first then stops. You drive each phase by typing the next command:
-
-```
-/scaffold → (review) → /plan → (review) → /apply → (review) → /validate
-```
+The tech lead, once, after the requirements, architecture and screens are merged: open the project in Claude Code and type `/scaffold`. It reviews the docs (EVALUATE) and stops; reply **go** and it writes the blueprint (PLAN) and stops again; reply **go** and it writes the code and checks it (APPLY, VALIDATE). Reply **go** — typing `/plan` or `/apply` starts the developer's own commands. It never commits: review with `git status` / `git diff`, then `/commit` and `/create-pr`.
 
 ### 6. Build the knowledge graph
 
@@ -180,54 +140,82 @@ This generates `graphify-out/graph.json` or `.codegraph/codegraph.db` — EPAV s
 
 ---
 
+## Upgrading from nexus 3
+
+Tested on 2026-12-04 from 3.2.1 with Claude Code, OpenCode and Codex projects. Projects keep working in between: nexus 4 still has the four MCP tools nexus 3's commands call, with the same inputs.
+
+```bash
+nexus update --sync        # in one project: installs nexus 4, then updates this project
+nexus sync                 # in every other project
+nexus sync --add-missing   # once per project: the three guides, BRD/PRD templates, CODEOWNERS template, commit check
+nexus doctor
+```
+
+Installed with pip instead of uv? `pip install --upgrade nexus-dev-toolkit`, then `nexus sync`. Teammates in other roles run `nexus init . --role <role>` in their own clone.
+
+What it changes in a project:
+- **Built-in commands and agents** are replaced. The previous copies are saved in `.nexus/backup/<time>/` — nexus 3 kept no record of which ones you edited, so all are saved; `git diff` shows your edits.
+- **New commands** for the clone's role (developer when it has none): `/brd`, `/prd`, `/requirements`, `/architect`, `/design`, `/change-request`. Your own commands are not touched.
+- **`.mcp.json`** is kept as it is. **`.claude/settings.json`** is written: it approves the nexus MCP server and tools, and git commit, git push and gh pr steps ask first.
+- **`.gitignore`** gains `graphify-out/`. `.claude/` is added only when git doesn't track it already — a team that commits `.claude/` keeps it in git, and sync says how to take it out.
+- **Task CSVs** need the `TASK_ID`, `USER_STORY`, `DESCRIPTION` and `ACCEPTANCE_CRITERIA` columns. nexus 3's `/dev-tasks-planner` writes them; nexus 3 also read files without the last two.
+- **Copies in `~/.claude/commands/`** run instead of the project's commands with the same name: `nexus doctor` lists them ("Global command copies") — move them aside.
+
+---
+
 ## The Workflow
+
+### The team
+
+```
+/brd · /prd · /requirements   →   /architect   →   designs (export or /design)   →   /scaffold (Day 0)   →   /dev-tasks-planner   →   developers
+           product                  architect              designer                    tech lead               tech lead            /evaluate … /validate
+```
+
+A client change goes through `/change-request`: the docs change first, then only the dev tasks it affects are re-planned.
 
 ### Day 0 — `/scaffold` (once per project)
 
-Produces a production-grade project from your architecture document and Figma design: correct stack, mock auth, mock data, design system, AGENTS.md — zero external dependencies. Runs `npm install && npm run dev` (or equivalent) from commit one.
+A working app from the requirements, architecture and screens: the stack from the architecture's Choice lines, a mock sign-in per role, every screen on mock data, the design system, `AGENTS.md`, Docker and CI — zero external dependencies.
 
-### Day 1 — EPAV (every feature, every sprint)
+### Day 1 — EPAV (every task)
 
 ```
 /evaluate <task>  →  /plan  →  /apply  →  /validate
 ```
 
-Each step is a built-in skill in `.claude/commands/`. Every task starts from the dev tasks CSV. Every task ends with acceptance criteria verified.
+Each step is a built-in command. Every task starts from the dev tasks CSV and ends with its acceptance criteria verified.
 
 ---
 
 ## What `nexus init` Creates
 
-`settings.json`/`graphify.js` below are only created if you pick graphify (the default) at the `--graph-backend` prompt. Pick codegraph instead and neither is scaffolded — codegraph wires and syncs itself via `codegraph install && codegraph init`.
-
-**Claude Code** (`nexus init .`):
+**Claude Code** (`nexus init .`, developer):
 ```
 .claude/
-├── commands/          ← EPAV skills + 5 reviewer skills (/code-review, etc.)
-├── agents/            ← 5 reviewer subagents (code-reviewer, database-reviewer, etc.)
-└── settings.json      ← PostToolUse: graphify auto-updates after every file edit (graphify backend only)
-knowledge/
-├── rules/             ← coding standards, arch decisions
-├── patterns/          ← reusable implementation patterns
-├── prompts/dev/       ← task prompt templates
-└── retros/            ← retrospective notes
-docs/                  ← arch-docs/, dev-tasks/, designs/, requirements/ (empty folders, existing files untouched)
-.mcp.json              ← MCP server config
+├── commands/          ← the role's commands (21 for developer, devops, data)
+├── agents/            ← code, database, deployment, performance, monitoring reviewers + pr-verifier
+└── settings.json      ← approves the nexus MCP server and tools; git commit/push and gh pr steps ask first
+                          (graphify: also its auto-update hook)
+.mcp.json              ← the nexus MCP server — commit it
+docs/                  ← requirements/, arch-docs/, designs/, dev-tasks/ with the three guides and BRD/PRD templates
+knowledge/             ← rules/, patterns/, prompts/dev/, retros/
+.github/CODEOWNERS.nexus-template   ← who reviews which folder; rename it to .github/CODEOWNERS
+.pre-commit-config.yaml             ← the commit-message check (commitizen), installed in this clone
+.gitignore             ← + .claude/ and graphify-out/ (lines added, none removed)
+.nexus/manifest.json   ← this clone's role, nexus version and the files nexus wrote (ignored by git)
 ```
+With `--graph-backend graphify` there is also a `.graphifyignore`.
 
 **OpenCode** (`nexus init . --tool opencode`):
 ```
 .opencode/
-├── commands/          ← same EPAV skills + reviewer skills
-├── agents/            ← same reviewer subagents (adapted for OpenCode, marked `mode: subagent`)
-└── plugins/
-    └── graphify/index.ts  ← graphify auto-update after every tool run (graphify backend only)
-knowledge/             ← same structure
-docs/                  ← same structure
-opencode.json          ← MCP server config
+├── commands/          ← the role's commands
+├── agents/            ← the reviewer agents (adapted for OpenCode, marked `mode: subagent`)
+└── plugins/graphify/index.ts  ← graphify auto-update (graphify backend only; v1: graphify.js)
+opencode.json          ← the nexus MCP server; git commit, git push and gh pr steps ask first
+docs/ knowledge/ .github/ .pre-commit-config.yaml .gitignore .nexus/   ← as for Claude Code
 ```
-
-Verified on OpenCode v2.2.5; v1 projects keep the v1 layout. Commands, agents and `opencode.json` are written the same for both; only the graphify plugin differs — `nexus init`/`nexus sync` read `opencode --version` and write `.opencode/plugins/graphify/index.ts` for v2 or `.opencode/plugins/graphify.js` for v1 (v2 if it can't tell). `nexus sync` never deletes the other form, and `nexus doctor` flags a plugin your installed OpenCode won't run.
 
 **Installing or upgrading OpenCode** (see [OpenCode's migration guide](https://opencode.ai/v2/docs/migrate-v1/)):
 ```bash
@@ -239,15 +227,13 @@ The v2 installer replaces the v1 binary (both live in `~/.opencode/bin`); remove
 
 **Codex** (`nexus init . --tool codex`):
 ```
-.agents/skills/<name>/
-├── SKILL.md           ← same EPAV + reviewer skills — invoke with $evaluate, $plan, …
-└── agents/openai.yaml ← EPAV steps only: blocks implicit invocation, so Codex never starts $apply on its own
+.agents/skills/<name>/SKILL.md   ← the role's commands: $evaluate, $plan, … (EPAV steps explicit-only)
 .codex/
-├── agents/*.toml      ← same reviewer subagents (converted to Codex TOML)
+├── agents/*.toml      ← the reviewer subagents (converted to Codex TOML)
 ├── config.toml        ← [mcp_servers.nexus] (appended — your existing config is never rewritten)
-└── hooks.json         ← PostToolUse: graphify auto-update (graphify backend only)
-knowledge/             ← same structure
-docs/                  ← same structure
+├── rules/nexus-git.rules  ← git commit, git push and gh pr steps ask first
+└── hooks.json         ← graphify auto-update (graphify backend only)
+docs/ knowledge/ .github/ .pre-commit-config.yaml .gitignore .nexus/   ← as for Claude Code
 ```
 
 Codex only loads project `.codex/` config and hooks for **trusted** projects — trust the project when Codex asks.
@@ -295,12 +281,20 @@ nexus rule add api-standards      # create a project rule
 
 ### MCP Tools
 
-| Tool | Purpose |
-|---|---|
-| `ingest_architecture_doc` | Load arch doc → `knowledge/rules/arch-summary.md` |
-| `load_task` | Load a CSV task row into context |
-| `generate_project_rules` | Generate `AGENTS.md` from arch doc |
-| `resolve_package_versions` | Resolve exact package versions via the real package manager (22 supported, from npm to cargo, cabal and conan) |
+The nexus MCP server registers 10 tools. The commands call them; you rarely call one by hand.
+
+| Tool | Parameters (default) | What it does |
+|---|---|---|
+| `ingest_architecture_doc` | `doc_path` (""), `module` (""), `save_summary` (false) | Reads `docs/arch-docs/` (or one app's folder): the stack from the **Choice** lines, the epics with their `Covers:` lines, ADR IDs, each document's required sections found and missing. With `save_summary` it also writes `knowledge/rules/arch-summary.md` |
+| `load_platform` | `project_dir` (".") | Reads the product's platform document (`docs/arch-docs/ARCH-<PROJECT>-PLATFORM-v<N>.md`): each area's choice and state, environments, open questions, the repo's departures from it, the guide rules it breaks, and the blockers |
+| `generate_project_rules` | `arch_doc_path` (""), `project_name` (""), `overwrite` (false) | Writes the `AGENTS.md` skeleton, `knowledge/rules/coding-standards.md` and `knowledge/patterns/` from the architecture |
+| `resolve_package_versions` | `packages` (required), `package_manager` (""), `stack_hint` ("") | Exact pinned versions from the real package manager or registry (22 supported, from npm to cargo, cabal and conan) |
+| `ingest_design_export` | `path` (""), `module` (""), `write` (false), `requirement_ids` (none) | Reads a design export (folder or .zip, any framework): screens with DES IDs, tokens, export components, rule findings; `write` saves `docs/designs/<app>/design.json`; without `requirement_ids`, D2 checks the PRD's US-/FR- IDs (FIX NOW) |
+| `load_task` | `csv_path` (""), `task_id` (""), `row_index` (0) | Loads one task row (by ID across `docs/dev-tasks/`, or by file and row) with its `trace_ids` |
+| `next_task` | `module` (""), `task_id` ("") | The task board: tasks ready to start (To Do, every dependency Done), who has what in progress, or one task's readiness |
+| `set_task_status` | `task_id` (required), `status` (required), `assignee` ("") | Sets one task's STATUS (and ASSIGNEE) in its task file, changing only that row |
+| `record_change_request` | `cr_id` (required), `title` (required for a new record; a later part keeps the record's), `base` ("HEAD"), `reason` (""), `write` (false) | Works out which requirement, ADR, epic and screen IDs and which platform-document areas a change request changed in `docs/` and which tasks it affects; `write` saves `docs/change-requests/<CR-id>.json` |
+| `trace_tasks` | `csv_path` (""), `cr_id` (""), `write` (false) | Traceability for dev tasks: for one task file, the requirement, design and ADR IDs each row's text cites, proposed for TRACE_IDS (`write` fills them in, keeping existing ones); with `cr_id`, the rows across `docs/dev-tasks/` that trace to that change request's IDs |
 
 ---
 

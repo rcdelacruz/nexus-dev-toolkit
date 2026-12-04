@@ -18,7 +18,8 @@ One server-rendered web application for patients, receptionists and doctors, bac
 PostgreSQL database and a background worker for reminders. Patients use it on their phones
 (US-002 – US-006); staff use it on desktops (US-007, US-008). Two developers maintain it, so the
 design favours one deployable unit over services (BRD §9). The clinic manager sees last month's no-show figures
-(US-009). Staging runs first on the company's Kubernetes platform, production on AWS later (§7). On launch eve a
+(US-009), signed in with a front-desk (receptionist) account. Staging runs first on the company's Kubernetes
+platform, production on AWS later (§7). On launch eve a
 one-time import moves the patients and future appointments from the old booking program (US-010, §7).
 
 ```mermaid
@@ -35,11 +36,11 @@ flowchart LR
 
 | Component | Responsibility | Covers |
 |---|---|---|
-| `accounts` | Sign-in, lockout, sessions, roles (patient / receptionist / doctor) | US-001, FR-AUTH-001, NFR-SEC-002 |
+| `accounts` | Sign-in, lockout, sessions, roles (patient / receptionist / doctor; the clinic manager signs in as a receptionist — PRD §2) | US-001, FR-AUTH-001, NFR-SEC-002 |
 | `scheduling` | Doctors' weekly hours, free-slot calculation | US-002, FR-BOOK-001, NFR-001 |
 | `booking` | Book, cancel (with reason), the 2-appointment limit, double-booking protection | US-003, US-004, US-005, FR-BOOK-002, FR-BOOK-003, FR-BOOK-004 |
 | `frontdesk` | Daily schedule for receptionists (incl. marking no-shows), doctor's day view, the monthly no-show report | US-007, US-008, US-009, FR-SCHED-001, FR-SCHED-002, FR-REPORT-001 |
-| `notifications` | Reminder scheduling and SMS sending | US-006, FR-NOTIF-001, NFR-003 |
+| `notifications` | Reminder scheduling and SMS sending; the log of every read of patient data (`access_log`) | US-006, FR-NOTIF-001, NFR-003, NFR-SEC-001 |
 | `booking` → `import_old_system` | One-time management command: the old program's export → patients and appointments, a problem list, the per-day reconciliation | US-010, FR-MIGR-001, NFR-005 |
 | `deploy/` | Staging manifests for Kubernetes, the database cluster and its backups, alerts | NFR-002, NFR-004 |
 
@@ -97,7 +98,7 @@ flowchart LR
 | `user` | id, role (patient / receptionist / doctor), email, last_name, first_name, phone (+63…), birth_date | FR-AUTH-001; a patient imported from the old program has no email and no usable password until they sign up (FR-MIGR-001) — matching the sign-up to them is PRD open question 3 |
 | `old_system_patient` | pat_no, user_id | FR-MIGR-001: every old PAT_NO → one patient, so merged duplicates and re-runs find the same patient |
 | `working_hours` | doctor_id, weekday, start, end | FR-BOOK-001 |
-| `appointment` | id, old_system_id (the old APPT_NO, unique; empty for new bookings), doctor_id, patient_id, starts_at, status (booked / cancelled / no_show), cancel_reason | **unique (doctor_id, starts_at) where status = booked** — FR-BOOK-003; cancel_reason required when status = cancelled — FR-BOOK-004 |
+| `appointment` | id, old_system_id (the old APPT_NO, unique; empty for new bookings), doctor_id, patient_id, starts_at, visit_reason, status (booked / cancelled / no_show), cancel_reason | **unique (doctor_id, starts_at) where status = booked** — FR-BOOK-003; cancel_reason required when status = cancelled — FR-BOOK-004 |
 | `no_show_month` | month, clinic, doctor_id, due, no_shows, cancellations by reason | FR-REPORT-001: written once on the 1st for the month before, so later edits don't change it (AC-015) |
 | `reminder` | appointment_id, send_at, sent_at, attempts | FR-NOTIF-001, NFR-003 |
 | `access_log` | user_id, patient_id, action, at | NFR-SEC-001 |

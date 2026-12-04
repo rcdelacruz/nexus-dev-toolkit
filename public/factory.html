@@ -11,6 +11,8 @@
       var t = localStorage.getItem('nexus-theme');
       if (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) t = 'light';
       if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      var w = parseInt(localStorage.getItem('nexus-nav-width'), 10);   // the sidebar width you dragged to
+      if (w >= 180 && w <= 480) document.documentElement.style.setProperty('--nav-w', w + 'px');
     })();
   </script>
   <style>
@@ -264,7 +266,12 @@
   <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle light/dark mode"></button>
 
   <nav>
-    <div class="nav-logo">NEXUS</div>
+    <div class="nav-logo"><a href="/" aria-label="nexus home"><pre class="mini-logo" aria-hidden="true">███╗   ██╗███████╗██╗  ██╗██╗   ██╗███████╗
+████╗  ██║██╔════╝╚██╗██╔╝██║   ██║██╔════╝
+██╔██╗ ██║█████╗   ╚███╔╝ ██║   ██║███████╗
+██║╚██╗██║██╔══╝   ██╔██╗ ██║   ██║╚════██║
+██║ ╚████║███████╗██╔╝ ██╗╚██████╔╝███████║
+╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝</pre></a></div>
     <div class="nav-version">v3.2.1</div>
 
     <div class="nav-section">Article</div>
@@ -273,6 +280,7 @@
     <a href="#challenges" class="sub">Key challenges</a>
     <a href="#concepts" class="sub">The ideas behind it</a>
     <a href="#where" class="sub">Where nexus sits</a>
+    <a href="#sdlc">The AI SDLC</a>
     <a href="#line">The line</a>
     <a href="#layers">Five layers</a>
     <a href="#people">People move up</a>
@@ -283,6 +291,7 @@
     <div class="nav-section">Links</div>
     <a href="/">← Home</a>
     <a href="/docs">Docs</a>
+    <a href="/how-it-works">How nexus works</a>
     <a href="/docs#v4">nexus v4 (preview)</a>
     <a href="/v3-vs-v4">v3 vs v4</a>
     <a href="/product-guide">Product guide</a>
@@ -307,7 +316,8 @@
     <p class="lead">Every team already runs a software factory: requirements become designs, designs become tasks,
       tasks become reviewed code, and change requests start the loop again. In an AI software factory, agents do
       most of the building and people move up a level — they decide, approve and review. nexus runs that factory
-      inside your own git repository, from the first business requirement to the reviewed pull request.</p>
+      inside your own git repository, from the first business requirement to the reviewed pull request. nexus is a
+      framework for the AI SDLC, and this page is its factory view: <a href="#sdlc" style="color:var(--cyan)">phase by phase</a>.</p>
     <div class="callout warn"><strong>Preview.</strong> The roles described here are in nexus v4, which isn't on PyPI yet. Run it as <code>nexus4</code>, next to your nexus 3: <a href="#try" style="color:var(--cyan)">Try it</a>.</div>
 
     <h2 id="what">What an AI Software Factory Is</h2>
@@ -403,7 +413,7 @@
     <table>
       <thead><tr><th>Factory idea</th><th>In nexus</th></tr></thead>
       <tbody>
-        <tr><td>Intake</td><td>BRD/PRD and change requests become task CSVs, one per epic, every row traced to requirement IDs; a person starts each task with <code>/evaluate</code></td></tr>
+        <tr><td>Intake</td><td>BRD/PRD and change requests become task CSVs, one per epic, every row traced to requirement IDs; a person picks each task from the board with <code>/evaluate</code> (ready = To Do, every dependency Done)</td></tr>
         <tr><td>Isolated execution</td><td>Each developer's own checkout and branch; nexus doesn't create sandboxes</td></tr>
         <tr><td>Guides (before the agent acts)</td><td>BRD/PRD, the architecture and design guides, <code>AGENTS.md</code>, <code>knowledge/</code>, the code graph, and a plan that waits for approval</td></tr>
         <tr><td>Sensors (after it acts)</td><td><code>/validate</code> against the task's acceptance criteria, the stack's tests and linters, six reviewer agents, and each role's document checks</td></tr>
@@ -411,6 +421,28 @@
         <tr><td>Feedback</td><td><code>/change-request</code>: documents first, then only the task rows that trace to the changed IDs</td></tr>
       </tbody>
     </table>
+
+    <h2 id="sdlc">The AI SDLC, Phase by Phase</h2>
+    <p>nexus is a framework for the AI SDLC: the software development life cycle, with AI agents doing most of the
+      building. Every phase is a command with an owner and a gate, and every phase writes to the same repository — that is
+      what turns the life cycle into a factory line.</p>
+    <table>
+      <thead><tr><th>SDLC phase</th><th>In nexus</th><th>Who</th><th>Gate</th></tr></thead>
+      <tbody>
+        <tr><td>Requirements</td><td><code>/brd</code>, <code>/prd</code>, <code>/requirements</code> → <code>docs/requirements/</code></td><td>Product owner</td><td>Checked against the team's <code>REQUIREMENTS-GUIDE.md</code>; a pull request the product code owner reviews</td></tr>
+        <tr><td>Architecture</td><td><code>/architect &lt;app&gt;</code>: the epics, ADRs, the platform document</td><td>Architect</td><td><code>ARCHITECTURE-GUIDE.md</code>; the architect reviews <code>docs/arch-docs/</code></td></tr>
+        <tr><td>Design</td><td>An export copied into <code>docs/designs/&lt;app&gt;/</code>, or <code>/design</code></td><td>Designer</td><td><code>DESIGN-GUIDE.md</code>; the designer reviews <code>docs/designs/</code></td></tr>
+        <tr><td>Planning</td><td><code>/scaffold</code> (Day 0, once), then <code>/dev-tasks-planner</code>: one task CSV per epic</td><td>Tech lead</td><td><code>/scaffold</code> waits for a go between phases and runs 25 checks</td></tr>
+        <tr><td>Build</td><td><code>/evaluate</code> → <code>/plan</code> → <code>/apply</code>, one task at a time</td><td>Developers, DevOps, data</td><td>The plan waits for a person's go</td></tr>
+        <tr><td>Test and verify</td><td><code>/validate</code>: the project's checks and every acceptance criterion; reviewer agents when asked</td><td>The same person</td><td>A BLOCKER means the task is not done</td></tr>
+        <tr><td>Review and merge</td><td><code>/commit</code>, <code>/create-pr</code></td><td>The person, then the code owner</td><td>Nothing goes into git without a yes; CODEOWNERS approves the merge</td></tr>
+        <tr><td>Release and operate</td><td>DevOps tasks write the deploy config and the CI; your pipeline deploys</td><td>DevOps</td><td>nexus never applies a change to a live system</td></tr>
+        <tr><td>Change</td><td><code>/change-request</code>, then <code>/dev-tasks-planner cr &lt;CR-id&gt;</code></td><td>Product, architect, designer; tech lead</td><td>The docs change first; only the task rows that trace to the changed IDs are re-planned</td></tr>
+        <tr><td>Learn</td><td><code>knowledge/</code>: retros, patterns, prompts — read by the next <code>/evaluate</code></td><td>Everyone</td><td>—</td></tr>
+      </tbody>
+    </table>
+    <p>The machinery behind each phase — the CLI, the MCP tools, the rules built into the code — is on
+      <a href="/how-it-works" style="color:var(--cyan)">How nexus works</a>.</p>
 
     <h2 id="line">The Line, Station by Station</h2>
     <div class="diagram">
@@ -423,7 +455,7 @@ flowchart TB
   X --> P
   P --> S["/scaffold · tech lead · Day 0, once"]
   S --> T["/dev-tasks-planner · tech lead · one CSV per epic"]
-  T --> E["/evaluate · /plan · developers, per task"]
+  T --> E["/evaluate · /plan · developers, DevOps, data · per task"]
   E --> G{"plan approved?"}
   G --> V["/apply · /validate"]
   V --> R(["pull request · code owners review"])
@@ -439,11 +471,12 @@ flowchart TB
       <thead><tr><th>Station</th><th>Who runs it</th><th>What comes out</th></tr></thead>
       <tbody>
         <tr><td><code>/brd</code>, <code>/prd</code></td><td>Product owner, BA</td><td>BRD and PRD in <code>docs/requirements/</code>, with the project's own IDs (business rules, stories, requirements, acceptance criteria)</td></tr>
-        <tr><td><code>/architect</code></td><td>Architect</td><td>The product split into epics, an architecture doc per app and ADRs, each citing the requirements it serves</td></tr>
+        <tr><td><code>/architect</code></td><td>Architect</td><td>The product split into epics, an architecture doc per app and ADRs, each citing the requirements it serves, and the platform document (<code>ARCH-&lt;PROJECT&gt;-PLATFORM</code>) DevOps builds from</td></tr>
         <tr><td><code>/design</code></td><td>Designer</td><td>HTML frames and tokens checked against a design guide and the requirements — or a copied Claude Design / Figma Make export</td></tr>
-        <tr><td><code>/scaffold</code></td><td>Tech lead, once</td><td>The running skeleton: stack, CI, the project's rules for agents (<code>AGENTS.md</code>)</td></tr>
+        <tr><td><code>/scaffold</code></td><td>Tech lead, once</td><td>A working Day 0 app on mock data with a mock sign-in per role: stack, Docker, CI, the project's rules for agents (<code>AGENTS.md</code>)</td></tr>
         <tr><td><code>/dev-tasks-planner</code></td><td>Tech lead</td><td>One task CSV per epic; every row traces to requirement, design and ADR IDs</td></tr>
         <tr><td><code>/evaluate</code> <code>/plan</code> <code>/apply</code> <code>/validate</code></td><td>Developer</td><td>One task at a time: context, a plan that stops for approval, the change, a check against the acceptance criteria</td></tr>
+        <tr><td><code>/evaluate</code> <code>/plan</code> <code>/apply</code> <code>/validate</code></td><td>DevOps, data engineer</td><td>Their tasks: staging, CI, alerts, backups, migrations, reports — DevOps builds from the platform document; reviewed with <code>/deployment-review</code>, <code>/monitoring-review</code>, <code>/database-review</code></td></tr>
         <tr><td><code>/change-request</code></td><td>Product owner, architect, designer</td><td>The documents changed first, a record of which IDs changed, and the list of task rows to re-plan — nothing else is touched</td></tr>
       </tbody>
     </table>
@@ -461,7 +494,7 @@ flowchart TB
     <h3>2. Agents and the harness</h3>
     <p>The stations are plain Markdown commands that run in Claude Code, OpenCode or Codex. <code>nexus init --role</code>
       installs only what a role needs: a product owner gets <code>/brd</code>, <code>/prd</code>, <code>/requirements</code>
-      and <code>/change-request</code> and no developer tooling; a developer gets the four EPAV steps plus six reviewer
+      and <code>/change-request</code> and no developer tooling; developers, DevOps and data engineers get every command plus six reviewer
       agents (code, database, deployment, performance, monitoring, and a PR verifier).</p>
     <h3>3. Gates — where a person or a check can say no</h3>
     <ul style="margin:0 0 1.25rem 1.25rem;line-height:1.8">
@@ -488,14 +521,18 @@ flowchart TB
         <tr><td>Designer</td><td>Frames, tokens and the design guide</td><td>Changes to <code>docs/designs</code></td></tr>
         <tr><td>Tech lead</td><td>The skeleton, the task plan, <code>AGENTS.md</code></td><td>Task CSVs and code pull requests</td></tr>
         <tr><td>Developer</td><td>One task at a time</td><td>The plan before it runs, and the result against its criteria</td></tr>
+        <tr><td>DevOps</td><td>Deploy config, CI, alerts — built from the platform document</td><td>Docker, CI and <code>deploy/</code> changes</td></tr>
+        <tr><td>Data engineer / analyst</td><td>Migrations, backups, reports</td><td><code>migrations/</code> and <code>analysis/</code> changes</td></tr>
       </tbody>
     </table>
 
     <h2 id="run">A Real Run: CareSlot</h2>
-    <p>On 23 November 2026 we ran the whole line on the <a href="/example" style="color:var(--cyan)">CareSlot example</a>
-      (online booking and reminders for small clinics): one shared git repository, one Claude Code session per role,
+    <p>On 23 November 2026 we ran the whole line on CareSlot's client pack (online booking and reminders for small
+      clinics), with the nexus 4 preview of that day: one shared git repository, one Claude Code session per role,
       every step merged through its own branch. The sessions ran headless, so the plans were approved in advance for
-      the run; in daily use a person approves each plan. Times are from the run log.</p>
+      the run; in daily use a person approves each plan. Times are from the run log. This table is that day's run, not
+      the shipped <a href="/example" style="color:var(--cyan)">CareSlot example</a>, which was rewritten since and is smaller
+      (4 epics, 4 screens, 4 task files with 22 rows); nexus has changed since too, so a run today won't give these numbers.</p>
     <table>
       <thead><tr><th>Step</th><th>Time</th><th>Result</th></tr></thead>
       <tbody>
@@ -524,7 +561,7 @@ flowchart TB
     <ul style="margin:0 0 1.25rem 1.25rem;line-height:1.8">
       <li><strong>Automatic intake and parallel runs.</strong> nexus doesn't pull work from GitHub, Linear or Sentry by itself, and a person starts one task at a time; there is no queue of agents running in parallel.</li>
       <li><strong>Sandboxes.</strong> Agents run in the developer's own checkout, not in isolated environments that nexus creates.</li>
-      <li><strong>Releases.</strong> Deployment, staging approvals, feature flags and rollbacks are outside nexus.</li>
+      <li><strong>Releases.</strong> DevOps tasks write the deploy configuration, but nexus never applies it to a live system; deploys, staging approvals, feature flags and rollbacks go through your pipeline.</li>
       <li><strong>Production and feedback.</strong> Incidents and monitoring don't flow back into the loop by themselves; today a person turns them into a change request.</li>
       <li><strong>Organisation-wide measurement.</strong> nexus checks each task, document and change request. Delivery and reliability trends across teams (DORA-style metrics) belong to other tools.</li>
       <li><strong>Earned autonomy.</strong> The rule is fixed: every plan waits for a person. There are no autonomy levels per team or task type.</li>
@@ -533,12 +570,16 @@ flowchart TB
 
     <h2 id="try">Try It</h2>
     <pre><code><span class="prompt">$</span> <span class="cmd">alias</span> nexus4="uvx --refresh --from 'git+https://github.com/rcdelacruz/nexus-dev-toolkit@v4-preview' nexus"   <span class="comment"># the nexus 4 preview; nexus 3 stays as it is</span>
-<span class="prompt">$</span> <span class="cmd">nexus4 init</span> . --role product   <span class="comment"># or architect / designer / developer</span></code></pre>
+<span class="prompt">$</span> <span class="cmd">nexus4 init</span> . --role product   <span class="comment"># or architect / designer / developer / devops / data</span></code></pre>
     <p>Run the whole line as a team with the <a href="/training" style="color:var(--cyan)">team training</a>, or read the
       finished <a href="/example" style="color:var(--cyan)">CareSlot example</a>. Each role has its own guide:
       <a href="/product-guide" style="color:var(--cyan)">product</a>,
       <a href="/architect-guide" style="color:var(--cyan)">architect</a>,
-      <a href="/designer-guide" style="color:var(--cyan)">designer</a>.</p>
+      <a href="/designer-guide" style="color:var(--cyan)">designer</a>,
+      <a href="/techlead-guide" style="color:var(--cyan)">tech lead</a>,
+      <a href="/developer-guide" style="color:var(--cyan)">developer</a>,
+      <a href="/devops-guide" style="color:var(--cyan)">DevOps</a>,
+      <a href="/data-guide" style="color:var(--cyan)">data</a>.</p>
 
     <div style="margin-top:4rem;padding-top:1.5rem;border-top:1px solid var(--border);color:var(--muted);font-size:0.7rem;">
       built by <a href="https://coderstudio.co" target="_blank" style="color:var(--cyan-dim);text-decoration:none;">CoderStudio Labs</a>
@@ -623,6 +664,103 @@ flowchart TB
       var saved = 'all';
       try { saved = localStorage.getItem('nexus-training-role') || 'all'; } catch (e) {}
       pick(bar.querySelector('[data-role="' + saved + '"]') ? saved : 'all');
+    })();
+  </script>
+  <!-- nexus: the sidebar follows the scroll -->
+  <style>nav a.active { color: var(--cyan); font-weight: 700; }
+    nav { padding-top: 0 !important; }
+    nav > .nav-logo { position: sticky; top: -1rem; z-index: 2; margin: 0 -1.25rem 0.25rem; padding: 2rem 1.25rem 0.5rem; background: var(--bg); }
+    nav > .nav-logo a { color: inherit; text-decoration: none; display: block; }
+    nav > .nav-logo pre.mini-logo { margin: 0; padding: 0; border: 0; background: none; color: var(--cyan); font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; font-size: 5.4px; font-weight: normal; line-height: 1.1; white-space: pre; overflow: visible; }
+    body > nav { width: var(--nav-w, 220px); }
+    .nav-resize { position: fixed; top: 0; bottom: 0; left: calc(var(--nav-w, 220px) - 4px); width: 8px; cursor: col-resize; z-index: 25; touch-action: none; outline: none; }
+    .nav-resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: transparent; transition: background 0.15s; }
+    .nav-resize:hover::after, .nav-resize:focus-visible::after, .nav-resize.dragging::after { background: var(--cyan); }
+    body.nav-resizing { cursor: col-resize; user-select: none; }
+    @media (max-width: 640px) { .nav-resize { display: none; } }
+  </style>
+  <script>
+    // Sidebar: highlight the link of the section being read, and keep it in view in the sidebar.
+    (function () {
+      var nav = document.querySelector('body > nav, nav');
+      if (!nav) return;
+      var here = location.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
+      var seen = [], items = [];
+      nav.querySelectorAll('a[href*="#"]').forEach(function (a) {
+        var href = a.getAttribute('href'), i = href.indexOf('#'), path = href.slice(0, i).replace(/\.html$/, '').replace(/\/$/, '');
+        if (path && path !== here) return;
+        var el = document.getElementById(decodeURIComponent(href.slice(i + 1)));
+        if (!el || seen.indexOf(el) >= 0) return;           // several links to one section: the first one lights up
+        seen.push(el); items.push({ a: a, el: el });
+      });
+      if (!items.length) return;
+      var current = null;
+      function update() {
+        var best = null, bestTop = -Infinity;
+        items.forEach(function (x) {
+          if (!x.el.getClientRects().length) return;          // in a hidden tab
+          var top = x.el.getBoundingClientRect().top;
+          if (top <= 120 && top >= bestTop - 2) { best = x; bestTop = top; }   // a tie goes to the later, more specific link
+        });
+        if (!best) best = items.filter(function (x) { return x.el.getClientRects().length; })[0] || null;
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+          var vis = items.filter(function (x) { return x.el.getClientRects().length && x.el.getBoundingClientRect().top < window.innerHeight; });
+          if (vis.length) best = vis[vis.length - 1];
+        }
+        if (best === current) return;
+        if (current) current.a.classList.remove('active');
+        current = best;
+        if (!current) return;
+        current.a.classList.add('active');
+        if (nav.scrollHeight > nav.clientHeight) {             // the sidebar scrolls on its own: keep the link in it
+          var r = current.a.getBoundingClientRect(), n = nav.getBoundingClientRect();
+          var lg = nav.querySelector('.nav-logo'), t = n.top + 48;   // below the logo pinned at the top
+          if (lg) t = Math.max(t, lg.getBoundingClientRect().bottom + 24);
+          if (r.top < t) nav.scrollTop -= t - r.top;
+          else if (r.bottom > n.bottom - 48) nav.scrollTop += r.bottom - n.bottom + 48;
+        }
+      }
+      var queued = false;
+      function onScroll() { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; update(); }); } }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      window.addEventListener('hashchange', onScroll);
+      document.addEventListener('click', function () { setTimeout(update, 50); });   // tabs (changelog) change what is visible
+      update();
+    })();
+  </script>
+  <script>
+    // Sidebar width: drag its right edge (or focus it and use the arrow keys); double-click resets. Saved for every page.
+    (function () {
+      var nav = document.querySelector('body > nav');
+      if (!nav) return;
+      var root = document.documentElement, KEY = 'nexus-nav-width';
+      var h = document.createElement('div');
+      h.className = 'nav-resize'; h.tabIndex = 0;
+      h.title = 'Drag to resize the sidebar · double-click to reset';
+      h.setAttribute('role', 'separator'); h.setAttribute('aria-orientation', 'vertical'); h.setAttribute('aria-label', 'Resize the sidebar');
+      document.body.appendChild(h);
+      function width() { return nav.getBoundingClientRect().width; }
+      function set(w) { w = Math.max(180, Math.min(480, Math.round(w))); root.style.setProperty('--nav-w', w + 'px'); return w; }
+      function save(w) { try { localStorage.setItem(KEY, String(w)); } catch (e) {} }
+      h.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); h.setPointerCapture(e.pointerId);
+        h.classList.add('dragging'); document.body.classList.add('nav-resizing');
+        function move(ev) { set(ev.clientX); }
+        function up(ev) {
+          h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up);
+          h.classList.remove('dragging'); document.body.classList.remove('nav-resizing');
+          save(set(ev.clientX));
+        }
+        h.addEventListener('pointermove', move); h.addEventListener('pointerup', up);
+      });
+      h.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' ? 20 : e.key === 'ArrowLeft' ? -20 : 0;
+        if (d) { e.preventDefault(); save(set(width() + d)); }
+      });
+      h.addEventListener('dblclick', function () {
+        root.style.removeProperty('--nav-w'); try { localStorage.removeItem(KEY); } catch (e) {}
+      });
     })();
   </script>
 </body>

@@ -16,7 +16,14 @@
 - **Never invent business facts** — no made-up numbers, deadlines, stakeholders or rules. Anything the sources don't say becomes an interview question or an Open Question in the document.
 - Business rules are testable statements ("A patient can hold at most 2 future appointments"), not features. Each gets a `BR-` ID; existing IDs are never renumbered — a changed rule keeps its ID.
 - Don't split the product into modules or epics — that's the architect's call (`/architect`).
-- Write only `docs/requirements/BRD.md` (and the templates folder if it's missing). Never touch code or other docs folders.
+- Write only `docs/requirements/BRD.md`, `docs/requirements/sources/` and the templates folder if it's missing. Never touch code or other docs folders.
+- **Client sources** — source files given from outside the repo (meeting notes, client emails, a brief, their standards and constraints) are copied unchanged into `docs/requirements/sources/`, and the BRD's metadata cites them there. `/prd` and `/architect` read them from that folder (the architect: what the client prescribes for hosting, CI, security).
+- **Blockers** — every output of this command ends with them, `none` when there are none. A blocker is what only someone
+  else can clear: a fact only the client or a stakeholder can give, two sources that contradict each other, a source
+  that was named but isn't there. A gap you can fill from the sources is an issue, not a blocker. `[BLOCKED]` — this step
+  can't go on until it's cleared; `[ROADBLOCK]` — the document can be written (the item goes to Open Questions), but a
+  later step (the PRD, the architecture, a task) will stop on it. Each names what, why, who clears it (client, product
+  owner, a named stakeholder) and `checked` (what you read) or `not checked`.
 - **Never commit, push or open a pull request.** Write the files, check them, then stop: the user reviews the changes (`git diff`) and runs `/commit` (it makes a branch when they're on `main`) and then `/create-pr`.
 - **Start from the team's latest docs.** First `git fetch -q origin` (skip it when `git remote` prints nothing). If `git rev-list --count HEAD..origin/main` is above 0, say how many commits behind they are and that they should pull `main` first (`git switch main && git pull`) — then wait for them.
 
@@ -33,6 +40,7 @@ Sources:       <files / description / none>
 Existing BRD:  <version, BR count> | none
 Answered:      <sections the sources cover>
 Gaps:          <sections with nothing or only vague text>
+Blockers:      none | [BLOCKED] / [ROADBLOCK] <what> — <why> — clears it: <who> — <checked | not checked>
 ```
 
 ## INTERVIEW
@@ -51,6 +59,8 @@ Goals:          <goal → success metric (baseline → target)>
 Business rules: <BR-id — rule — source>        (new, changed, unchanged)
 Scope:          in: <…>   out: <…>
 Open questions: <what's still unknown, owner>
+Sources:        <files to copy into docs/requirements/sources/, or none>
+Blockers:       none | <[BLOCKED] / [ROADBLOCK] lines, as in EVALUATE>
 ```
 
 > Plan ready. Reply **go** to write the BRD, or correct anything above.
@@ -61,8 +71,9 @@ was taken as the go-ahead and files were written).
 ## APPLY
 
 1. Stay on the current branch — don't create one (`/commit` does, when the user commits).
-2. Write `BRD.md` with every template section, in order. Fill the metadata table (version, date, owner, status, sources).
-3. Business rules go in the Business Rules table with their source; each success metric gets an ID (`MET-001`), says what is counted and which data or report measures it, and names the BR it serves. A metric whose data nothing records yet goes to Open Questions with an owner — it becomes a requirement in the PRD.
+2. Copy the plan's source files into `docs/requirements/sources/`, unchanged.
+3. Write `BRD.md` with every template section, in order. Fill the metadata table (version, date, owner, status, sources).
+4. Business rules go in the Business Rules table with their source; each success metric gets an ID (`MET-001`), says what is counted and which data or report measures it, and names the BR it serves. A metric whose data nothing records yet goes to Open Questions with an owner — it becomes a requirement in the PRD.
 
 ## VALIDATE
 
@@ -81,7 +92,8 @@ Business rules: <count> (BR-001 … BR-0nn)
 Goals/metrics:  <n>/<n>
 Open questions: <n>
 Checks:         <rule → PASS / FIXED / BACKLOG>
-Next:           review the changes (`git diff`), then `/commit` and `/create-pr`
+Blockers:       none | <[BLOCKED] / [ROADBLOCK] lines>
+Next:           review the changes (`git status` lists the new files — open them; `git diff` shows edits to existing ones), then `/commit` and `/create-pr`
 ```
 
 Next: `/prd` turns these business rules into user stories and requirements.
@@ -99,5 +111,5 @@ When the user asks to go through the open questions ("ask me the open questions 
 BRD — OPEN QUESTIONS
 ────────────────────
 Answered: <n>   Skipped: <n>   Still open: <n> (owners)
-Next: review the changes (`git diff`), then `/commit` and `/create-pr`
+Next: review the changes (`git status` lists the new files — open them; `git diff` shows edits to existing ones), then `/commit` and `/create-pr`
 ```

@@ -266,7 +266,7 @@ def register_arch_ingest_tool(mcp: FastMCP) -> None:
     async def ingest_architecture_doc(
         doc_path: str = "",
         module: str = "",
-        save_summary: bool = True,
+        save_summary: bool = False,
     ) -> str:
         """
         Ingest architecture documents and extract key decisions for the EPAV workflow.
@@ -281,11 +281,13 @@ def register_arch_ingest_tool(mcp: FastMCP) -> None:
             doc_path: A doc (.md) or a folder. Default: docs/arch-docs/ (or docs/arch-docs/<module>/).
             module:   The app folder: docs/arch-docs/<module>/ (e.g. core, inventory). Its epics are
                       the ADR files inside it.
-            save_summary: Write knowledge/rules/arch-summary.md.
+            save_summary: Also write knowledge/rules/arch-summary.md (off by default: reading the docs
+                          writes nothing). /scaffold turns it on — generate_project_rules reads that file
+                          when it is given no arch_doc_path.
 
         Returns:
-            JSON with "status": ok | partial (required sections missing) | no_docs | not_found |
-            error; per-file required sections found/missing, stack and where it came from,
+            JSON with "status": ok | partial (required sections missing, or an epic declared twice —
+            see `problems`) | no_docs | not_found | not_an_arch_doc | error; per-file required sections found/missing, stack and where it came from,
             ADR and requirement IDs, the epics (one per ADR file: id, name, slug, `covers` — the
             IDs on its Covers: line, else every ID it cites — dev tasks get one CSV per epic), skipped files with the reason,
             guide problems.
@@ -298,13 +300,19 @@ def register_arch_ingest_tool(mcp: FastMCP) -> None:
                     "error": f"Path not found: {source}. Provide doc_path or create docs/arch-docs/<module>/ "
                              "with your architecture doc.",
                 })
+            if source.is_file() and classify(source) == "guide":
+                return json.dumps({
+                    "status": "not_an_arch_doc",
+                    "error": f"{source} is the architecture guide (the rules nexus checks docs against), not an "
+                             "architecture document. Pass the ARCH- doc, an ADR file or the folder (docs/arch-docs/<module>/).",
+                })
             guide = guides.load_guide(GUIDE_PATH, "architecture")
             files, skipped = _collect(source)
             if not files:
                 return json.dumps({"status": "no_docs", "error": f"No architecture docs in {source}",
                                    "skipped": skipped}, indent=2)
 
-            per_file, all_sections, files_read, epics = [], {}, [], []
+            per_file, all_sections, files_read, epics, problems = [], {}, [], [], []
             chosen, mentioned = [], []
             for f in files:
                 try:
@@ -323,11 +331,18 @@ def register_arch_ingest_tool(mcp: FastMCP) -> None:
                     new = {"id": epic[0], "name": epic[1], "file": str(f), "slug": re.sub(r"[^a-z0-9]+", "-", epic[1].lower()).strip("-"),
                            "covers": covers or a["requirement_ids"][:500], "covers_source": "covers_line" if covers else "cited",
                            "requirement_ids": a["requirement_ids"][:500]}
-                    old = next((e for e in epics if e["id"] == new["id"]), None)
-                    if old is None:
-                        epics.append(new)
-                    elif _version(f.name) >= _version(Path(old["file"]).name):   # v2 of an epic's ADR file replaces v1
-                        epics[epics.index(old)] = new
+                    # Older versions of the same file were skipped above (_collect), so two files declaring
+                    # one epic is a conflict: both are listed and reported, never one silently dropped.
+                    same = [e for e in epics if e["id"] == new["id"]]
+                    if same:
+                        new["duplicate_id"] = True
+                        for e in same:
+                            e["duplicate_id"] = True
+                        problems.append(
+                            f"A9: epic {new['id']} is declared by two ADR files: {Path(same[0]['file']).name} "
+                            f"({same[0]['name']}) and {f.name} ({new['name']}). One ADR file per epic — renumber one, "
+                            "or delete the old file (a new version keeps the file name with a higher -vN).")
+                    epics.append(new)
                 sections_from = "guide"
                 if not a["required_found"] and is_adr:      # ADRs have their own template — keyword rules
                     a["sections"], sections_from = _extract_sections(text), judgment.BUILT_IN
@@ -351,7 +366,7 @@ def register_arch_ingest_tool(mcp: FastMCP) -> None:
             # Explicit decisions win; prose mentions are only a fallback and are labelled as such.
             stack, stack_source = (chosen, "choices") if chosen else (mentioned, "mentions" if mentioned else "none")
             arch_docs = [e for e in per_file if "required_sections_missing" in e]
-            status = "partial" if any(e["required_sections_missing"] for e in arch_docs) else "ok"
+            status = "partial" if problems or any(e["required_sections_missing"] for e in arch_docs) else "ok"
 
             files_written = []
             if save_summary:
@@ -373,6 +388,7 @@ def register_arch_ingest_tool(mcp: FastMCP) -> None:
             return json.dumps({
                 "status": status,
                 "guide": {"source": guide.source, "problems": guide.problems},
+                "problems": problems,
                 "files_read": files_read,
                 "files_skipped": skipped,
                 "files_written": files_written,

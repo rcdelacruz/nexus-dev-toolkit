@@ -369,6 +369,17 @@ def _norm(name: str) -> str:
     return re.sub(r"(screen|page|view|frame|component)$", "", n) or n
 
 
+def _defined_ids(text: str, id_patterns: dict | None) -> list[str]:
+    """IDs a requirements doc defines: the ID a heading, table row or bullet starts with."""
+    out = []
+    for line in (text or "").splitlines():
+        rest = re.sub(r"^[\s|>*#+\-`]*(?:\*\*)?", "", line)
+        found = extract_ids(rest[:40], id_patterns)
+        if found and rest.find(found[0]) <= 3 and found[0] not in out:
+            out.append(found[0])
+    return out
+
+
 def _screen_name(frame: Path) -> str:
     stem = re.sub(r"(?i)\.dc$", "", frame.stem)
     return re.sub(r"(?i)^frame\s*-\s*", "", stem).strip()
@@ -383,6 +394,103 @@ def _declared_id(frame: Path, text: str, id_patterns: dict | None) -> str | None
         if ids:
             return ids[0]
     return None
+
+
+def _renames(frames: list[Path], previous: design_format.DesignManifest | None, declared: dict,
+             id_patterns: dict | None, known_ids: set[str] | None) -> dict[Path, design_format.Screen]:
+    """Frames that are a renamed screen of the previous design.json: a frame with no ID of its own
+    whose requirement IDs match a screen that is gone (same IDs, or at least half of them shared).
+    Only a one-to-one, unambiguous match counts; anything else stays a new screen and the old one
+    is reported as gone."""
+    if not previous:
+        return {}
+    names = {_screen_name(fr) for fr in frames}
+    gone = [s for s in previous.screens if s.frame and s.name not in names and s.id not in declared.values()]
+    new = [fr for fr in frames if _screen_name(fr) not in {s.name for s in previous.screens}
+           and fr not in declared and not _REFERENCE_FRAME.match(_screen_name(fr))]
+    if not gone or not new:
+        return {}
+
+    def ids(fr):
+        return {i for i in extract_ids(_read(fr), id_patterns) if kind_of(i, id_patterns) not in ("adr", "design", "change", "epic")}
+
+    def score(fr_ids, s):
+        old = {i for i in s.trace_ids if not known_ids or i in known_ids}
+        return len(fr_ids & old) / len(fr_ids | old) if fr_ids | old else 0.0
+
+    scores = {(fr, s.id): score(ids(fr), s) for fr in new for s in gone}
+    out = {}
+    for fr in new:
+        best = sorted(((v, sid) for (f, sid), v in scores.items() if f == fr), reverse=True)
+        if not best or best[0][0] < 0.5 or (len(best) > 1 and best[1][0] == best[0][0]):
+            continue
+        sid = best[0][1]
+        rivals = [v for (f, i), v in scores.items() if i == sid and f != fr]
+        if any(v >= best[0][0] for v in rivals):
+            continue
+        out[fr] = next(s for s in gone if s.id == sid)
+    return out
+
+
+_NO_SCREEN = re.compile(r"(?im)\bno\s+(?:screen|ui)\b\s*[:—–-]\s*(.+)$")
+
+
+def _no_screen_ids(text: str, id_patterns: dict | None) -> set[str]:
+    """IDs a note or the PRD declares as having no screen: "No screen: US-010, FR-MIGR-001"."""
+    return {i for line in _NO_SCREEN.findall(text or "") for i in extract_ids(line, id_patterns)}
+
+
+_MEDIA_WIDTH = re.compile(r"(?i)@media[^{]*\b(?:min|max)-width")
+_ONE_LAYOUT = re.compile(r"(?i)\bone layout\b|\ball (?:screen )?widths\b|\bresponsive\b")
+
+
+def _layouts(frames: list[Path], root: Path) -> dict[str, str]:
+    """Per frame screen name: "responsive" (width media queries, or a note that one layout serves all
+    widths), "mobile" / "desktop" (named so), or "fixed"."""
+    out = {}
+    for fr in frames:
+        name, text = _screen_name(fr), _read(fr)
+        variant = re.search(r"(?i)\b(mobile|phone|desktop)\b", name)
+        if variant:
+            out[name] = "mobile" if variant.group(1).lower() in ("mobile", "phone") else "desktop"
+        else:
+            out[name] = "responsive" if _MEDIA_WIDTH.search(text) or _ONE_LAYOUT.search(text) else "fixed"
+    return out
+
+
+_ASSET_REF = re.compile(r"""(?i)(?:\bsrc\s*=\s*["']([^"']+)["']|\bhref\s*=\s*["']([^"']+)["']|url\(\s*["']?([^"')]+)["']?\s*\))""")
+
+
+def _asset_problems(frames: list[Path], root: Path, m: design_format.DesignManifest, roots: dict) -> list[str]:
+    """Rule D8: images a frame uses come from the export's assets/ folder — not from a web address,
+    not from outside the export, not a file that isn't there; image files kept outside assets/."""
+    out = []
+    for fr in frames:
+        rel_fr = str(fr.relative_to(root))
+        for m_ in _ASSET_REF.finditer(_read(fr)):
+            ref = next(g for g in m_.groups() if g).strip()
+            is_src = m_.group(1) is not None
+            clean = ref.split("#")[0].split("?")[0]
+            if not clean or ref.startswith(("data:", "#", "mailto:", "tel:", "javascript:")):
+                continue
+            is_image = Path(clean).suffix.lower() in _IMAGE
+            if not (is_image or (is_src and not clean.lower().endswith((".js", ".mjs", ".css")))):
+                continue
+            if re.match(r"(?i)^(https?:)?//", clean):
+                out.append(f"{rel_fr}: {ref} is linked from the web — put the file in assets/")
+                continue
+            target = (fr.parent / clean).resolve() if not clean.startswith("/") else None
+            if target is None or not str(target).startswith(str(root.resolve()) + os.sep):
+                out.append(f"{rel_fr}: {ref} points outside the export — put the file in assets/")
+            elif not target.is_file():
+                out.append(f"{rel_fr}: {ref} is not in the export")
+            elif "assets" not in target.relative_to(root.resolve()).parts:
+                out.append(f"{rel_fr}: {ref} is not in assets/")
+    for a in m.assets:
+        p = root / a
+        if "assets" not in Path(a).parts and _under(p, roots) is None:
+            out.append(f"{a}: image outside assets/")
+    return sorted(dict.fromkeys(out))
 
 
 def build_manifest(src_root: Path, module: str, previous: design_format.DesignManifest | None = None,
@@ -468,6 +576,7 @@ def build_manifest(src_root: Path, module: str, previous: design_format.DesignMa
             declared[fr] = did
     taken = list(old_ids.values()) + list(declared.values())
     next_no = max([int(i.split("-")[1]) for i in taken if re.fullmatch(r"DES-\d+", i)] + [0]) + 1
+    renamed = _renames(frames, previous, declared, id_patterns, known_ids)
     comp_index = {}
     for c in components:
         stem = c.parent.name if c.stem in ("page", "index", "+page") else c.stem
@@ -481,7 +590,8 @@ def build_manifest(src_root: Path, module: str, previous: design_format.DesignMa
             reference_frames.append(str(fr.relative_to(src_root)))
             continue
         text = _read(fr)
-        sid = old_ids.get(name) or declared.get(fr)
+        was = renamed.get(fr)                                # a renamed frame keeps its screen's ID
+        sid = old_ids.get(name) or declared.get(fr) or (was.id if was else None)
         if not sid:
             sid = f"DES-{next_no:03d}"
             next_no += 1
@@ -491,12 +601,15 @@ def build_manifest(src_root: Path, module: str, previous: design_format.DesignMa
             None)
         trace = [i for i in extract_ids(text, id_patterns) if kind_of(i, id_patterns) not in ("adr", "design", "change", "epic")]
         if previous:
-            prev = next((s for s in previous.screens if s.name == name), None)
+            prev = next((s for s in previous.screens if s.name == name), None) or was
             carried = [i for i in (prev.trace_ids if prev else []) if not known_ids or i in known_ids]   # removed IDs drop off
             trace = list(dict.fromkeys(carried + trace))
+        component = str(match[0].relative_to(src_root)) if match else ""
+        if not component and was and was.component and (src_root / was.component).is_file():
+            component = was.component                         # renamed frame: keep its pairing
         m.screens.append(design_format.Screen(
             id=sid, name=name, frame=str(fr.relative_to(src_root)),
-            component=str(match[0].relative_to(src_root)) if match else "",
+            component=component,
             states=[s for s, rx in _STATES.items() if rx.search(_STATE_ABSENT.sub(" ", text))], trace_ids=trace))
         colours = {_hex6(c) for c in _HEX.findall(text)}
         off = sorted(c for c in colours if not any(_close(c, t) for t in token_hex))
@@ -518,22 +631,47 @@ def build_manifest(src_root: Path, module: str, previous: design_format.DesignMa
                     next_no += 1
                 m.screens.append(design_format.Screen(id=sid, name=name, component=str(c.relative_to(src_root))))
 
+    now = {s.id for s in m.screens}
+    changes = {"renamed": [{"id": prev.id, "from": prev.name, "to": _screen_name(fr)} for fr, prev in renamed.items()],
+               "gone": [{"id": s.id, "name": s.name} for s in (previous.screens if previous else []) if s.id not in now]}
+    note_texts = [_read(src_root / n) for n in notes if (src_root / n).suffix.lower() in (".md", ".txt")]
     info = {"palette_from_design_system_frame": len(palette_hex), "skipped_dirs": skipped_dirs, "reference_frames": reference_frames, "notes": notes,
-            "token_roles": {k: token_role(k) for k in list(m.tokens["light"])[:400]}}
+            "token_roles": {k: token_role(k) for k in list(m.tokens["light"])[:400]},
+            "screen_changes": changes,
+            "no_screen_ids": _no_screen_ids("\n".join([*(_read(f) for f in frames), *note_texts]), id_patterns),
+            "layouts": _layouts(frames, src_root),
+            "asset_problems": _asset_problems(frames, src_root, m, roots)}
     return m, info
 
 
 # ── guide checks ─────────────────────────────────────────────────────────────
 
+_MOBILE = re.compile(r"(?i)\bon (?:a |their |the |your )?(?:mobile|phone|smartphone|tablet)s?\b|\bmobile[- ]first\b|"
+                     r"\b(?:mobile|phone|smartphone|tablet)[- ](?:screen|layout|device|view|width|browser|app|user)s?\b|"
+                     r"\bsmall screens?\b")
+_DESKTOP = re.compile(r"(?i)\bdesktops?\b|\blaptops?\b|\bon (?:a |their |the |your )?(?:computer|pc)s?\b|\blarge screens?\b")
+
+
+def asks_for_mobile_and_desktop(requirements_text: str) -> bool:
+    """Rule D6 applies when the requirements name both a phone-sized and a desktop-sized use
+    ("patients book on their phone; receptionists work on a desktop"). "Mobile number" doesn't count."""
+    return bool(_MOBILE.search(requirements_text or "")) and bool(_DESKTOP.search(requirements_text or ""))
+
+
 def check(m: design_format.DesignManifest, guide: guides.Guide, info: dict,
-          requirement_ids: list[str] | None = None) -> list[dict]:
-    """Findings for the design guide's rules. A rule the project removed from its guide is skipped."""
+          requirement_ids: list[str] | None = None, prd_ids: list[str] | None = None,
+          requirements_text: str = "") -> list[dict]:
+    """Findings for the design guide's rules. A rule the project removed from its guide is skipped.
+
+    requirement_ids: the UI requirement IDs the designer confirmed — D2 at the guide's severity.
+    prd_ids: without them, the PRD's user stories and functional requirements (minus those a
+    "No screen:" line names) — D2 for these is FIX NOW: they may have no UI part."""
     sev = {r["id"]: r["severity"] for r in guide.rules}
     out: list[dict] = []
 
-    def add(rule, msg, fix=""):
+    def add(rule, msg, fix="", severity=None):
         if rule in sev:
-            out.append({"rule": rule, "severity": sev[rule], "message": msg, "fix": fix})
+            out.append({"rule": rule, "severity": severity or sev[rule], "message": msg, "fix": fix})
 
     roles = set(info.get("token_roles", {}).values())
     missing_roles = [r for r in ("background", "foreground", "primary") if r not in roles]
@@ -541,14 +679,29 @@ def check(m: design_format.DesignManifest, guide: guides.Guide, info: dict,
         add("D1", "No tokens file found.", "Export a CSS file with the colour roles as variables (--background, --foreground, --primary …).")
     elif missing_roles:
         add("D1", f"Tokens have no {', '.join(missing_roles)} colour.", "Add those roles to the tokens file.")
+    covered = {i for s in m.screens for i in s.trace_ids}
     if requirement_ids:
-        covered = {i for s in m.screens for i in s.trace_ids}
         gaps = [i for i in requirement_ids if i not in covered]
         if gaps:
             add("D2", f"{len(gaps)} requirement(s) have no screen: {', '.join(gaps[:20])}" + (" …" if len(gaps) > 20 else ""),
                 "Add a frame for each, or confirm which screen covers it.")
+    elif prd_ids and m.screens:
+        gaps = [i for i in prd_ids if i not in covered and i not in info.get("no_screen_ids", set())]
+        if gaps:
+            add("D2", f"No screen covers {len(gaps)} of the PRD's user stories / functional requirements: "
+                      f"{', '.join(gaps[:20])}" + (" …" if len(gaps) > 20 else "") +
+                " (the UI requirement IDs weren't given, so every US-/FR- ID was checked)",
+                "Add a frame for each one with a UI part. For one without (a background job, an import), "
+                "write it on a line `No screen: <IDs>` in a note next to the frames.", severity="FIX NOW")
     if not any(s.frame for s in m.screens):
-        add("D3", "No HTML frames — screens come only from the code export.", "Export one HTML frame per screen.")
+        if m.exports:
+            add("D3", "No HTML frames — screens come only from the code export.", "Export one HTML frame per screen.")
+        elif m.token_sources:
+            add("D3", "No screens: this folder has tokens but no HTML frames and no code export — it looks like a "
+                      "design system, which /design --system reads; it isn't an app's screens.",
+                "Point at the app's folder (docs/designs/<app>/), or export one HTML frame per screen here.")
+        else:
+            add("D3", "No screens: no HTML frames and no code export in this folder.", "Export one HTML frame per screen.")
     for frame, colours in sorted(m.unmatched_colours.items()):
         add("D4", f"{frame}: {len(colours)} colour(s) not in the tokens: {', '.join(colours[:8])}" + (" …" if len(colours) > 8 else ""),
             "Use the matching token, or add the colour to the tokens file if it's new.")
@@ -556,10 +709,26 @@ def check(m: design_format.DesignManifest, guide: guides.Guide, info: dict,
     if stateless:
         add("D5", f"No empty/loading/error/disabled state found in: {', '.join(stateless[:15])}",
             "Add the states these screens have, or note that a screen has none.")
+    if asks_for_mobile_and_desktop(requirements_text):
+        layouts = info.get("layouts", {})
+        bases: dict[str, set[str]] = {}
+        for s in m.screens:
+            if s.frame:
+                base = re.sub(r"(?i)[\s(\-–—]*\b(mobile|phone|desktop)\b[)\s]*", " ", s.name).strip()
+                bases.setdefault(base, set()).add(layouts.get(s.name, "fixed"))
+        missing = [b for b, kinds in bases.items() if "responsive" not in kinds and not {"mobile", "desktop"} <= kinds]
+        if missing:
+            add("D6", f"The requirements ask for phone and desktop, but these screens have one fixed layout: {', '.join(missing[:15])}",
+                "Add mobile and desktop frames (\"<Screen> Mobile\" / \"<Screen> Desktop\"), or make the frame responsive "
+                "(width @media rules) — or note in the frame that one layout serves all widths.")
     if m.exports:
         unpaired = [s.name for s in m.screens if s.frame and not s.component]
         if unpaired:
             add("D7", f"No matching export component for: {', '.join(unpaired[:15])}", "Confirm the pairing or rename to match.")
+    problems = info.get("asset_problems", [])
+    if problems:
+        add("D8", f"{len(problems)} asset(s) not in assets/: " + "; ".join(problems[:8]) + (" …" if len(problems) > 8 else ""),
+            "Copy each image into assets/ next to the frames and point the frame at it.")
     return out
 
 
@@ -603,12 +772,16 @@ def register_design_ingest_tool(mcp: FastMCP) -> None:
             module: Module name, used for the default path and design.json location.
             write: Write docs/designs/<module>/design.json. Leave False to preview — the /design
                    skill writes only after the designer approves the plan.
-            requirement_ids: Requirement IDs with a UI part, for the coverage check (rule D2).
+            requirement_ids: Requirement IDs with a UI part, for the coverage check (rule D2). Left out,
+                   D2 checks every user story and functional requirement in docs/requirements/
+                   (minus those a "No screen: <IDs>" line names) and reports gaps as FIX NOW.
 
         Returns:
             JSON with "status": ok | needs_fixes | blocked | not_found | too_large | unsafe_zip | error,
             the manifest (tokens, screens with DES IDs, exports, assets, colours not in tokens),
-            findings (rule, severity, message, fix), skipped build folders, files written.
+            findings (rule, severity, message, fix), skipped build folders, files written, and
+            screen_changes: frames renamed since design.json (the screen keeps its ID) and screens that
+            are gone (tasks tracing those IDs need a look).
         """
         tmp = None
         try:
@@ -635,14 +808,21 @@ def register_design_ingest_tool(mcp: FastMCP) -> None:
                     previous = design_format.read_manifest(out_path)
                 except Exception as e:
                     logger.warning("previous design.json unreadable: %s", e)
-            known = set()
+            known, req_text, prd_ids = set(), [], []
             req_dir = Path("docs/requirements")
             if req_dir.is_dir():
-                for f in req_dir.rglob("*.md"):
-                    known |= set(extract_ids(f.read_text(encoding="utf-8", errors="replace"), guide.id_patterns))
+                for f in sorted(req_dir.rglob("*.md")):
+                    t = f.read_text(encoding="utf-8", errors="replace")
+                    known |= set(extract_ids(t, guide.id_patterns))
+                    if "templates" in f.relative_to(req_dir).parts or f.name.upper().endswith("-GUIDE.MD"):
+                        continue
+                    req_text.append(t)
+                    prd_ids += [i for i in _defined_ids(t, guide.id_patterns)
+                                if kind_of(i, guide.id_patterns) in ("user_story", "functional") and i not in prd_ids]
             manifest, info = build_manifest(root, module, previous, guide.id_patterns, [str(src)], known or None)
+            info["no_screen_ids"] = info.get("no_screen_ids", set()) | _no_screen_ids("\n".join(req_text), guide.id_patterns)
             info["token_roles"], roles_from = await judge_unplaced_tokens(info["token_roles"], manifest.tokens.get("light", {}))
-            findings = check(manifest, guide, info, requirement_ids)
+            findings = check(manifest, guide, info, requirement_ids, prd_ids, "\n".join(req_text))
             written = []
             if write:
                 design_format.write_manifest(out_path, manifest)
@@ -652,6 +832,7 @@ def register_design_ingest_tool(mcp: FastMCP) -> None:
                 "guide": {"source": guide.source, "problems": guide.problems},
                 "manifest": json.loads(manifest.to_json()),
                 "manifest_problems": manifest.problems(),
+                "screen_changes": info["screen_changes"],
                 "findings": findings,
                 "token_roles_from": roles_from,
                 "reference_frames": info["reference_frames"],

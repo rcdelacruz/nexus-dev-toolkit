@@ -11,6 +11,8 @@
       var t = localStorage.getItem('nexus-theme');
       if (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) t = 'light';
       if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      var w = parseInt(localStorage.getItem('nexus-nav-width'), 10);   // the sidebar width you dragged to
+      if (w >= 180 && w <= 480) document.documentElement.style.setProperty('--nav-w', w + 'px');
     })();
   </script>
   <style>
@@ -118,7 +120,8 @@
 
     .lead { color: var(--text2); font-size: 0.85rem; margin-bottom: 2rem; }
 
-    ul { margin: 0 0 1rem 1.25rem; }
+    ul, ol { margin: 0 0 1rem 1.25rem; }
+    li > ul, li > ol { margin: 0.35rem 0 0.35rem 1.25rem; }
     li { color: var(--muted); font-size: 0.8rem; line-height: 1.7; margin-bottom: 0.35rem; }
     li strong { color: var(--text2); font-weight: normal; }
 
@@ -250,6 +253,10 @@
     .step-title { color: var(--white); font-size: 0.82rem; margin-bottom: 0.35rem; }
     .step-desc { color: var(--text2); font-size: 0.85rem; line-height: 1.7; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif; }
     .step-desc code { font-size: 0.8rem; }
+    .steps .step-content > p, .steps .step-content > ol, .steps .step-content > ul { margin: 0.35rem 0 0.6rem; }
+    .steps .step-content > ol, .steps .step-content > ul { margin-left: 1.25rem; }
+    .steps .step-content > pre { margin: 0.5rem 0 0.75rem; }
+    .steps .step-content > p.step-label { color: var(--white); font-weight: 600; margin: 0.9rem 0 0.3rem; }
     .step-desc strong { color: var(--white); }
     .step-who { color: var(--cyan); font-size: 0.72rem; margin-left: 0.5rem; }
     .step-content pre { margin: 0.5rem 0 0.75rem; }
@@ -259,6 +266,10 @@
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.25rem 0.25rem; margin-bottom: 1.25rem; }
     .card h3 { margin-top: 0; }
     .card table { margin-bottom: 0.75rem; }
+    .card .card-label { color: var(--cyan); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin: 1rem 0 0.4rem; }
+    .card ol, .card ul { margin-bottom: 0.5rem; }
+    .card li { margin-bottom: 0.4rem; }
+    .card pre { margin-bottom: 0.5rem; }
     .card td:first-child { width: 7.5rem; color: var(--white); font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; font-size: 0.75rem; }
     .time { color: var(--muted); font-size: 0.72rem; font-weight: normal; margin-left: 0.5rem; }
 </style>
@@ -269,12 +280,18 @@
   <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle light/dark mode"></button>
 
   <nav>
-    <div class="nav-logo">NEXUS</div>
+    <div class="nav-logo"><a href="/" aria-label="nexus home"><pre class="mini-logo" aria-hidden="true">███╗   ██╗███████╗██╗  ██╗██╗   ██╗███████╗
+████╗  ██║██╔════╝╚██╗██╔╝██║   ██║██╔════╝
+██╔██╗ ██║█████╗   ╚███╔╝ ██║   ██║███████╗
+██║╚██╗██║██╔══╝   ██╔██╗ ██║   ██║╚════██║
+██║ ╚████║███████╗██╔╝ ██╗╚██████╔╝███████║
+╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝</pre></a></div>
     <div class="nav-version">v3.2.1</div>
 
     <div class="nav-section">Product Guide</div>
     <a href="#who">Who this is for</a>
-    <a href="#setup">Set up once</a>
+    <a href="#situation">Your path</a>
+    <a href="#setup">Install</a>
     <a href="#flow">Where you fit</a>
     <a href="#brd" class="sub">/brd</a>
     <a href="#prd" class="sub">/prd</a>
@@ -289,6 +306,7 @@
     <a href="#t-watch" class="sub">1 · Read a worked run</a>
     <a href="#t-card" class="sub">2 · BRD and PRD with the card</a>
     <a href="#t-alone" class="sub">3 · CR-001 alone</a>
+    <a href="#t-more" class="sub">More: /requirements</a>
     <a href="#t-check" class="sub">4 · Check yourself</a>
     <a href="#t-facilitator" class="sub">For the facilitator</a>
     <a href="#t-measured" class="sub">Our own run (measured)</a>
@@ -296,6 +314,7 @@
     <div class="nav-section">Links</div>
     <a href="/">← Home</a>
     <a href="/docs">Docs</a>
+    <a href="/how-it-works">How nexus works</a>
     <a href="/docs#v4">nexus v4 (preview)</a>
     <a href="/v3-vs-v4">v3 vs v4</a>
     <a href="/product-guide">Product guide</a>
@@ -318,24 +337,119 @@
     <div class="badge">nexus v4 — preview (pre-release)</div>
     <h1>nexus for Product Owners and BAs</h1>
     <p class="lead">You decide what gets built and why. <code>/brd</code> and <code>/prd</code> turn meetings, notes and
-      client documents into a Business Requirements Document and a Product Requirements Document with stable IDs —
-      and every later step (architecture, designs, dev tasks, change requests) traces back to them.</p>
-    <div class="callout warn"><strong>Preview.</strong> nexus v4 isn't on PyPI yet. This page runs it as <code>nexus4</code>, next to your nexus 3, which stays exactly as it is. Set it up with one line: <a href="#setup" style="color:var(--cyan)">Set Up Once</a>.</div>
+      client documents into two documents with stable IDs: the Business Requirements Document (BRD) and the Product
+      Requirements Document (PRD). Every later step traces back to them: architecture, designs, dev tasks and change requests.</p>
+    <div class="callout warn"><strong>Preview.</strong> nexus v4 isn't on PyPI yet. This page runs it as <code>nexus4</code>, next to your nexus 3, which stays exactly as it is. Set it up with one line: <a href="#setup" style="color:var(--cyan)">Install</a>.</div>
 
     <h2 id="who">Who This Is For</h2>
-    <p>Product owners, business analysts and anyone who writes requirements. You work only in
-      <code>docs/requirements/</code>; you commit with <code>/commit</code> and open the pull request with <code>/create-pr</code> — each shows you what it will do and waits for your yes; nothing is committed or pushed before you've reviewed it. New to git?
-      Read the <a href="/git-guide" style="color:var(--cyan)">git guide</a>. A complete worked example is in the
-      <a href="/example" style="color:var(--cyan)">clinic appointments example</a>.</p>
+    <p>Product owners, business analysts and anyone who writes requirements.</p>
+    <ul>
+      <li>You work in <code>docs/requirements/</code>. A change request also writes its record in <code>docs/change-requests/</code>.</li>
+      <li>You commit with <code>/commit</code> and open the pull request with <code>/create-pr</code>. Each one shows
+        you what it will do and waits for your yes. Nothing is committed or pushed before you've reviewed it.</li>
+      <li>New to git? Read the <a href="/git-guide" style="color:var(--cyan)">git guide</a>.</li>
+      <li>A complete worked example is in the <a href="/example" style="color:var(--cyan)">clinic appointments example</a>.</li>
+    </ul>
 
-    <h2 id="setup">Set Up Once</h2>
-    <pre><code><span class="prompt">$</span> <span class="cmd">alias</span> nexus4="uvx --refresh --from 'git+https://github.com/rcdelacruz/nexus-dev-toolkit@v4-preview' nexus"   <span class="comment"># the nexus 4 preview</span>
-<span class="prompt">$</span> <span class="cmd">nexus4 init</span> . --role product   <span class="comment"># /brd, /prd, /requirements, /change-request — no developer tools</span></code></pre>
+    <h2 id="situation">Your Path</h2>
+    <p>You write what the product must do — the BRD and the PRD — and record the client's changes. Pick your situation below. Each tab is the whole job, in order. Install nexus first, once per computer: <a href="#setup" style="color:var(--cyan)">Install</a>, below.</p>
+    <style>
+      .paths { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.75rem 0 1rem; }
+      .paths button { background: none; border: 1px solid var(--border); color: var(--muted); padding: 0.35rem 0.8rem; border-radius: 4px; font-family: inherit; font-size: 0.75rem; cursor: pointer; transition: all 0.15s; }
+      .paths button:hover { border-color: var(--cyan); color: var(--cyan); }
+      .paths button[aria-selected="true"] { border-color: var(--cyan); color: var(--cyan); }
+      .path { border: 1px solid var(--border); border-radius: 6px; padding: 1.25rem 1.25rem 0.25rem; margin-bottom: 1.5rem; background: var(--surface); }
+      .path h3 { margin-top: 0; }
+      .js-paths .path h3 { display: none; }
+      .js-paths .path[hidden] { display: none; }
+      .path .need { margin-bottom: 1.25rem; }
+    </style>
+    <div id="paths">
+      <div class="paths" role="tablist">
+        <button type="button" role="tab" data-path="team-new" aria-controls="path-team-new">Team · new project</button>
+        <button type="button" role="tab" data-path="team-existing" aria-controls="path-team-existing">Team · existing project</button>
+        <button type="button" role="tab" data-path="solo-new" aria-controls="path-solo-new">Solo · new project</button>
+        <button type="button" role="tab" data-path="solo-existing" aria-controls="path-solo-existing">Solo · existing project</button>
+      </div>
+      <div class="path" id="path-team-new" role="tabpanel">
+        <h3>Team · new project</h3>
+        <p class="need"><strong>You need:</strong> The client's notes, emails or brief.</p>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus4 init . --role product</code></div><div class="step-desc">Your commands: <code>/brd</code>, <code>/prd</code>, <code>/requirements</code>, <code>/change-request</code>, <code>/commit</code>, <code>/create-pr</code>.</div></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title"><code>/brd &lt;notes file&gt;</code></div><div class="step-desc">Writes the BRD: problem, goals, business rules (BR-). It asks what's missing, then waits for your go.</div></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/prd</code></div><div class="step-desc">Writes the PRD from the BRD: user stories, acceptance criteria, requirements.</div></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/commit</code> → <code>/create-pr</code></div><div class="step-desc">The architect starts from your merged PRD.</div></div></div>
+          <div class="step"><div class="step-num">5</div><div class="step-content"><div class="step-title"><code>/change-request CR-001 "&lt;the change&gt;"</code></div><div class="step-desc">Later, when the client changes something. It updates the documents first, then names only the affected tasks.</div></div></div>
+        </div>
+      </div>
+      <div class="path" id="path-team-existing" role="tabpanel">
+        <h3>Team · existing project</h3>
+        <p class="need"><strong>You need:</strong> The requirements you already have: a Word file, a PDF or a wiki page.</p>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus4 init . --role product</code></div><div class="step-desc">Your commands only.</div></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title"><code>/requirements &lt;file&gt;</code></div><div class="step-desc">Brings them into <code>docs/requirements/</code> and keeps their IDs. It shows its plan and questions, then waits for your go.</div></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/brd</code> → <code>/prd</code></div><div class="step-desc">New work goes into the same documents.</div></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/commit</code> → <code>/create-pr</code></div><div class="step-desc">Each shows what it will do and waits for your yes.</div></div></div>
+          <div class="step"><div class="step-num">5</div><div class="step-content"><div class="step-title"><code>/change-request CR-001 "&lt;the change&gt;"</code></div><div class="step-desc">Later, when the client changes something.</div></div></div>
+        </div>
+      </div>
+      <div class="path" id="path-solo-new" role="tabpanel">
+        <h3>Solo · new project</h3>
+        <p class="need"><strong>You need:</strong> The client's notes, or your own idea.</p>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus4 init . --role product</code></div><div class="step-desc">Building it yourself too? Use <code>--role developer</code> instead. It has these commands and everything after them.</div></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title"><code>/brd &lt;notes file&gt;</code></div><div class="step-desc">Writes the BRD.</div></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/prd</code></div><div class="step-desc">Writes the PRD.</div></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/commit</code> → <code>/create-pr</code></div><div class="step-desc">Review and merge your own pull request.</div></div></div>
+        </div>
+      </div>
+      <div class="path" id="path-solo-existing" role="tabpanel">
+        <h3>Solo · existing project</h3>
+        <p class="need"><strong>You need:</strong> Whatever is written down about the product, if anything.</p>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus4 init . --role product</code></div><div class="step-desc">Your commands only.</div></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title"><code>/requirements &lt;file&gt;</code></div><div class="step-desc">For what is written down. Its IDs are kept.</div></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/brd "&lt;how the product works today&gt;"</code></div><div class="step-desc">For what isn't written down. nexus doesn't read code to write requirements, so describe it.</div></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/prd</code></div><div class="step-desc">The user stories and acceptance criteria.</div></div></div>
+          <div class="step"><div class="step-num">5</div><div class="step-content"><div class="step-title"><code>/commit</code> → <code>/create-pr</code></div><div class="step-desc">Review and merge your own pull request.</div></div></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {   // Your path: one tab per situation; #path-<id> in the address opens that tab
+        var box = document.getElementById('paths');
+        if (!box) return;
+        box.classList.add('js-paths');
+        var tabs = box.querySelectorAll('.paths button'), panels = box.querySelectorAll('.path');
+        function show(id, keep) {
+          tabs.forEach(function (b) { b.setAttribute('aria-selected', b.dataset.path === id ? 'true' : 'false'); });
+          panels.forEach(function (p) { p.hidden = p.id !== 'path-' + id; });
+          if (keep) history.replaceState(null, '', '#path-' + id);
+        }
+        tabs.forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.path, true); }); });
+        var m = location.hash.match(/^#path-(team-new|team-existing|solo-new|solo-existing)$/);
+        show(m ? m[1] : 'team-new', false);
+        if (m) document.getElementById('situation').scrollIntoView();
+      })();
+    </script>
+
+    <h2 id="setup">Install</h2>
+    <p>Do this once per computer. Then run <code>nexus4 init</code> in your project, with the role your path above names.</p>
+    <pre><code><span class="prompt">$</span> <span class="cmd">alias</span> nexus4="uvx --refresh --from 'git+https://github.com/rcdelacruz/nexus-dev-toolkit@v4-preview' nexus"   <span class="comment"># the nexus 4 preview</span></code></pre>
     <p><code>nexus4</code> is the preview under its own name: your <code>nexus</code> (nexus 3) and your other projects stay as they are, and every run picks up the newest preview by itself. To keep <code>nexus4</code> in new terminals, add the <code>alias</code> line to <code>~/.zshrc</code> (or <code>~/.bashrc</code>).</p>
     <pre><code><span class="prompt">$</span> <span class="cmd">export</span> TYPESAFE_API_KEY=&lt;your key&gt;   <span class="comment"># optional: TypeSafe judgments</span></code></pre>
-    <p><strong>Optional — TypeSafe.</strong> With a key, nexus asks <a href="https://typesafe.ai" target="_blank" rel="noopener" style="color:var(--cyan)">TypeSafe</a> where it would otherwise guess from keywords: the sections of a doc that doesn't follow the guide, design tokens its rules can't place, and which technologies a doc really uses. Without a key, nexus uses its built-in rules and nothing is sent. Add the line to <code>~/.zshrc</code> (or <code>~/.bashrc</code>) and start Claude Code from that terminal. Never put the key in <code>.mcp.json</code>: it's shared in git.</p>
-    <p>It also adds <code>docs/requirements/templates/BRD-TEMPLATE.md</code> and <code>PRD-TEMPLATE.md</code> and the
-      requirements guide — yours to edit; nexus never overwrites them.</p>
+    <p><strong>Optional: TypeSafe.</strong> With a key, nexus asks <a href="https://typesafe.ai" target="_blank" rel="noopener" style="color:var(--cyan)">TypeSafe</a> where it would otherwise guess from keywords:</p>
+    <ul>
+      <li>the sections of a doc that doesn't follow the guide</li>
+      <li>design tokens its rules can't place</li>
+      <li>which technologies a doc really uses</li>
+    </ul>
+    <p>Without a key, nexus uses its built-in rules and sends nothing. To use a key, add the <code>export</code> line to
+      <code>~/.zshrc</code> (or <code>~/.bashrc</code>) and start Claude Code from that terminal. Never put the key in
+      <code>.mcp.json</code>: it's shared in git.</p>
+    <p><code>nexus4 init</code> also adds two templates, <code>docs/requirements/templates/BRD-TEMPLATE.md</code> and
+      <code>PRD-TEMPLATE.md</code>, and the requirements guide. They're yours to edit. nexus never overwrites them.</p>
+
 
     <h2 id="flow">Where You Fit</h2>
     <div class="diagram">
@@ -353,48 +467,77 @@ flowchart TB
   class CR human
 </pre>
     </div>
-    <p>Every command looks first, asks you what's missing, shows a plan, <strong>stops for your approval</strong>,
-      writes, then checks its own work against the requirements guide. Nothing is invented: what nobody has
-      answered yet goes into the document's Open Questions with an owner.</p>
+    <p>Every command works the same way:</p>
+    <ol>
+      <li>It looks at what's already there.</li>
+      <li>It asks you what's missing.</li>
+      <li>It shows a plan and <strong>stops for your approval</strong>.</li>
+      <li>It writes.</li>
+      <li>It checks its own work against the requirements guide.</li>
+    </ol>
+    <p>Nothing is invented. A question nobody has answered yet goes into the document's Open Questions, with an owner.</p>
 
     <h2 id="brd">/brd [files | "problem description"]</h2>
-    <p>The business view of the <strong>whole product</strong>, in <code>docs/requirements/BRD.md</code>: problem,
-      business goals, stakeholders, scope in and out, <strong>business rules</strong> (<code>BR-001</code> …) and
-      <strong>success metrics</strong> with a baseline and a target. Give it whatever you have — a problem description,
-      a file with all the product's requirements and problems, meeting notes, a client email, an old BRD — or nothing,
-      and it asks one short round of questions for the gaps.</p>
+    <p>Writes the business view of the <strong>whole product</strong> to <code>docs/requirements/BRD.md</code>:</p>
+    <ul>
+      <li>the problem</li>
+      <li>business goals</li>
+      <li>stakeholders</li>
+      <li>scope: what's in and what's out</li>
+      <li><strong>business rules</strong> (<code>BR-001</code> …)</li>
+      <li><strong>success metrics</strong>, each with a baseline and a target</li>
+    </ul>
+    <p>Give it whatever you have: a problem description, a file with all the product's requirements and problems,
+      meeting notes, a client email or an old BRD. You can also give it nothing. Either way, it asks one short round of
+      questions for the gaps.</p>
     <pre><code><span class="prompt">&gt;</span> <span class="skill">/brd</span> <span class="str">"Clinics lose 18% of slots to no-shows and booking is phone-only"</span>
 <span class="prompt">&gt;</span> <span class="skill">/brd</span> ~/Downloads/product-requirements.md ~/Downloads/kickoff-notes.md</code></pre>
-    <p>You don't split the product into modules — the architect does that next, as <strong>epics</strong>, and
-      designs and dev tasks follow those epics.</p>
+    <p>You don't split the product into modules. The architect does that next, as <strong>epics</strong>. Designs
+      and dev tasks follow those epics.</p>
+    <p>A business rule and a success metric, as they appear in the BRD:</p>
     <pre><code>| BR-002 | A patient can hold at most 2 future appointments at a time. | Clinic manager, kickoff |
 | Reduce no-shows | 18 % | ≤ 8 % by Q3 | monthly no-show report | BR-004 |</code></pre>
 
     <h2 id="prd">/prd</h2>
-    <p>The product view of the whole product, built from the BRD, in <code>docs/requirements/PRD.md</code>: personas, user stories with acceptance criteria, functional and
-      non-functional requirements, flows and release scope. Every story and requirement says which business rule it
-      serves, and the plan shows any rule nothing serves yet.</p>
+    <p>Writes the product view of the whole product to <code>docs/requirements/PRD.md</code>. It builds it from the BRD:</p>
+    <ul>
+      <li>personas</li>
+      <li>user stories, with acceptance criteria</li>
+      <li>functional and non-functional requirements</li>
+      <li>flows</li>
+      <li>release scope</li>
+    </ul>
+    <p>Every story and requirement says which business rule it serves. The plan shows any rule that nothing serves yet.</p>
+    <p>A user story, as it appears in the PRD:</p>
     <pre><code>### US-003 — Book an appointment online
 As a patient, I want to pick a free slot and book it, so that I don't have to call. <span class="comment">(serves BR-001, BR-002)</span>
 - AC-007 Only free slots of the chosen doctor are shown.
 - AC-008 A third future booking is refused with a clear message.</code></pre>
 
     <h2 id="requirements">/requirements [source]</h2>
-    <p>For documents you already have: imports an existing BRD, PRD or brief (Markdown, Word, PDF), gives every
-      requirement an ID in the project's scheme, and moves requirement files out of <code>docs/arch-docs/</code>.</p>
+    <p>Use it for documents you already have. It:</p>
+    <ul>
+      <li>imports an existing BRD, PRD or brief (Markdown, Word or PDF)</li>
+      <li>gives every requirement an ID in the project's scheme</li>
+      <li>moves requirement files out of <code>docs/arch-docs/</code></li>
+    </ul>
 
     <h2 id="change-request">/change-request CR-001 "…"</h2>
-    <p>When the client changes their mind, the change starts with you: update the BRD/PRD (a changed requirement keeps
-      its ID), then nexus reads the git diff and records exactly which IDs changed, were added or removed — and lists
-      the dev tasks that trace to them. Developers re-plan only those.</p>
+    <p>When the client changes their mind, you run <code>/change-request</code>. It works in this order:</p>
+    <ol>
+      <li>It updates the BRD and PRD first, after your go. A changed requirement keeps its ID.</li>
+      <li>nexus reads the git diff and records exactly which IDs changed, were added or were removed.</li>
+      <li>It lists the dev tasks that trace to those IDs. Developers re-plan only those tasks.</li>
+    </ol>
 
     <h2 id="trace">Traceability</h2>
-    <p>The chain your IDs make possible:</p>
+    <p>Your IDs link each step to the next:</p>
     <pre><code>BR-004 reduce no-shows  →  US-006 reminder before the visit  →  FR-NOTIF-001 send an SMS reminder
    →  architecture: Celery scheduled job (Choice line)  →  screen DES-004  →  task NOTIF-002</code></pre>
     <p>Change BR-004 and nexus can name every story, screen and task that depends on it.</p>
 
     <h2 id="checks">What nexus Checks</h2>
+    <p>The rules nexus checks your requirements against:</p>
     <table>
       <thead><tr><th>Rule</th><th>Severity</th><th>What it means</th></tr></thead>
       <tbody>
@@ -402,78 +545,144 @@ As a patient, I want to pick a free slot and book it, so that I don't have to ca
         <tr><td>R2</td><td>BLOCKER</td><td>Every story and functional requirement has acceptance criteria</td></tr>
         <tr><td>R8</td><td>BLOCKER</td><td>The BRD and PRD have every section the guide lists</td></tr>
         <tr><td>R3</td><td>FIX NOW</td><td>Non-functional requirements state a number</td></tr>
-        <tr><td>R4</td><td>FIX NOW</td><td>Requirements live in docs/requirements/, not docs/arch-docs/</td></tr>
+        <tr><td>R4</td><td>FIX NOW</td><td>Requirements live in <code>docs/requirements/</code>, not <code>docs/arch-docs/</code></td></tr>
         <tr><td>R6</td><td>FIX NOW</td><td>Every story and functional requirement cites the business rule it serves</td></tr>
         <tr><td>R7</td><td>FIX NOW</td><td>Every business rule is served, and every business goal has a success metric</td></tr>
         <tr><td>R5</td><td>BACKLOG</td><td>Word/PDF originals have a Markdown copy</td></tr>
       </tbody>
     </table>
 
-    <div style="margin-top:4rem;padding-top:1.5rem;border-top:1px solid var(--border);color:var(--muted);font-size:0.7rem;">
-      built by <a href="https://coderstudio.co" target="_blank" style="color:var(--cyan-dim);text-decoration:none;">CoderStudio Labs</a>
-    </div>
 <h2 id="training">Training</h2>
-    <p class="lead">About 2.5 hours. You read how CareSlot's BRD was written from the client's notes in our own run, write the
-      BRD and PRD yourself with a guide card, then handle the client's change request alone. If you can do the change
-      request alone, you've got it.</p>
+    <p class="lead">About 2.5 hours. First you read how CareSlot's BRD was written from the client's notes in our own run.
+      Then you write the BRD and PRD yourself, with a guide card. Last, you handle the client's change request alone.
+      If you can do the change request alone, you've got it.</p>
     <p>You're the product owner of <strong>CareSlot</strong>, the made-up clinic booking app from the
-      <a href="/example" style="color:var(--cyan)">example</a>, on day one: all you have is what the client handed over —
-      kickoff notes, a front-desk interview, a no-show report, the team's constraints, the old booking program's export
-      and a design system.</p>
+      <a href="/example" style="color:var(--cyan)">example</a>. It's day one. All you have is what the client handed over:</p>
+    <ul>
+      <li>kickoff notes</li>
+      <li>a front-desk interview</li>
+      <li>a no-show report</li>
+      <li>the team's constraints</li>
+      <li>the old booking program's export</li>
+      <li>a design system</li>
+    </ul>
 
     <h3 id="t-setup">Before the session <span class="time">10 min</span></h3>
-    <p>Install once: Claude Code, git, the GitHub CLI (<code>gh auth login</code>) and the nexus 4 preview — the first
-      step of the <a href="/training" style="color:var(--cyan)">team training</a> has the commands. Then your own copy:</p>
+    <p>Install these once. The first step of the <a href="/training#install" style="color:var(--cyan)">team training</a> has the commands.</p>
+    <ul>
+      <li>Claude Code</li>
+      <li>git</li>
+      <li>the GitHub CLI, signed in with <code>gh auth login</code></li>
+      <li><a href="https://docs.astral.sh/uv/" style="color:var(--cyan)">uv</a> (<code>nexus4</code> runs through it)</li>
+      <li>the nexus 4 preview</li>
+    </ul>
+    <p>Then make your own copy:</p>
     <pre><code><span class="prompt">$</span> <span class="cmd">gh repo create</span> careslot-po --private --clone &amp;&amp; <span class="cmd">cd</span> careslot-po
 <span class="prompt">$</span> <span class="cmd">curl</span> -fLO https://v4-preview.nexus-coderstudio.pages.dev/careslot-client-pack.zip &amp;&amp; unzip -q careslot-client-pack.zip &amp;&amp; rm careslot-client-pack.zip
 <span class="prompt">$</span> <span class="cmd">nexus4 init</span> . --role product
 <span class="prompt">$</span> <span class="cmd">git</span> add -A &amp;&amp; git commit -m "chore: client pack and nexus setup" &amp;&amp; git branch -M main &amp;&amp; git push -u origin main
 <span class="prompt">$</span> <span class="cmd">claude</span></code></pre>
-    <p>The client's notes land in <code>docs/requirements/sources/</code>. <code>--role product</code> installs only your
-      commands: <code>/brd</code>, <code>/prd</code>, <code>/requirements</code>, <code>/change-request</code>,
-      <code>/commit</code> and <code>/create-pr</code> — no code tooling. <code>nexus4 init</code> asks which knowledge
-      graph to use: <em>none</em> is fine here.</p>
+    <p>What this sets up:</p>
+    <ul>
+      <li>The client's notes land in <code>docs/requirements/sources/</code>.</li>
+      <li><code>--role product</code> installs only your commands: <code>/brd</code>, <code>/prd</code>,
+        <code>/requirements</code>, <code>/change-request</code>, <code>/commit</code> and <code>/create-pr</code>. No code tooling.</li>
+      <li>This role gets no knowledge graph, so <code>nexus4 init</code> doesn't ask about one.</li>
+    </ul>
 
     <h3 id="t-watch">1 · Read a worked run <span class="time">15 min</span></h3>
-    <p>Self-paced: before you type anything, read how this step went in our own run — the measured results are at the end of
-      this page. These three moments are what to look for in Claude's output when you do it yourself:</p>
+    <p>Self-paced. Before you type anything, read how this step went in our own run. There is no transcript. Read these instead:</p>
     <ul>
-      <li><strong>One round of numbered questions</strong> — only for what the notes don't say. In our run: 10 questions, from the go-live year to who owns the BRD.</li>
-      <li><strong>An unknown stays unknown.</strong> "Not sure — leave it open, owner: Lina" becomes an Open Question with an owner; nothing is guessed.</li>
-      <li><strong>The plan stops</strong> with every business rule and metric listed — "Reply go to write the BRD, or correct anything above". The cheapest moment to correct.</li>
+      <li>the three moments below</li>
+      <li><a href="#t-measured" style="color:var(--cyan)">our run's results</a>, at the end of this page</li>
+      <li>the finished BRD and PRD, with their story, in the example's
+        <a href="https://github.com/rcdelacruz/nexus-dev-toolkit/blob/v4-preview/examples/clinic-appointments/WALKTHROUGH.md" target="_blank" rel="noopener" style="color:var(--cyan)">walkthrough</a>
+        (sections 1 and 2)</li>
+    </ul>
+    <p>When you do it yourself, look for these three moments in Claude's output:</p>
+    <ul>
+      <li><strong>One round of numbered questions</strong>, only for what the notes don't say. In our run: 10 questions, from the go-live year to who owns the BRD.</li>
+      <li><strong>An unknown stays unknown.</strong> "Not sure — leave it open, owner: Lina" becomes an Open Question with an owner. Nothing is guessed.</li>
+      <li><strong>The plan stops</strong> with every business rule and metric listed: "Reply go to write the BRD, or correct anything above". This is the cheapest moment to correct anything.</li>
     </ul>
 
     <h3 id="t-card">2 · BRD and PRD with the card <span class="time">60 min</span></h3>
-    <p>Now you write them in your copy. The answers are examples — say it your own way, and answer as the product owner you are.</p>
+    <p>Now in your copy. One card per step: what to type, what you'll see, how to reply, and when the step is done.
+      The replies are examples — say it in your own words. Answer as the product owner you are.</p>
 
-    <div class="card" id="t-c-brd">
-      <h3>/brd</h3>
-      <table><tbody>
-        <tr><td>type</td><td><code>/brd docs/requirements/sources/kickoff-notes.md docs/requirements/sources/no-show-report.md docs/requirements/sources/front-desk-interview.md docs/requirements/sources/old-system/README.md</code></td></tr>
-        <tr><td>read</td><td><strong>BRD — EVALUATE</strong>: what the notes answer and the <em>Gaps</em>. Then its numbered questions. In our run it also said why it left <code>team-constraints.md</code> out: that file is the architect's input.</td></tr>
-        <tr><td>answer</td><td>By number, only what you know: <code>1: yes, 1 October 2027. 2: not sure — leave it open, owner: Lina. 4: (a) …</code> Skip a question and it becomes an Open Question. Say who you are when it asks for the BRD owner — in our run, naming a person from the notes as owner made it record them as the product owner until corrected.</td></tr>
-        <tr><td>done</td><td>The plan lists every business rule with its source (BR-001 …) and every metric with its data (MET-001 …). Correct anything, then <code>go</code>.</td></tr>
-      </tbody></table>
-    </div>
-
-    <div class="card" id="t-c-go">
-      <h3>go — the BRD is written</h3>
-      <table><tbody>
-        <tr><td>type</td><td><code>go</code> (or a correction first: <code>you missed the 2-hour cancellation cutoff</code>)</td></tr>
-        <tr><td>read</td><td><strong>BRD — VALIDATE COMPLETE</strong>: all sections present, IDs used once, every goal has a metric with a baseline, a target and its data. A metric whose data nothing records yet is a backlog item for the PRD.</td></tr>
-        <tr><td>answer</td><td><code>ask me the open questions one by one</code> — if you can answer some now.</td></tr>
-        <tr><td>done</td><td><code>docs/requirements/BRD.md</code> written, nothing committed. <code>/commit</code>, <code>/create-pr</code>; after the review, merge and <code>git pull</code>.</td></tr>
-      </tbody></table>
-    </div>
-
-    <div class="card" id="t-c-prd">
-      <h3>/prd</h3>
-      <table><tbody>
-        <tr><td>type</td><td><code>/prd</code></td></tr>
-        <tr><td>read</td><td><strong>PRD — EVALUATE</strong>: the personas and numbers it found, and which business rules no story serves yet. Then its questions — booking path, reason for visit, who may move an appointment, speed targets, accessibility. Then the plan: stories, requirements, acceptance criteria, each linked to a business rule.</td></tr>
-        <tr><td>answer</td><td><code>1: clinic → doctor → slot. 10: pages ≤ 2 s at the 95th percentile with 200 patients online; the other targets: leave them open, owner: Mark.</code> Then <code>go</code>.</td></tr>
-        <tr><td>done</td><td>Every business rule served (in our run: 21 of 21), every story has acceptance criteria, every non-functional requirement has a number or an Open Question. <code>/commit</code>, <code>/create-pr</code>. The PRD doesn't split the product into modules — the architect does that next.</td></tr>
-      </tbody></table>
+    <div class="steps">
+      <div class="step" id="t-c-brd">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-title">/brd — the plan</div>
+          <pre><code>/brd docs/requirements/sources/kickoff-notes.md docs/requirements/sources/no-show-report.md docs/requirements/sources/front-desk-interview.md docs/requirements/sources/old-system/README.md</code></pre>
+          <p>One line: the command, then the client's notes it reads.</p>
+          <p class="step-label">What you'll see, in this order</p>
+          <ol>
+            <li><strong>BRD — EVALUATE</strong>: what the notes answer, and the <em>Gaps</em>. In our run it also said why it left
+              <code>team-constraints.md</code> out: that file is the architect's input.</li>
+            <li><strong>Blockers</strong>, at the end of the EVALUATE: what only someone else, such as the client, can clear.</li>
+            <li>Its numbered questions.</li>
+            <li>After you answer: the plan. It lists every business rule with its source (BR-001 …) and every metric with its
+              data (MET-001 …). It also ends with <strong>Blockers</strong>.</li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>Answer by number, only what you know: <code>1: yes, 1 October 2027. 2: not sure — leave it open, owner: Lina. 4: (a) …</code></li>
+            <li>Skip a question you can't answer. It becomes an Open Question.</li>
+            <li>When it asks for the BRD owner, say who you are. In our run, naming a person from the notes as owner made it
+              record them as the product owner until corrected.</li>
+            <li>Correct the plan if something is missing: <code>you missed the 2-hour cancellation cutoff</code></li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>The plan lists every business rule with its source and every metric with its data, and you've corrected anything wrong in it.</p>
+        </div>
+      </div>
+      <div class="step" id="t-c-go">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-title">go — the BRD is written</div>
+          <pre><code>go</code></pre>
+          <p class="step-label">What you'll see</p>
+          <p><strong>BRD — VALIDATE COMPLETE</strong>, with:</p>
+          <ol>
+            <li>All sections present.</li>
+            <li>IDs used once.</li>
+            <li>Every goal has a metric with a baseline, a target and its data.</li>
+          </ol>
+          <p>A metric whose data nothing records yet goes to Open Questions with an owner. It becomes a requirement in the PRD.</p>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>If you can answer some open questions now: <code>ask me the open questions one by one</code></li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p><code>docs/requirements/BRD.md</code> is written, and nothing is committed yet. Run <code>/commit</code>, then
+            <code>/create-pr</code>; after the review, merge and <code>git pull</code>.</p>
+        </div>
+      </div>
+      <div class="step" id="t-c-prd">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <div class="step-title">/prd</div>
+          <pre><code>/prd</code></pre>
+          <p class="step-label">What you'll see, in this order</p>
+          <ol>
+            <li><strong>PRD — EVALUATE</strong>: the personas and numbers it found, and which business rules no story serves yet.</li>
+            <li>Its questions: booking path, reason for visit, who may move an appointment, speed targets, accessibility.</li>
+            <li>The plan: stories, requirements and acceptance criteria, each linked to a business rule.</li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>Answer by number: <code>1: clinic → doctor → slot.</code></li>
+            <li>Give a number where you have one, and leave the rest open with an owner:
+              <code>10: pages ≤ 2 s at the 95th percentile with 200 patients online; the other targets: leave them open, owner: Mark.</code></li>
+            <li>When the plan is right: <code>go</code></li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>Every business rule is served (in our run: 21 of 21), every story has acceptance criteria, and every
+            non-functional requirement has a number or an Open Question. Then run <code>/commit</code> and <code>/create-pr</code>.</p>
+        </div>
+      </div>
     </div>
 
     <h3 id="t-alone">3 · CR-001 alone <span class="time">45 min</span></h3>
@@ -485,14 +694,55 @@ As a patient, I want to pick a free slot and book it, so that I don't have to ca
       (feeling better / can't make it / booked elsewhere). I want a monthly count per reason so we can see what's
       going on.<br><br>
       Nothing else changes. Can the team tell me what this affects?<br><br>Thanks,<br>Lina</div>
-    <p>Record it with <code>/change-request CR-001 "Reminder 2 hours before; cancellation reason"</code> and paste the email. You're done when:</p>
+    <p>Record it, then paste the email:</p>
+    <pre><code><span class="prompt">&gt;</span> <span class="skill">/change-request</span> CR-001 "Reminder 2 hours before; cancellation reason"</code></pre>
+    <p>You're done when:</p>
     <ul>
-      <li>the BRD and PRD moved to a new version, a changed requirement kept its ID, and new ones got new IDs;</li>
-      <li><code>docs/change-requests/CR-001.json</code> lists exactly what changed and what was added;</li>
-      <li>you can answer Lina's last question — what this affects — from the record and the effects Claude pointed out;</li>
-      <li>you've read the diff, and the pull request holds only this change.</li>
+      <li>The PRD moved to v1.1. The BRD moved too only if a business rule changed.</li>
+      <li>A changed requirement kept its ID, and new ones got new IDs.</li>
+      <li><code>docs/change-requests/CR-001.json</code> lists exactly what changed and what was added.</li>
+      <li>You can answer Lina's last question, what this affects, from the record and the effects Claude pointed out.</li>
+      <li>You've read the diff, and the pull request holds only this change.</li>
     </ul>
-    <p>Stuck? Ask Claude: <code>which IDs does this change, and why those?</code>, <code>what does this mean for the online cancel cutoff?</code></p>
+    <p>To read the diff, run this in the terminal:</p>
+    <pre><code><span class="prompt">$</span> <span class="cmd">git</span> add -N . &amp;&amp; git diff</code></pre>
+    <p>Plain <code>git diff</code> skips new files. <code>git add -N .</code> makes the new <code>CR-001.json</code> and the saved email show too.</p>
+    <p>Stuck? Ask Claude: <code>which IDs does this change, and why those?</code> or <code>what does this mean for the online cancel cutoff?</code></p>
+
+    <h3 id="t-more">More: import what the client already wrote <span class="time">about 20 min, planned</span></h3>
+    <p>Clients often hand over requirements they wrote themselves. <code>/requirements</code> imports them, with IDs that
+      continue your numbering.</p>
+    <p>This card is written from the command's instructions. We haven't run it for this page yet.</p>
+    <p>The clinics' IT sends a short brief (made up):</p>
+    <div class="callout">"All patient pages must work with a screen reader and at 200 % zoom. Text needs a contrast of at least 4.5:1.
+      The booking form must work with the keyboard alone."</div>
+    <div class="steps">
+      <div class="step" id="t-c-requirements">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-title">/requirements — import the brief</div>
+          <pre><code>/requirements</code></pre>
+          <p>Then paste the brief.</p>
+          <p class="step-label">What you'll see, in this order</p>
+          <ol>
+            <li><strong>REQUIREMENTS — EVALUATE</strong>: the IDs already in use, with the highest number of each kind; what's
+              new in the brief; and the Gaps.</li>
+            <li><strong>PLAN</strong>: each new ID with its statement, the existing IDs it keeps unchanged, its Questions and
+              its <strong>Blockers</strong>.</li>
+          </ol>
+          <p>A brief you give as a file from outside the repository is first copied unchanged into <code>docs/requirements/sources/</code>.</p>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>Ask: <code>which existing requirement already covers part of this?</code></li>
+            <li>Answer its questions, or leave one open: <code>leave it open, owner: the clinics' IT</code></li>
+            <li>When the plan is right: <code>go</code></li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>The new IDs continue your numbering, no existing ID changed or was renumbered, each new requirement has a
+            measurable target or an Open Question, and only <code>docs/requirements/</code> changed. Then run <code>/commit</code> and <code>/create-pr</code>.</p>
+        </div>
+      </div>
+    </div>
 
     <h3 id="t-check">4 · Check yourself <span class="time">15 min</span></h3>
     <p>Answer in your own words, then open the answer.</p>
@@ -500,25 +750,33 @@ As a patient, I want to pick a free slot and book it, so that I don't have to ca
     <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">2. Why does every success metric name the data that measures it?</summary><p>A metric nothing records can never be checked after launch. Naming the data shows the gap now — in our run, the no-show mark and the booking channel became PRD requirements.</p></details>
     <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">3. Why does a changed requirement keep its ID?</summary><p>Tasks, designs and tests point at the ID. Keeping it lets nexus find exactly what the change touches; a new ID would look like new work.</p></details>
     <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">4. Why doesn't the PRD split the product into modules?</summary><p>That's an architecture decision: the architect's epics follow the stack and the parts of the system, which the PRD doesn't decide.</p></details>
-    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">5. Your CR record says "affected dev tasks: none". When would it list tasks, and who uses the list?</summary><p>Once the tech lead has planned tasks, the record lists every task that cites a changed ID; the tech lead re-plans only those with <code>/dev-tasks-planner cr CR-001</code>.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">5. The change request's VALIDATE COMPLETE says "Affected dev tasks: none". When would it list tasks, and who uses the list?</summary><p>Once the tech lead has planned tasks, <code>/change-request</code> lists every task row that cites a changed ID. The record (<code>CR-001.json</code>) keeps the IDs, not the rows. <code>/dev-tasks-planner cr CR-001</code> finds the rows from those IDs, and the tech lead re-plans only those rows.</p></details>
     <p>Then the facilitator reviews your CR-001 pull request with you.</p>
 
     <h3 id="t-facilitator">For the facilitator</h3>
-    <p>The training is self-paced: each trainee works through the page at their own speed. The facilitator guides — answers a question with a question, notices who is stuck and for how long, and reviews each pull request. They don't run the steps for anyone.</p>
+    <p>The training is self-paced: each trainee works through the page at their own speed. As the facilitator, you guide:</p>
+    <ul>
+      <li>Answer a question with a question.</li>
+      <li>Notice who is stuck, and for how long.</li>
+      <li>Review each pull request.</li>
+    </ul>
+    <p>Don't run the steps for anyone.</p>
     <table>
       <thead><tr><th>Part</th><th>Your job</th><th>Watch for</th></tr></thead>
       <tbody>
-        <tr><td>Before</td><td>Everyone has their copy and sees the notes in <code>docs/requirements/sources/</code>.</td><td>A missing <code>gh auth login</code>; <code>--role</code> left at the default (developer).</td></tr>
-        <tr><td>1 · Worked run</td><td>Be there for questions; point to the three moments if someone skims them.</td><td>Skipping straight to typing — the worked run shows what to read.</td></tr>
-        <tr><td>2 · Card</td><td>Play the client: answer what the notes would let you answer; for the rest say "I'll get back to you".</td><td>Answers made up to fill a gap; <code>go</code> without reading the plan; naming someone else as the BRD owner.</td></tr>
+        <tr><td>Before</td><td>Everyone has their copy and sees the notes in <code>docs/requirements/sources/</code>.</td><td>A missing <code>gh auth login</code>. <code>--role product</code> left out on a new copy: that sets it up as developer. The fix: run <code>nexus4 init . --role product</code> again; it switches the role.</td></tr>
+        <tr><td>1 · Worked run</td><td>Be there for questions. Point to the three moments if someone skims them.</td><td>Skipping straight to typing. The worked run shows what to read.</td></tr>
+        <tr><td>2 · Card</td><td>Play the client. Answer what the notes would let you answer; for the rest, say "I'll get back to you".</td><td>Answers made up to fill a gap. <code>go</code> without reading the plan. Naming someone else as the BRD owner.</td></tr>
         <tr><td>3 · Alone</td><td>Answer questions with a question: "what did the plan say it changes?"</td><td>Write down where each person got stuck and for how long.</td></tr>
-        <tr><td>4 · Check</td><td>Review each CR-001 pull request with its author.</td><td>An ID renumbered instead of changed; an effect on the cancel cutoff nobody raised with the client.</td></tr>
+        <tr><td>More</td><td>Hand out the brief; answer as the clinics' IT would.</td><td>New IDs that restart at 001. A number made up instead of asked.</td></tr>
+        <tr><td>4 · Check</td><td>Review each CR-001 pull request with its author.</td><td>An ID renumbered instead of changed. An effect on the cancel cutoff nobody raised with the client.</td></tr>
       </tbody>
     </table>
 
     <h3 id="t-measured">Our own run (measured)</h3>
-    <p>We ran this module end to end on 1 December 2026: the setup commands as above with the client pack, then every step through
-      Claude Code (non-interactive, our answers typed as above — so these are Claude's times, not yours; most of your time is reading and answering).</p>
+    <p>We ran this module end to end on 1 December 2026. We used the setup commands above with the client pack, then ran
+      every step through Claude Code, non-interactive, with our answers typed as above.</p>
+    <p>So these are Claude's times, not yours. Most of your time goes to reading and answering.</p>
     <table>
       <thead><tr><th>Step</th><th>Time</th><th>Result</th></tr></thead>
       <tbody>
@@ -534,6 +792,9 @@ As a patient, I want to pick a free slot and book it, so that I don't have to ca
     </table>
     <p>Not measured yet: how long it takes a person. The first pilot will.</p>
 
+    <div style="margin-top:4rem;padding-top:1.5rem;border-top:1px solid var(--border);color:var(--muted);font-size:0.7rem;">
+      built by <a href="https://coderstudio.co" target="_blank" style="color:var(--cyan-dim);text-decoration:none;">CoderStudio Labs</a>
+    </div>
   </main>
 
   <script>
@@ -614,6 +875,103 @@ As a patient, I want to pick a free slot and book it, so that I don't have to ca
       var saved = 'all';
       try { saved = localStorage.getItem('nexus-training-role') || 'all'; } catch (e) {}
       pick(bar.querySelector('[data-role="' + saved + '"]') ? saved : 'all');
+    })();
+  </script>
+  <!-- nexus: the sidebar follows the scroll -->
+  <style>nav a.active { color: var(--cyan); font-weight: 700; }
+    nav { padding-top: 0 !important; }
+    nav > .nav-logo { position: sticky; top: -1rem; z-index: 2; margin: 0 -1.25rem 0.25rem; padding: 2rem 1.25rem 0.5rem; background: var(--bg); }
+    nav > .nav-logo a { color: inherit; text-decoration: none; display: block; }
+    nav > .nav-logo pre.mini-logo { margin: 0; padding: 0; border: 0; background: none; color: var(--cyan); font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; font-size: 5.4px; font-weight: normal; line-height: 1.1; white-space: pre; overflow: visible; }
+    body > nav { width: var(--nav-w, 220px); }
+    .nav-resize { position: fixed; top: 0; bottom: 0; left: calc(var(--nav-w, 220px) - 4px); width: 8px; cursor: col-resize; z-index: 25; touch-action: none; outline: none; }
+    .nav-resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: transparent; transition: background 0.15s; }
+    .nav-resize:hover::after, .nav-resize:focus-visible::after, .nav-resize.dragging::after { background: var(--cyan); }
+    body.nav-resizing { cursor: col-resize; user-select: none; }
+    @media (max-width: 640px) { .nav-resize { display: none; } }
+  </style>
+  <script>
+    // Sidebar: highlight the link of the section being read, and keep it in view in the sidebar.
+    (function () {
+      var nav = document.querySelector('body > nav, nav');
+      if (!nav) return;
+      var here = location.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
+      var seen = [], items = [];
+      nav.querySelectorAll('a[href*="#"]').forEach(function (a) {
+        var href = a.getAttribute('href'), i = href.indexOf('#'), path = href.slice(0, i).replace(/\.html$/, '').replace(/\/$/, '');
+        if (path && path !== here) return;
+        var el = document.getElementById(decodeURIComponent(href.slice(i + 1)));
+        if (!el || seen.indexOf(el) >= 0) return;           // several links to one section: the first one lights up
+        seen.push(el); items.push({ a: a, el: el });
+      });
+      if (!items.length) return;
+      var current = null;
+      function update() {
+        var best = null, bestTop = -Infinity;
+        items.forEach(function (x) {
+          if (!x.el.getClientRects().length) return;          // in a hidden tab
+          var top = x.el.getBoundingClientRect().top;
+          if (top <= 120 && top >= bestTop - 2) { best = x; bestTop = top; }   // a tie goes to the later, more specific link
+        });
+        if (!best) best = items.filter(function (x) { return x.el.getClientRects().length; })[0] || null;
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+          var vis = items.filter(function (x) { return x.el.getClientRects().length && x.el.getBoundingClientRect().top < window.innerHeight; });
+          if (vis.length) best = vis[vis.length - 1];
+        }
+        if (best === current) return;
+        if (current) current.a.classList.remove('active');
+        current = best;
+        if (!current) return;
+        current.a.classList.add('active');
+        if (nav.scrollHeight > nav.clientHeight) {             // the sidebar scrolls on its own: keep the link in it
+          var r = current.a.getBoundingClientRect(), n = nav.getBoundingClientRect();
+          var lg = nav.querySelector('.nav-logo'), t = n.top + 48;   // below the logo pinned at the top
+          if (lg) t = Math.max(t, lg.getBoundingClientRect().bottom + 24);
+          if (r.top < t) nav.scrollTop -= t - r.top;
+          else if (r.bottom > n.bottom - 48) nav.scrollTop += r.bottom - n.bottom + 48;
+        }
+      }
+      var queued = false;
+      function onScroll() { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; update(); }); } }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      window.addEventListener('hashchange', onScroll);
+      document.addEventListener('click', function () { setTimeout(update, 50); });   // tabs (changelog) change what is visible
+      update();
+    })();
+  </script>
+  <script>
+    // Sidebar width: drag its right edge (or focus it and use the arrow keys); double-click resets. Saved for every page.
+    (function () {
+      var nav = document.querySelector('body > nav');
+      if (!nav) return;
+      var root = document.documentElement, KEY = 'nexus-nav-width';
+      var h = document.createElement('div');
+      h.className = 'nav-resize'; h.tabIndex = 0;
+      h.title = 'Drag to resize the sidebar · double-click to reset';
+      h.setAttribute('role', 'separator'); h.setAttribute('aria-orientation', 'vertical'); h.setAttribute('aria-label', 'Resize the sidebar');
+      document.body.appendChild(h);
+      function width() { return nav.getBoundingClientRect().width; }
+      function set(w) { w = Math.max(180, Math.min(480, Math.round(w))); root.style.setProperty('--nav-w', w + 'px'); return w; }
+      function save(w) { try { localStorage.setItem(KEY, String(w)); } catch (e) {} }
+      h.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); h.setPointerCapture(e.pointerId);
+        h.classList.add('dragging'); document.body.classList.add('nav-resizing');
+        function move(ev) { set(ev.clientX); }
+        function up(ev) {
+          h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up);
+          h.classList.remove('dragging'); document.body.classList.remove('nav-resizing');
+          save(set(ev.clientX));
+        }
+        h.addEventListener('pointermove', move); h.addEventListener('pointerup', up);
+      });
+      h.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' ? 20 : e.key === 'ArrowLeft' ? -20 : 0;
+        if (d) { e.preventDefault(); save(set(width() + d)); }
+      });
+      h.addEventListener('dblclick', function () {
+        root.style.removeProperty('--nav-w'); try { localStorage.removeItem(KEY); } catch (e) {}
+      });
     })();
   </script>
 </body>

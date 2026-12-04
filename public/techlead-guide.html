@@ -11,6 +11,8 @@
       var t = localStorage.getItem('nexus-theme');
       if (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) t = 'light';
       if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      var w = parseInt(localStorage.getItem('nexus-nav-width'), 10);   // the sidebar width you dragged to
+      if (w >= 180 && w <= 480) document.documentElement.style.setProperty('--nav-w', w + 'px');
     })();
   </script>
   <style>
@@ -118,7 +120,8 @@
 
     .lead { color: var(--text2); font-size: 0.85rem; margin-bottom: 2rem; }
 
-    ul { margin: 0 0 1rem 1.25rem; }
+    ul, ol { margin: 0 0 1rem 1.25rem; }
+    li > ul, li > ol { margin: 0.35rem 0 0.35rem 1.25rem; }
     li { color: var(--muted); font-size: 0.8rem; line-height: 1.7; margin-bottom: 0.35rem; }
     li strong { color: var(--text2); font-weight: normal; }
 
@@ -250,6 +253,10 @@
     .step-title { color: var(--white); font-size: 0.82rem; margin-bottom: 0.35rem; }
     .step-desc { color: var(--text2); font-size: 0.85rem; line-height: 1.7; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif; }
     .step-desc code { font-size: 0.8rem; }
+    .steps .step-content > p, .steps .step-content > ol, .steps .step-content > ul { margin: 0.35rem 0 0.6rem; }
+    .steps .step-content > ol, .steps .step-content > ul { margin-left: 1.25rem; }
+    .steps .step-content > pre { margin: 0.5rem 0 0.75rem; }
+    .steps .step-content > p.step-label { color: var(--white); font-weight: 600; margin: 0.9rem 0 0.3rem; }
     .step-desc strong { color: var(--white); }
     .step-who { color: var(--cyan); font-size: 0.72rem; margin-left: 0.5rem; }
     .step-content pre { margin: 0.5rem 0 0.75rem; }
@@ -259,6 +266,10 @@
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.25rem 0.25rem; margin-bottom: 1.25rem; }
     .card h3 { margin-top: 0; }
     .card table { margin-bottom: 0.75rem; }
+    .card .card-label { color: var(--cyan); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin: 1rem 0 0.4rem; }
+    .card ol, .card ul { margin-bottom: 0.5rem; }
+    .card li { margin-bottom: 0.4rem; }
+    .card pre { margin-bottom: 0.5rem; }
     .card td:first-child { width: 7.5rem; color: var(--white); font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; font-size: 0.75rem; }
     .time { color: var(--muted); font-size: 0.72rem; font-weight: normal; margin-left: 0.5rem; }
 </style>
@@ -269,10 +280,18 @@
   <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle light/dark mode"></button>
 
   <nav>
-    <div class="nav-logo">NEXUS</div>
+    <div class="nav-logo"><a href="/" aria-label="nexus home"><pre class="mini-logo" aria-hidden="true">███╗   ██╗███████╗██╗  ██╗██╗   ██╗███████╗
+████╗  ██║██╔════╝╚██╗██╔╝██║   ██║██╔════╝
+██╔██╗ ██║█████╗   ╚███╔╝ ██║   ██║███████╗
+██║╚██╗██║██╔══╝   ██╔██╗ ██║   ██║╚════██║
+██║ ╚████║███████╗██╔╝ ██╗╚██████╔╝███████║
+╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝</pre></a></div>
     <div class="nav-version">v3.2.1</div>
 
     <div class="nav-section">Tech Lead Guide</div>
+    <a href="#situation">Your path</a>
+    <div class="nav-section">Training</div>
+    <a href="#training">Training</a>
     <a href="#who">What you'll be able to do</a>
     <a href="#setup">Before the session</a>
     <a href="#repo">The team repository</a>
@@ -280,9 +299,12 @@
     <a href="#card">2 · /scaffold with the card</a>
     <a href="#c-evaluate" class="sub">the summary</a>
     <a href="#c-plan" class="sub">the plan</a>
-    <a href="#c-apply" class="sub">/apply and the build gate</a>
+    <a href="#c-apply" class="sub">go: the build and the build gate</a>
     <a href="#c-use" class="sub">use it, then commit</a>
     <a href="#alone">3 · The task lists alone</a>
+    <a href="#more">More of your job</a>
+    <a href="#c-cr" class="sub">a change request's tasks</a>
+    <a href="#c-pr" class="sub">a developer's pull request</a>
     <a href="#check">4 · Check yourself</a>
     <a href="#facilitator">For the facilitator</a>
     <a href="#measured">Our own run (measured)</a>
@@ -290,6 +312,7 @@
     <div class="nav-section">Links</div>
     <a href="/">← Home</a>
     <a href="/docs">Docs</a>
+    <a href="/how-it-works">How nexus works</a>
     <a href="/docs#v4">nexus v4 (preview)</a>
     <a href="/v3-vs-v4">v3 vs v4</a>
     <a href="/training">Team Training</a>
@@ -315,136 +338,415 @@
 
     <div class="badge">nexus v4 — preview (pre-release)</div>
     <h1>Tech Lead Guide</h1>
-    <p class="lead">Your part of a nexus v4 team: you set up the repository, turn the approved architecture and screens into
-      a working Day 0 app with <code>/scaffold</code>, and split the work into task lists with <code>/dev-tasks-planner</code>.
-      This page is also your training — about 2.5–3 hours, most of it Claude building while you read. You read how the scaffold was built in our own run, build it yourself with a guide card,
-      then plan the tasks alone.</p>
+    <p class="lead">As the tech lead, you turn the approved architecture and screens into a working Day 0 app with <code>/scaffold</code>.
+      You split the work into task lists with <code>/dev-tasks-planner</code>. You review the developers' pull requests.
+      Start with <a href="#situation" style="color:var(--cyan)">your path</a>. Then do the <a href="#training" style="color:var(--cyan)">training</a>: about 2.5–3 hours on CareSlot,
+      most of it Claude building while you read. You read how the scaffold was built, build it with a guide card, then plan the tasks alone.</p>
     <div class="callout warn"><strong>Preview.</strong> nexus v4 isn't on PyPI yet. This page runs it as <code>nexus4</code>, next to your nexus 3, which stays exactly as it is.</div>
+
+    <h2 id="situation">Your Path</h2>
+    <p>You build Day 0 once, plan the tasks for everyone, and review the developers' pull requests. Pick your situation below. Each tab is the whole job, in order. Install nexus first, once per computer: <a href="/docs#install" style="color:var(--cyan)">Quick setup</a>.</p>
+    <style>
+      .paths { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.75rem 0 1rem; }
+      .paths button { background: none; border: 1px solid var(--border); color: var(--muted); padding: 0.35rem 0.8rem; border-radius: 4px; font-family: inherit; font-size: 0.75rem; cursor: pointer; transition: all 0.15s; }
+      .paths button:hover { border-color: var(--cyan); color: var(--cyan); }
+      .paths button[aria-selected="true"] { border-color: var(--cyan); color: var(--cyan); }
+      .path { border: 1px solid var(--border); border-radius: 6px; padding: 1.25rem 1.25rem 0.25rem; margin-bottom: 1.5rem; background: var(--surface); }
+      .path h3 { margin-top: 0; }
+      .js-paths .path h3 { display: none; }
+      .js-paths .path[hidden] { display: none; }
+      .path .need { margin-bottom: 1.25rem; }
+    </style>
+    <div id="paths">
+      <div class="paths" role="tablist">
+        <button type="button" role="tab" data-path="team-new" aria-controls="path-team-new">Team · new project</button>
+        <button type="button" role="tab" data-path="team-existing" aria-controls="path-team-existing">Team · existing project</button>
+        <button type="button" role="tab" data-path="solo-new" aria-controls="path-solo-new">Solo · new project</button>
+        <button type="button" role="tab" data-path="solo-existing" aria-controls="path-solo-existing">Solo · existing project</button>
+      </div>
+      <div class="path" id="path-team-new" role="tabpanel">
+        <h3>Team · new project</h3>
+        <p class="need"><strong>You need:</strong> The requirements, the architecture and the screens, merged.</p>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus4 init . --role developer</code></div><div class="step-desc">The tech lead uses the developer role.</div></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title"><code>/scaffold</code></div><div class="step-desc">It stops twice: confirm its summary, then reply go to its plan. Then it builds the app on mock data, Docker and CI, and runs 25 checks. It never commits.</div></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/commit</code> → <code>/create-pr</code></div><div class="step-desc">After you've run the app yourself. Developers start once it's merged.</div></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/dev-tasks-planner &lt;app&gt;</code></div><div class="step-desc">One task list per epic.</div></div></div>
+          <div class="step"><div class="step-num">5</div><div class="step-content"><div class="step-title"><code>/dev-tasks-planner cr CR-001</code></div><div class="step-desc">After a change request: only the affected tasks.</div></div></div>
+          <div class="step"><div class="step-num">6</div><div class="step-content"><div class="step-title"><code>/pr-review</code></div><div class="step-desc">Checks a developer's pull request against its own claims.</div></div></div>
+        </div>
+      </div>
+      <div class="path" id="path-team-existing" role="tabpanel">
+        <h3>Team · existing project</h3>
+        <p class="need"><strong>You need:</strong> The architecture document in <code>docs/arch-docs/&lt;app&gt;/</code>, for task lists. The app is built, so skip <code>/scaffold</code>.</p>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus4 init . --role developer</code></div><div class="step-desc">It sees the app and writes its checks.</div></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title"><code>/dev-tasks-planner &lt;app&gt;</code></div><div class="step-desc">Task lists from the architecture, checked against the code. Without the architecture it stops and writes nothing.</div></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/pr-review</code></div><div class="step-desc">Checks a developer's pull request.</div></div></div>
+        </div>
+        <p>No architecture yet? The architect writes it first, and <code>/architect</code> needs the requirements. Until then, developers work from descriptions with <code>/evaluate</code>.</p>
+      </div>
+      <div class="path" id="path-solo-new" role="tabpanel">
+        <h3>Solo · new project</h3>
+        <p class="need"><strong>You need:</strong> Nothing. On your own you are the whole team.</p>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title">Follow the developer guide</div><div class="step-desc">its <a href="/developer-guide#path-solo-new" style="color:var(--cyan)">Solo · new project</a> tab: requirements, architecture, screens, /scaffold, task lists, then each task.</div></div></div>
+        </div>
+      </div>
+      <div class="path" id="path-solo-existing" role="tabpanel">
+        <h3>Solo · existing project</h3>
+        <p class="need"><strong>You need:</strong> Nothing else.</p>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title">Follow the developer guide</div><div class="step-desc">its <a href="/developer-guide#path-solo-existing" style="color:var(--cyan)">Solo · existing project</a> tab: /evaluate with a description, no /scaffold.</div></div></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {   // Your path: one tab per situation; #path-<id> in the address opens that tab
+        var box = document.getElementById('paths');
+        if (!box) return;
+        box.classList.add('js-paths');
+        var tabs = box.querySelectorAll('.paths button'), panels = box.querySelectorAll('.path');
+        function show(id, keep) {
+          tabs.forEach(function (b) { b.setAttribute('aria-selected', b.dataset.path === id ? 'true' : 'false'); });
+          panels.forEach(function (p) { p.hidden = p.id !== 'path-' + id; });
+          if (keep) history.replaceState(null, '', '#path-' + id);
+        }
+        tabs.forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.path, true); }); });
+        var m = location.hash.match(/^#path-(team-new|team-existing|solo-new|solo-existing)$/);
+        show(m ? m[1] : 'team-new', false);
+        if (m) document.getElementById('situation').scrollIntoView();
+      })();
+    </script>
+
+    <h2 id="training">Training</h2>
+    <p>Learn it on CareSlot, the example clinic booking app: read how a run went, do it with a guide card, then do the next one alone.</p>
 
     <h2 id="who">What You'll Be Able to Do</h2>
     <ul>
       <li>Set up the team's repository so every change reaches <code>main</code> through a reviewed pull request.</li>
-      <li>Run <code>/scaffold</code> once and tell a working Day 0 app from a set of empty screens.</li>
-      <li>Send the gaps the scaffold finds back to the architect and designer instead of inventing answers.</li>
+      <li>Run <code>/scaffold</code> once, and tell a working Day 0 app from a set of empty screens.</li>
+      <li>Send the gaps the scaffold finds back to the architect and designer, instead of inventing answers.</li>
       <li>Plan one task list per epic that developers, DevOps and data people can pick up the next morning.</li>
+      <li>Re-plan only the tasks a change request touches.</li>
+      <li>Review a developer's pull request before it's merged.</li>
     </ul>
-    <p>You work on <strong>CareSlot</strong>, the made-up clinic booking app from the <a href="/example" style="color:var(--cyan)">example</a>, at the point where the tech lead starts:
-      the client's notes, the BRD and PRD, the architecture with its epics, and the screens are written and merged. There is no code yet.</p>
+    <p>You work on <strong>CareSlot</strong>, the made-up clinic booking app from the <a href="/example" style="color:var(--cyan)">example</a>.
+      You start where the tech lead starts: the client's notes, the BRD and PRD, the architecture with its epics, and the screens
+      are written and merged. There is no code yet.</p>
 
     <h2 id="setup">Before the Session <span class="time">10 min</span></h2>
-    <p>Install once: Claude Code, git, the GitHub CLI (<code>gh auth login</code>), <a href="https://docs.astral.sh/uv/" style="color:var(--cyan)">uv</a>, Node.js, Docker, and the nexus 4 preview —
-      the first step of the <a href="/training" style="color:var(--cyan)">team training</a> has the commands. Then make your own copy of CareSlot at the tech lead's starting point:</p>
+    <p>Install these once. The first step of the <a href="/training#install" style="color:var(--cyan)">team training</a> has the commands.</p>
+    <ul>
+      <li>Claude Code</li>
+      <li>git</li>
+      <li>the GitHub CLI, then <code>gh auth login</code></li>
+      <li><a href="https://docs.astral.sh/uv/" style="color:var(--cyan)">uv</a></li>
+      <li>Node.js</li>
+      <li>Docker</li>
+      <li>the nexus 4 preview</li>
+    </ul>
+    <p>Then make your own copy of CareSlot, at the point where the tech lead starts:</p>
     <pre><code><span class="prompt">$</span> <span class="cmd">gh repo create</span> careslot-lead --private --clone &amp;&amp; <span class="cmd">cd</span> careslot-lead
 <span class="prompt">$</span> <span class="cmd">curl</span> -fLO https://v4-preview.nexus-coderstudio.pages.dev/careslot-techlead-start.zip &amp;&amp; unzip -q careslot-techlead-start.zip &amp;&amp; rm careslot-techlead-start.zip
 <span class="prompt">$</span> <span class="cmd">nexus4 init</span> . --role developer
 <span class="prompt">$</span> <span class="cmd">git</span> add -A &amp;&amp; git commit -m "chore: add client pack, docs and nexus setup" &amp;&amp; git branch -M main &amp;&amp; git push -u origin main
 <span class="prompt">$</span> <span class="cmd">claude</span></code></pre>
-    <p>The zip holds what the tech lead receives: <code>docs/requirements/</code> (the client's notes, BRD, PRD),
-      <code>docs/arch-docs/careslot/</code> (the architecture and one ADR file per epic) and <code>docs/designs/</code>
-      (the design system and the CareSlot screens). <code>nexus4 init</code> asks which knowledge graph to use — <em>none</em> is fine here.</p>
+    <p><code>nexus4 init</code> asks which knowledge graph to use. <em>none</em> is fine here.</p>
+    <p>The zip holds what the tech lead receives, 44 files:</p>
+    <ul>
+      <li><code>docs/requirements/</code> — the client's notes, the BRD and the PRD</li>
+      <li><code>docs/arch-docs/careslot/</code> — the architecture and one ADR file per epic</li>
+      <li><code>docs/arch-docs/ARCH-CARESLOT-PLATFORM-v1.0.md</code> — the platform document: the CI system and the rest of where CareSlot runs</li>
+      <li><code>docs/designs/</code> — the design system and the CareSlot screens</li>
+      <li>a <code>README.md</code></li>
+    </ul>
+    <p>It is CareSlot before the client's change request CR-001. Reminders go by SMS 24 hours before.
+      There is no cancellation reason and no <code>cancel_reason</code> column.</p>
+    <p>The screens are:</p>
+    <ul>
+      <li>DES-001 Book Appointment</li>
+      <li>DES-002 Clinic Schedule — a doctor sees their own column, read-only</li>
+      <li>DES-003 My Appointments</li>
+      <li>DES-004 Sign In</li>
+    </ul>
+    <p>These IDs can differ from the ones a designer trainee's own run produced.</p>
 
     <h2 id="repo">The Team Repository <span class="time">part of the setup</span></h2>
-    <p>On a real project this is your first job, before anyone else clones. In your copy, do it once so you know the steps:</p>
-    <pre><code><span class="comment"># name the reviewers: replace each @your-org/… team (developers, product, architects,</span>
-<span class="comment"># designers, devops, data) with your people's GitHub names, then</span>
-<span class="prompt">$</span> <span class="cmd">git mv</span> .github/CODEOWNERS.nexus-template .github/CODEOWNERS
-<span class="prompt">$</span> <span class="cmd">git</span> add -A &amp;&amp; git commit -m "chore: add code owners" &amp;&amp; git push</code></pre>
-    <p>Then on GitHub: the repository's <strong>Settings → Branches</strong> → a rule for <code>main</code>: require a pull request and a
-      review from code owners. Invite the team under <strong>Settings → Collaborators</strong>. From now on nobody — you included —
-      pushes to <code>main</code> directly.</p>
+    <p>On a real project, this is your first job, before anyone else clones. Do it once in your copy so you know the steps.</p>
+    <ol>
+      <li>Name the reviewers. In <code>.github/CODEOWNERS.nexus-template</code>, replace each <code>@your-org/…</code> team with your people's
+        GitHub names. The teams are developers, product, architects, designers, devops and data.</li>
+      <li>Rename the template and push it:
+    <pre><code><span class="prompt">$</span> <span class="cmd">git mv</span> .github/CODEOWNERS.nexus-template .github/CODEOWNERS
+<span class="prompt">$</span> <span class="cmd">git</span> add -A &amp;&amp; git commit -m "chore: add code owners" &amp;&amp; git push</code></pre></li>
+      <li>On GitHub, open the repository's <strong>Settings → Branches</strong>. Add a rule for <code>main</code>: require a pull request
+        and a review from code owners.</li>
+      <li>Invite the team under <strong>Settings → Collaborators</strong>.</li>
+    </ol>
+    <p>From now on, nobody pushes to <code>main</code> directly. That includes you.</p>
 
     <h2 id="watch">1 · Read a worked run <span class="time">15 min</span></h2>
-    <p>Self-paced: before you type anything, read how this step went in our own run — the measured results are at the end of
-      this page. These three moments are what to look for in Claude's output when you do it yourself:</p>
+    <p>Self-paced. Before you type anything, read how this step went in our own run. There is no transcript. Read these instead:</p>
     <ul>
-      <li><strong>The first summary lists gaps</strong> — requirements with nowhere to live in the data model, screens with no frame. In our run: no column for the visit reason the schedule shows, nowhere to store the sign-in lockout, no frame for the doctor's own day. The scaffold doesn't invent answers; it lists them.</li>
-      <li><strong>The plan stops and asks</strong> — for example to confirm the clinics' time zone. Nothing is written before <code>/apply</code>.</li>
-      <li><strong>The build gate finds real problems</strong> — in our run <code>/validate</code> fixed a failing format check, a schedule table the keyboard couldn't reach, and a header 4 px shorter than the frame, then broke its two new checks on purpose to prove they can fail.</li>
+      <li>the three moments below — what to look for in Claude's output when you do it yourself;</li>
+      <li><a href="#measured" style="color:var(--cyan)">our run's results</a> at the end of this page;</li>
+      <li>the finished scaffold and task lists, with their story, in the example's
+        <a href="https://github.com/rcdelacruz/nexus-dev-toolkit/blob/v4-preview/examples/clinic-appointments/WALKTHROUGH.md" target="_blank" rel="noopener" style="color:var(--cyan)">walkthrough</a>
+        (sections 5 and 6).</li>
     </ul>
+    <p>The three moments:</p>
+    <ol>
+      <li><strong>The first summary lists gaps.</strong> These are requirements with nowhere to live in the data model, and screens with no frame.
+        In our run: no column for the visit reason the schedule shows, nowhere to store the sign-in lockout, and no frame for the doctor's own day.
+        The scaffold doesn't invent answers; it lists them. (That run's designs differed from today's zip. In the zip, the Clinic Schedule frame shows the doctor's own column.)</li>
+      <li><strong>The plan stops and asks</strong> — for example, to confirm the clinics' time zone. Nothing is written before you say <em>go</em>.
+        A correction is not a go.</li>
+      <li><strong>The build gate finds real problems.</strong> In our run, <code>/validate</code> fixed three: a failing format check,
+        a schedule table the keyboard couldn't reach, and a header 4 px shorter than the frame. Then it broke its two new checks on purpose,
+        to prove they can fail.</li>
+    </ol>
 
     <h2 id="card">2 · /scaffold With the Card <span class="time">about 75 min</span></h2>
-    <p>Now you scaffold your copy. One card per stop: what to type, what to read, how to answer, and what done looks like.
-      The answers are examples — say it your own way. Most of this time is Claude building; read its output while it works.</p>
+    <p>Now scaffold your copy. One card per step: what to type, what you'll see, how to reply, and when the step is done.
+      The replies are examples — say it in your own words. Most of this time is Claude building. Read its output while it works.</p>
 
-    <div class="card" id="c-evaluate">
-      <h3>/scaffold — the summary</h3>
-      <table><tbody>
-        <tr><td>type</td><td><code>/scaffold</code></td></tr>
-        <tr><td>read</td><td><strong>EVALUATE</strong>: the stack it read from the architecture's Choice lines, the data model, the design tokens and components, the four screens — and <strong>Gaps to raise with the architect and designer</strong>. In our run it listed 7, for example "No visit-reason column on <code>appointment</code>: AC-014 requires a visit reason".</td></tr>
-        <tr><td>answer</td><td><code>yes, that summary is right</code> — or correct what it misread. Don't answer a gap by inventing the missing decision: note it for the architect or designer (it goes back through <code>/change-request</code>).</td></tr>
-        <tr><td>done</td><td>You can say which stack it will build, which screens, and which gaps you'll send back.</td></tr>
-      </tbody></table>
-    </div>
-
-    <div class="card" id="c-plan">
-      <h3>The plan</h3>
-      <table><tbody>
-        <tr><td>type</td><td>nothing new — it answers your confirmation with the <strong>PLAN</strong> and stops</td></tr>
-        <tr><td>read</td><td>The project structure, the database schema (does it match the architecture's data model?), the environment variables, the mock sign-in (which email gives which role), every screen with what works on Day 0, <code>AGENTS.md</code>'s commands, Docker and CI. Then the questions it ends with.</td></tr>
-        <tr><td>answer</td><td>Answer its questions in the same message as the approval: <code>/apply — the time zone is Asia/Manila</code>. Change anything now: it's the cheapest moment.</td></tr>
-        <tr><td>done</td><td>You agree with the screen table — every screen, every role, what each action answers.</td></tr>
-      </tbody></table>
-    </div>
-
-    <div class="card" id="c-apply">
-      <h3>/apply, then /validate — the build gate</h3>
-      <table><tbody>
-        <tr><td>type</td><td><code>/apply</code>; when it says "Ready to /validate", <code>/validate</code></td></tr>
-        <tr><td>read</td><td>Claude Code asks before it edits files and runs commands — read and approve. <strong>Approve the change to <code>.pre-commit-config.yaml</code></strong> (it adds the stack's formatter, linter and type check next to the commit-message check). <strong>APPLY COMPLETE</strong>: created, changed, "Changed from the plan", "Skipped or blocked". <strong>VALIDATE COMPLETE</strong>: every command in <code>AGENTS.md</code> with its result, the criteria, what it fixed, what it couldn't run.</td></tr>
-        <tr><td>answer</td><td>A check it couldn't run is "not run", never passed — if <code>docker build</code> needs your approval or your Docker is off, say <code>run docker build now</code> or note it for CI. When it asks to delete its own temporary files outside the repository, approve.</td></tr>
-        <tr><td>done</td><td>Every <code>AGENTS.md</code> command exits 0; the gaps are written down (our run: <code>knowledge/design-system.md</code>, 13 of them).</td></tr>
-      </tbody></table>
-    </div>
-
-    <div class="card" id="c-use">
-      <h3>Use it, then commit</h3>
-      <table><tbody>
-        <tr><td>type</td><td>The dev server line from <code>AGENTS.md</code> → <code>## Commands</code> (ours: <code>uv run python manage.py migrate &amp;&amp; uv run python manage.py tailwind runserver</code>), then open it in your browser</td></tr>
-        <tr><td>read</td><td>Sign in as each demo account the sign-in page lists. Click every link; submit every form, wrong and right. Our run: the patient booked a slot ("Booked: Tue 1 Dec, 09:00") and cancelled with a reason; the front desk marked a no-show and downloaded the report CSV; the doctor saw only their own day, read-only.</td></tr>
-        <tr><td>answer</td><td><code>the doctor can see the Book link — hide it</code> for anything that looks or behaves unlike the frame.</td></tr>
-        <tr><td>done</td><td>Every screen shows its frame's content and every action answers — nothing saved. Then <code>/code-review</code>, read the diff, <code>/commit</code>, <code>/create-pr</code>; merge after review. Day 0 is a working app, not a set of empty screens.</td></tr>
-      </tbody></table>
+    <div class="steps">
+      <div class="step" id="c-evaluate">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-title">/scaffold — the summary</div>
+          <pre><code>/scaffold</code></pre>
+          <p class="step-label">What you'll see, in this order</p>
+          <ol>
+            <li><strong>EVALUATE SUMMARY</strong>, in 10 points:
+              <ul>
+                <li>the stack, from the architecture's Choice lines;</li>
+                <li>the data model, the infrastructure, auth, errors and security;</li>
+                <li>the design tokens, components, layout and icons of the four screens.</li>
+              </ul>
+              Read it for what the architecture and designs <em>don't</em> say. Our run found 7 such gaps, for example
+              "No visit-reason column on <code>appointment</code>: AC-014 requires a visit reason".</li>
+            <li><strong>Blockers</strong> — what only someone else can clear, such as a CI system the platform document leaves open.</li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>When the summary is right: <code>yes, that summary is right</code>.</li>
+            <li>When it misread something: correct it.</li>
+            <li>For a gap: don't invent the missing decision. Note it for the architect or designer. It goes back through <code>/change-request</code>.</li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>You can say which stack it will build, which screens, and which gaps you'll send back.</p>
+        </div>
+      </div>
+      <div class="step" id="c-plan">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-title">The plan</div>
+          <p>Nothing new. It answers your reply to the summary with the <strong>PLAN</strong>, then stops.</p>
+          <p class="step-label">What you'll see</p>
+          <ol>
+            <li>The project structure.</li>
+            <li>The database schema. Check that it matches the architecture's data model.</li>
+            <li>The environment variables.</li>
+            <li>The mock sign-in: which email gives which role.</li>
+            <li>Every screen, with what works on Day 0.</li>
+            <li><code>AGENTS.md</code>'s commands.</li>
+            <li>Docker and CI.</li>
+            <li>The questions it ends with.</li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>Answer its questions in the same message as the approval: <code>go — the time zone is Asia/Manila</code>.</li>
+            <li>Change anything now. This is the cheapest moment. After a correction, it shows the plan again and waits.</li>
+            <li>Don't type <code>/apply</code> here. That starts the developer's command, not this step.</li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>You agree with the screen table: every screen, every role, and what each action answers.</p>
+        </div>
+      </div>
+      <div class="step" id="c-apply">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <div class="step-title">go — the build, then the build gate</div>
+          <pre><code>go</code></pre>
+          <p>When it has built everything, it checks its work (VALIDATE, the build gate). If it stops after building, type:</p>
+          <pre><code>now run the build gate</code></pre>
+          <p class="step-label">What you'll see, in this order</p>
+          <ol>
+            <li>Claude Code asks before it edits files and runs commands. Read each request and approve it.
+              <strong>Approve the change to <code>.pre-commit-config.yaml</code>.</strong> It adds the stack's formatter, linter and type check
+              next to the commit-message check.</li>
+            <li>What it created and what it skipped.</li>
+            <li><strong>VALIDATE</strong>: every command in <code>AGENTS.md</code> with its result, the 25 numbered checks, what it fixed, and what it couldn't run.</li>
+            <li><strong>Blockers</strong>, at the end. Each one names who clears it:
+              <ul>
+                <li><code>[BLOCKED]</code> — Day 0 can't be finished.</li>
+                <li><code>[ROADBLOCK]</code> — a later task will stop on it.</li>
+              </ul></li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>A check it couldn't run is "not run", never passed. If <code>docker build</code> needs your approval, or your Docker is off,
+              say <code>run docker build now</code> — or note it for CI.</li>
+            <li>When it asks to delete its own temporary files outside the repository: approve.</li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>Every <code>AGENTS.md</code> command exits 0, and every blocker has the person who clears it. Every gap you'll send back is
+            written down for the architect and designer, for example in your pull request's description. (Our run put 13 in
+            <code>knowledge/design-system.md</code> without being asked.)</p>
+        </div>
+      </div>
+      <div class="step" id="c-use">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <div class="step-title">Use it, then commit</div>
+          <pre><code><span class="comment"># in the terminal: the dev server line from AGENTS.md → ## Commands (ours below), then open it in your browser</span>
+uv run python manage.py migrate &amp;&amp; uv run python manage.py tailwind runserver
+<span class="comment"># after you've used it, in Claude Code</span>
+/code-review
+<span class="comment"># in the terminal: see the changes (most files are new, and plain git diff doesn't show new files)</span>
+git add -N . &amp;&amp; git diff
+<span class="comment"># then in Claude Code</span>
+/commit
+/create-pr</code></pre>
+          <p class="step-label">What you'll see</p>
+          <ol>
+            <li>The app. Sign in as each demo account the sign-in page lists.</li>
+            <li>Click every link. Submit every form, wrong and right.</li>
+            <li>In our run: the patient booked a slot ("Booked: Tue 1 Dec, 09:00") and cancelled with a reason. The front desk marked a no-show
+              and downloaded the report CSV. The doctor saw only their own day, read-only. (That run's documents already held CR-001.
+              Today's zip comes before it, so it has no reason picker.)</li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>For anything that looks or behaves unlike the frame, say what to fix: <code>the doctor can see the Book link — hide it</code>.</li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>Every screen shows its frame's content, and every action answers — nothing saved. The pull request is merged after review.
+            Day 0 is a working app, not a set of empty screens.</p>
+        </div>
+      </div>
     </div>
 
     <h2 id="alone">3 · The Task Lists Alone <span class="time">45 min</span></h2>
-    <p>No card. Once your scaffold is committed, plan the work:</p>
+    <p>No card this time. Once your scaffold is committed, plan the work:</p>
     <pre><code><span class="prompt">&gt;</span> <span class="skill">/dev-tasks-planner</span> careslot based on docs/arch-docs/careslot/</code></pre>
     <p>You're done when:</p>
     <ul>
-      <li>there is <strong>one CSV per epic</strong> in <code>docs/dev-tasks/careslot/</code> (CareSlot has four: booking, schedule, notifications, platform);</li>
-      <li>every task's description <strong>names files that exist</strong> in your scaffold — or a folder the task itself creates — and every row has <code>TRACE_IDS</code>;</li>
-      <li>the <code>ROLE</code> column gives the staging and alert tasks to <code>DevOps</code> and the figures, restore and import to <code>Data</code>;</li>
-      <li>work the scaffold already built is in the lists as <code>Done</code>, saying what replaces its mock later;</li>
-      <li><code>/evaluate</code> with no task ID (as a developer would run it) lists tasks that are ready to start — ask Claude <code>which tasks are ready?</code>;</li>
-      <li>you've read every file, and they're in a pull request.</li>
+      <li>There is <strong>one CSV per epic</strong> in <code>docs/dev-tasks/careslot/</code>. CareSlot has four: booking, schedule, notifications, platform.</li>
+      <li>Every task's description <strong>names files that exist</strong> in your scaffold, or a folder the task itself creates.</li>
+      <li>Every row has <code>TRACE_IDS</code>.</li>
+      <li>The <code>ROLE</code> column gives the staging and alert tasks to <code>DevOps</code>, and the figures, restore and import to <code>Data</code>.</li>
+      <li>Work the scaffold already built is in the lists as <code>Done</code>, and says what replaces its mock later.</li>
+      <li><code>/evaluate</code> with no task ID, run as a developer would, lists tasks that are ready to start. Ask Claude <code>which tasks are ready?</code></li>
+      <li>You've read every file, and the lists are in a pull request.</li>
     </ul>
-    <p>Stuck? Ask Claude, not the facilitator: <code>which epic is this story in?</code>, <code>which file does this task change, and does it exist?</code>, <code>which tasks can start tomorrow morning?</code></p>
+    <p>Stuck? Ask Claude, not the facilitator. For example:</p>
+    <ul>
+      <li><code>which epic is this story in?</code></li>
+      <li><code>which file does this task change, and does it exist?</code></li>
+      <li><code>which tasks can start tomorrow morning?</code></li>
+    </ul>
+
+    <h2 id="more">More of Your Job <span class="time">about 45 min, planned</span></h2>
+    <p>The tech lead does two more things on every project. We wrote these two cards from the commands' instructions.
+      We haven't run them end to end for this page yet, so there are no measured results for them below.</p>
+
+    <div class="steps">
+      <div class="step" id="c-cr">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-title">A change request's tasks: /dev-tasks-planner cr</div>
+          <p>Start once your task lists are merged. The clinic manager wants patients to hold 3 future appointments instead of 2.
+            You first stand in for the product owner and architect, on a new branch.</p>
+          <pre><code><span class="comment"># in Claude Code, on a new branch</span>
+/change-request CR-002 "Allow 3 future appointments"
+<span class="comment"># merge it; then in the terminal</span>
+git switch main &amp;&amp; git pull
+<span class="comment"># then in Claude Code</span>
+/dev-tasks-planner cr CR-002</code></pre>
+          <p class="step-label">What you'll see, in this order</p>
+          <ol>
+            <li>The record <code>docs/change-requests/CR-002.json</code>, with the changed IDs. In the example: <code>AC-006</code>, <code>BR-002</code>,
+              <code>FR-BOOK-002</code>, <code>US-003</code>. The planner finds the task rows that trace them.</li>
+            <li>The planner's PLAN: each affected row, with the ID that pulled it in — and nothing else.</li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>Ask to see the change: <code>show me before and after for each changed row</code>.</li>
+            <li>Ask why: <code>why is this row affected?</code></li>
+            <li>When the list is right: <code>go</code>.</li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p><code>git diff</code> on <code>docs/dev-tasks/</code> changes only the rows that trace the record's IDs. Every other row is byte for byte
+            the same. Then <code>/commit</code> and <code>/create-pr</code>.</p>
+        </div>
+      </div>
+      <div class="step" id="c-pr">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-title">A developer's pull request: /pr-review</div>
+          <p>First, ask a developer trainee (or the facilitator) for a pull request: BOOK-001 or BOOK-002 from the
+            <a href="/developer-guide" style="color:var(--cyan)">developer guide</a>. Ask them to add you as a collaborator on their repository.</p>
+          <pre><code>/pr-review &lt;the pull request's URL&gt;</code></pre>
+          <p class="step-label">What you'll see, in this order</p>
+          <ol>
+            <li>The verdict: approve, send back, or needs a human decision.</li>
+            <li>Every claim in the title, description and commit messages, checked against the diff, the task's acceptance criteria and the epic's ADRs.</li>
+            <li>Whether its build and tests ran.</li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>Ask about a gap: <code>which acceptance criterion has no test?</code></li>
+            <li>Ask about scope: <code>does this change anything outside the task?</code></li>
+            <li>It posts to GitHub only after your yes on the exact text.</li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>The pull request has a review that either approves it or names exactly what to change. You can say which criteria the pull request proves.</p>
+        </div>
+      </div>
+    </div>
 
     <h2 id="check">4 · Check Yourself <span class="time">15 min</span></h2>
     <p>Answer in your own words, then open the answer.</p>
-    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">1. Why does the scaffold run only after the architecture and the designs are merged?</summary><p>It reads both: the stack comes from the architecture's Choice lines and every screen from the frames. Scaffolding earlier means guessing either — and rebuilding when they land.</p></details>
-    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">2. The scaffold found a requirement with no column for it. Why not just add one?</summary><p>The data model is the architect's decision, recorded in the architecture and an ADR. A column added in the scaffold is a decision nobody reviewed — send it back as a gap instead.</p></details>
-    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">3. The build gate passed. Why still click through every screen as every role?</summary><p>The gate proves the pages answer 200; only using them shows a page that reloads itself, a form that goes nowhere or a role that sees the wrong screen. Day 0 is a working app, not a set of shells.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">1. Why does the scaffold run only after the architecture and the designs are merged?</summary><p>It reads both. The stack comes from the architecture's Choice lines, and every screen from the frames. Scaffolding earlier means guessing either — and rebuilding when they land.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">2. The scaffold found a requirement with no column for it. Why not just add one?</summary><p>The data model is the architect's decision, recorded in the architecture and an ADR. A column added in the scaffold is a decision nobody reviewed. Send it back as a gap instead.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">3. The build gate passed. Why still click through every screen as every role?</summary><p>The gate proves the pages answer 200. Only using them shows a page that reloads itself, a form that goes nowhere, or a role that sees the wrong screen. Day 0 is a working app, not a set of shells.</p></details>
     <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">4. Why plan the tasks after the scaffold is merged, not before?</summary><p>Every task names the files it changes. Before the scaffold those files don't exist, so the plan would point at guesses.</p></details>
-    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">5. Why one task list per epic, with IDs unique across the module?</summary><p>An epic is a module someone owns; one file each keeps their reviews apart. Unique IDs let a task depend on one in another file, and let a change request name exactly the tasks it touches.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">5. Why one task list per epic, with IDs unique across the module?</summary><p>The module is the app (<code>careslot</code>); its epics are the parts different people own. One file per epic keeps their reviews apart. IDs unique across the module let a task depend on one in another epic's file, and let a change request name exactly the tasks it touches.</p></details>
     <p>Then the facilitator reviews your scaffold and task-list pull requests with you.</p>
 
     <h2 id="facilitator">For the Facilitator</h2>
-    <p>The training is self-paced: each trainee works through the page at their own speed. The facilitator guides — answers a question with a question, notices who is stuck and for how long, and reviews each pull request. They don't run the steps for anyone.</p>
+    <p>The training is self-paced: each trainee works through the page at their own speed. You guide; you don't run the steps for anyone.</p>
+    <ul>
+      <li>Answer a question with a question.</li>
+      <li>Notice who is stuck, and for how long.</li>
+      <li>Review each pull request.</li>
+    </ul>
     <table>
       <thead><tr><th>Part</th><th>Your job</th><th>Watch for</th></tr></thead>
       <tbody>
         <tr><td>Before</td><td>Have every trainee finish the setup and the repository steps before the session.</td><td>Docker not running; Node.js missing (the scaffold's CSS build may need it); <code>gh auth login</code> not done.</td></tr>
-        <tr><td>1 · Worked run</td><td>Be there for questions; point to the three moments if someone skims them.</td><td>Skipping straight to typing — the worked run shows what to read.</td></tr>
-        <tr><td>2 · Card</td><td>Walk the room while <code>/apply</code> runs (ours took 22 minutes). Make sure everyone reads the gaps list.</td><td>A gap "fixed" by inventing a column or a screen; the <code>.pre-commit-config.yaml</code> approval declined; a trainee who never opens the app in a browser.</td></tr>
-        <tr><td>3 · Alone</td><td>Answer questions with a question: "what did the planner's summary say about that?"</td><td>Tasks that name files that don't exist; a task list nobody read; write down where each person got stuck and for how long.</td></tr>
+        <tr><td>1 · Worked run</td><td>Be there for questions. Point to the three moments if someone skims them.</td><td>Skipping straight to typing. The worked run shows what to read.</td></tr>
+        <tr><td>2 · Card</td><td>Walk the room while it builds (ours took 22 minutes). Make sure everyone reads the gaps list.</td><td>A gap "fixed" by inventing a column or a screen; the <code>.pre-commit-config.yaml</code> approval declined; a trainee who never opens the app in a browser.</td></tr>
+        <tr><td>3 · Alone</td><td>Answer questions with a question: "what did the planner's summary say about that?" Write down where each person got stuck, and for how long.</td><td>Tasks that name files that don't exist; a task list nobody read.</td></tr>
+        <tr><td>More</td><td>Pair each tech lead with a developer trainee's pull request.</td><td>A re-plan that changed rows the record doesn't list; a review posted without reading its text.</td></tr>
         <tr><td>4 · Check</td><td>Review the scaffold and task-list pull requests with each author.</td><td>Unsent gaps; a scaffold committed with a check "not run" and nobody noting it for CI.</td></tr>
       </tbody>
     </table>
 
     <h2 id="measured">Our Own Run (measured)</h2>
-    <p>We ran this guide end to end on 1 December 2026: the setup above in an empty repository, then every step through Claude Code
-      (2.1.333, non-interactive, nobody reading — so these are Claude's times, not yours).</p>
+    <p>We ran this guide end to end on 1 December 2026: the setup above in an empty repository, then every step through Claude Code 2.1.333.
+      The run was non-interactive, with nobody reading, so these are Claude's times, not yours.</p>
+    <p>Some things changed after the run:</p>
+    <ul>
+      <li>In the run, the plan was approved with <code>/apply</code> and the gate started with <code>/validate</code>, as the scaffold asked then. It now asks for <em>go</em>.</li>
+      <li>The run was before the 3 December changes. Then, the start zip didn't have the platform document yet.
+        <code>/scaffold</code> didn't yet write the CI for the platform document's CI system (check 23).
+        Neither <code>/scaffold</code> nor <code>/dev-tasks-planner</code> ended with Blockers.</li>
+    </ul>
+    <p>The cards describe those 3 December parts from the commands' instructions. The run hasn't been repeated with them.</p>
     <table>
       <thead><tr><th>Step</th><th>Claude's time</th><th>What it produced</th></tr></thead>
       <tbody>
@@ -456,10 +758,17 @@
         <tr><td><code>/dev-tasks-planner</code></td><td>245 s + 57 s + 447 s</td><td>4 CSVs, 40 tasks (11 Done for Day 0 work); every row with <code>TRACE_IDS</code>; ROLE DevOps and Data on the platform list; the task board showed 6 ready tasks and no unknown dependency</td></tr>
       </tbody>
     </table>
-    <p>About 40 minutes of Claude's time for the scaffold and 12½ for the task lists. Your own time adds the reading and the
-      browser check — not measured yet; the first pilot will. Not run: <code>docker build</code> (our machine's Docker builder
-      failed; CI's first run builds the image) and <code>/code-review</code> on the scaffold.</p>
+    <p>Claude's time: about 40 minutes for the scaffold and 12½ for the task lists. Your own time adds the reading and the
+      browser check. We haven't measured that yet; the first pilot will.</p>
+    <p>Not run:</p>
+    <ul>
+      <li><code>docker build</code> — our machine's Docker builder failed. CI's first run builds the image.</li>
+      <li><code>/code-review</code> on the scaffold.</li>
+    </ul>
 
+    <div style="margin-top:4rem;padding-top:1.5rem;border-top:1px solid var(--border);color:var(--muted);font-size:0.7rem;">
+      built by <a href="https://coderstudio.co" target="_blank" style="color:var(--cyan-dim);text-decoration:none;">CoderStudio Labs</a>
+    </div>
   </main>
 
   <script>
@@ -540,6 +849,103 @@
       var saved = 'all';
       try { saved = localStorage.getItem('nexus-training-role') || 'all'; } catch (e) {}
       pick(bar.querySelector('[data-role="' + saved + '"]') ? saved : 'all');
+    })();
+  </script>
+  <!-- nexus: the sidebar follows the scroll -->
+  <style>nav a.active { color: var(--cyan); font-weight: 700; }
+    nav { padding-top: 0 !important; }
+    nav > .nav-logo { position: sticky; top: -1rem; z-index: 2; margin: 0 -1.25rem 0.25rem; padding: 2rem 1.25rem 0.5rem; background: var(--bg); }
+    nav > .nav-logo a { color: inherit; text-decoration: none; display: block; }
+    nav > .nav-logo pre.mini-logo { margin: 0; padding: 0; border: 0; background: none; color: var(--cyan); font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; font-size: 5.4px; font-weight: normal; line-height: 1.1; white-space: pre; overflow: visible; }
+    body > nav { width: var(--nav-w, 220px); }
+    .nav-resize { position: fixed; top: 0; bottom: 0; left: calc(var(--nav-w, 220px) - 4px); width: 8px; cursor: col-resize; z-index: 25; touch-action: none; outline: none; }
+    .nav-resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: transparent; transition: background 0.15s; }
+    .nav-resize:hover::after, .nav-resize:focus-visible::after, .nav-resize.dragging::after { background: var(--cyan); }
+    body.nav-resizing { cursor: col-resize; user-select: none; }
+    @media (max-width: 640px) { .nav-resize { display: none; } }
+  </style>
+  <script>
+    // Sidebar: highlight the link of the section being read, and keep it in view in the sidebar.
+    (function () {
+      var nav = document.querySelector('body > nav, nav');
+      if (!nav) return;
+      var here = location.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
+      var seen = [], items = [];
+      nav.querySelectorAll('a[href*="#"]').forEach(function (a) {
+        var href = a.getAttribute('href'), i = href.indexOf('#'), path = href.slice(0, i).replace(/\.html$/, '').replace(/\/$/, '');
+        if (path && path !== here) return;
+        var el = document.getElementById(decodeURIComponent(href.slice(i + 1)));
+        if (!el || seen.indexOf(el) >= 0) return;           // several links to one section: the first one lights up
+        seen.push(el); items.push({ a: a, el: el });
+      });
+      if (!items.length) return;
+      var current = null;
+      function update() {
+        var best = null, bestTop = -Infinity;
+        items.forEach(function (x) {
+          if (!x.el.getClientRects().length) return;          // in a hidden tab
+          var top = x.el.getBoundingClientRect().top;
+          if (top <= 120 && top >= bestTop - 2) { best = x; bestTop = top; }   // a tie goes to the later, more specific link
+        });
+        if (!best) best = items.filter(function (x) { return x.el.getClientRects().length; })[0] || null;
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+          var vis = items.filter(function (x) { return x.el.getClientRects().length && x.el.getBoundingClientRect().top < window.innerHeight; });
+          if (vis.length) best = vis[vis.length - 1];
+        }
+        if (best === current) return;
+        if (current) current.a.classList.remove('active');
+        current = best;
+        if (!current) return;
+        current.a.classList.add('active');
+        if (nav.scrollHeight > nav.clientHeight) {             // the sidebar scrolls on its own: keep the link in it
+          var r = current.a.getBoundingClientRect(), n = nav.getBoundingClientRect();
+          var lg = nav.querySelector('.nav-logo'), t = n.top + 48;   // below the logo pinned at the top
+          if (lg) t = Math.max(t, lg.getBoundingClientRect().bottom + 24);
+          if (r.top < t) nav.scrollTop -= t - r.top;
+          else if (r.bottom > n.bottom - 48) nav.scrollTop += r.bottom - n.bottom + 48;
+        }
+      }
+      var queued = false;
+      function onScroll() { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; update(); }); } }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      window.addEventListener('hashchange', onScroll);
+      document.addEventListener('click', function () { setTimeout(update, 50); });   // tabs (changelog) change what is visible
+      update();
+    })();
+  </script>
+  <script>
+    // Sidebar width: drag its right edge (or focus it and use the arrow keys); double-click resets. Saved for every page.
+    (function () {
+      var nav = document.querySelector('body > nav');
+      if (!nav) return;
+      var root = document.documentElement, KEY = 'nexus-nav-width';
+      var h = document.createElement('div');
+      h.className = 'nav-resize'; h.tabIndex = 0;
+      h.title = 'Drag to resize the sidebar · double-click to reset';
+      h.setAttribute('role', 'separator'); h.setAttribute('aria-orientation', 'vertical'); h.setAttribute('aria-label', 'Resize the sidebar');
+      document.body.appendChild(h);
+      function width() { return nav.getBoundingClientRect().width; }
+      function set(w) { w = Math.max(180, Math.min(480, Math.round(w))); root.style.setProperty('--nav-w', w + 'px'); return w; }
+      function save(w) { try { localStorage.setItem(KEY, String(w)); } catch (e) {} }
+      h.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); h.setPointerCapture(e.pointerId);
+        h.classList.add('dragging'); document.body.classList.add('nav-resizing');
+        function move(ev) { set(ev.clientX); }
+        function up(ev) {
+          h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up);
+          h.classList.remove('dragging'); document.body.classList.remove('nav-resizing');
+          save(set(ev.clientX));
+        }
+        h.addEventListener('pointermove', move); h.addEventListener('pointerup', up);
+      });
+      h.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' ? 20 : e.key === 'ArrowLeft' ? -20 : 0;
+        if (d) { e.preventDefault(); save(set(width() + d)); }
+      });
+      h.addEventListener('dblclick', function () {
+        root.style.removeProperty('--nav-w'); try { localStorage.removeItem(KEY); } catch (e) {}
+      });
     })();
   </script>
 </body>

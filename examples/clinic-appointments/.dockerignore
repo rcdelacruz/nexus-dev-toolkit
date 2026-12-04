@@ -1,0 +1,19 @@
+# Kept out of the image build: dependencies, build output, secrets, git, tool folders, docs.
+.git
+.github
+.venv
+node_modules
+staticfiles
+static/css/app.css
+__pycache__
+*.pyc
+.ruff_cache
+.pytest_cache
+db.sqlite3
+.env
+.env.*
+!.env.example
+.claude
+graphify-out
+docs
+knowledge

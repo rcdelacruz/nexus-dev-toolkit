@@ -71,8 +71,9 @@ Sections, in order:
    with its source
 3. Platform Choices — one `### <area>` per area below, each with:
    - `- **Choice**: <technology and version>` — more than one when environments differ (`Staging: …`, `Production: …`);
-     `- **Choice**: Not used — <why>` when the product doesn't need it; `- **Choice**: Open — OQ-P<n>` while it's undecided
-   - `- **Type**: Prescribed` (the client or their platform dictates it) with `- **Source**: <their document>`, or
+     `- **Choice**: Not used — <why>` when the product doesn't need it; `- **Choice**: Open — OQ-P<n>` while it's undecided;
+     a table with a `Choice` column works too (first column = the environment)
+   - one Type per area: `- **Type**: Prescribed` (the client or their platform dictates it) with `- **Source**: <their document>`, or
      `- **Type**: Decision` with `- **ADR**: <id>` or `- **Rationale**: …`
 4. Environments — a table: Environment | Runs on | Deployed by | Promotion | Approval | Data
 5. Pipeline — the stages from a commit to production and the gate before each

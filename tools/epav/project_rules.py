@@ -94,11 +94,70 @@ decision that produced it. When in doubt, read the arch doc in `docs/arch-docs/`
 """
 
 
+def _read_doc(path: Path) -> tuple[str, str]:
+    """(text, warning). UTF-8; a doc saved as Windows-1252 / Latin-1 is read as that and flagged, never a crash."""
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8-sig"), ""
+    except UnicodeDecodeError:
+        pass
+    for enc, name in (("cp1252", "Windows-1252"), ("latin-1", "Latin-1")):
+        try:
+            return raw.decode(enc), f"{path} is not UTF-8 — read it as {name}; re-save it as UTF-8"
+        except UnicodeDecodeError:
+            continue
+    return raw.decode("utf-8", errors="replace"), f"{path} is not UTF-8 — unreadable bytes were replaced"
+
+
 def _load_arch_summary() -> dict:
     summary_path = Path("knowledge/rules/arch-summary.md")
     if summary_path.exists():
-        return {"source": str(summary_path), "text": summary_path.read_text(encoding="utf-8")}
+        text, warning = _read_doc(summary_path)
+        return {"source": str(summary_path), "text": text, "warning": warning}
     return {}
+
+
+_JS_PMS = {"npm", "pnpm", "yarn", "bun"}
+_PY_PMS = {"pip", "uv", "poetry", "pipenv"}
+
+
+def _rules_for(stack: str) -> str:
+    """The non-negotiable rules, worded for the detected stack: `console.log` only where there is JavaScript,
+    `print()` only where there is Python (measured: a Django project got "No console.log")."""
+    pms = {tech.get("package_manager") for _, tech in stack_catalog.find(stack)}
+    debug = []
+    if pms & _JS_PMS:
+        debug.append("- No console.log in production code — use the project logger")
+    if pms & _PY_PMS:
+        debug.append("- No print() for diagnostics in production code — use the logging module / the project logger")
+    if not debug:
+        debug.append("- No debug output left in production code — use the project logger")
+    return "\n".join([
+        "- Follow the conventions in the architecture document",
+        *debug,
+        "- All secrets via environment variables — never hardcoded",
+        "- Pin exact dependency versions (no ranges such as ^, ~ or >=) and commit the lock file",
+        "- Every task must pass /validate before moving on",
+    ])
+
+
+def _keep_commands(existing: str, generated: str) -> tuple[str, bool]:
+    """`generated` with the `## Commands` section of `existing` in place of its empty skeleton, when `existing`
+    has one with real commands (e.g. the repo's checks `nexus init --role devops|data` found)."""
+    from tools.epav import repo_checks
+    old = repo_checks.section_span(existing)
+    if not old or repo_checks.is_placeholder(existing[old[0]:old[1]]):
+        return generated, False
+    new = repo_checks.section_span(generated)
+    section = existing[old[0]:old[1]].rstrip("\n") + "\n\n"
+    return generated[:new[0]] + section + generated[new[1]:], True
+
+
+def _only_commands(text: str) -> bool:
+    """AGENTS.md as `nexus init --role devops|data` writes it: a title, a note and `## Commands` — nothing else
+    a person wrote, so the full skeleton can be built around that section without losing anything."""
+    sections = [l.strip() for l in text.splitlines() if l.startswith("## ")]
+    return sections == ["## Commands"]
 
 
 def _infer_stack(arch_text: str) -> str:
@@ -148,32 +207,47 @@ def register_project_rules_tool(mcp: FastMCP) -> None:
         Args:
             arch_doc_path: Path to the architecture doc (.md). If empty, uses
                            knowledge/rules/arch-summary.md if ingest_architecture_doc
-                           has already run.
+                           has already run. A path that doesn't exist is an error.
             project_name:  Name used in AGENTS.md header. Defaults to current dir name.
-            overwrite:     If False (default), returns error if AGENTS.md already exists.
+            overwrite:     If False (default), returns error if AGENTS.md already exists — except
+                           an AGENTS.md holding only `## Commands` (what `nexus init --role
+                           devops|data` writes): the skeleton is built around that section. An
+                           existing knowledge/rules/coding-standards.md is kept unless True. A
+                           `## Commands` section with commands in it is always kept.
 
         Returns:
             JSON with list of files created/updated.
         """
         try:
             agents_path = Path("AGENTS.md")
-            if agents_path.exists() and not overwrite:
+            existing = agents_path.read_text(encoding="utf-8", errors="replace") if agents_path.exists() else ""
+            if existing and not overwrite and not _only_commands(existing):
                 return json.dumps({
-                    "error": "AGENTS.md already exists. Pass overwrite=true to replace it.",
+                    "error": "AGENTS.md already exists. Pass overwrite=true to replace it "
+                             "(its ## Commands section is kept when it has commands).",
                     "existing_path": str(agents_path.resolve()),
                 })
 
             arch_text = ""
             source_used = ""
+            warnings: list[str] = []
 
-            if arch_doc_path and Path(arch_doc_path).exists():
-                arch_text = Path(arch_doc_path).read_text(encoding="utf-8")
+            if arch_doc_path:
+                if not Path(arch_doc_path).is_file():
+                    return json.dumps({
+                        "error": f"arch_doc_path not found: {arch_doc_path}. Nothing was written. Pass the path "
+                                 "of an existing architecture doc, or leave it empty to use "
+                                 "knowledge/rules/arch-summary.md (written by ingest_architecture_doc).",
+                    })
+                arch_text, warning = _read_doc(Path(arch_doc_path))
                 source_used = arch_doc_path
+                warnings += [warning] if warning else []
             else:
                 summary = _load_arch_summary()
                 if summary:
                     arch_text = summary["text"]
                     source_used = summary["source"]
+                    warnings += [summary["warning"]] if summary["warning"] else []
 
             if not arch_text:
                 return json.dumps({
@@ -183,13 +257,7 @@ def register_project_rules_tool(mcp: FastMCP) -> None:
 
             repo = project_name or Path(".").resolve().name
             stack, stack_from = await _infer_stack_judged(arch_text)
-            rules = (
-                "- Follow the conventions in the architecture document\n"
-                "- No console.log in production code — use the project logger\n"
-                "- All secrets via environment variables — never hardcoded\n"
-                "- Pin exact dependency versions (no ^ or ~)\n"
-                "- Every task must pass /validate before moving on"
-            )
+            rules = _rules_for(stack)
 
             dirs_created = []
             for d in _KNOWLEDGE_DIRS:
@@ -199,22 +267,26 @@ def register_project_rules_tool(mcp: FastMCP) -> None:
                     dirs_created.append(d)
 
             files_written = []
+            files_kept = []
 
-            agents_path.write_text(
-                _AGENTS_MD_TEMPLATE.format(stack=stack, repo=repo, rules=rules),
-                encoding="utf-8",
-            )
-            files_written.append(str(agents_path))
+            agents_text, kept_commands = _keep_commands(
+                existing, _AGENTS_MD_TEMPLATE.format(stack=stack, repo=repo, rules=rules))
+            agents_path.write_text(agents_text, encoding="utf-8")
+            files_written.append(str(agents_path) + (" (its ## Commands section kept)" if kept_commands else ""))
 
+            # A team's own standards are never replaced without overwrite=true — only the first run writes them.
             standards_path = Path("knowledge/rules/coding-standards.md")
-            standards_path.write_text(
-                _CODING_STANDARDS_TEMPLATE.format(
-                    stack_detail=f"**{stack}** — see arch doc for full decisions.",
-                    rules_detail=rules,
-                ),
-                encoding="utf-8",
-            )
-            files_written.append(str(standards_path))
+            if standards_path.exists() and not overwrite:
+                files_kept.append(f"{standards_path} (already there — pass overwrite=true to regenerate it)")
+            else:
+                standards_path.write_text(
+                    _CODING_STANDARDS_TEMPLATE.format(
+                        stack_detail=f"**{stack}** — see arch doc for full decisions.",
+                        rules_detail=rules,
+                    ),
+                    encoding="utf-8",
+                )
+                files_written.append(str(standards_path))
 
             pattern_path = Path("knowledge/patterns/implement-and-test.md")
             if not pattern_path.exists():
@@ -229,13 +301,18 @@ def register_project_rules_tool(mcp: FastMCP) -> None:
                 )
                 files_written.append(str(pattern_path))
 
-            return json.dumps({
+            out = {
                 "source_used": source_used,
                 "stack_detected": stack,
                 "stack_from": stack_from,
                 "dirs_created": dirs_created,
                 "files_written": files_written,
-            }, indent=2)
+            }
+            if files_kept:
+                out["files_kept"] = files_kept
+            if warnings:
+                out["warnings"] = warnings
+            return json.dumps(out, indent=2)
 
         except Exception as e:
             logger.exception("Unexpected error in generate_project_rules")

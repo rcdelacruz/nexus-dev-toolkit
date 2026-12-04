@@ -13,6 +13,7 @@ Real auth providers, live databases, and external service integrations are Day 1
 - No business logic. No API wiring. No placeholder pages.
 - **Auth = mock only** — login form redirects to dashboard, no real provider calls (no Supabase Auth, no NextAuth, no OAuth). Real auth is wired in Day 1.
 - **Data = mock only** — all components use local mock data, no live DB queries.
+- **Actions = mock only** — every form and button answers with the frame's success or error state from the mock data and saves nothing. Day 0 is a working app on mock data, never a set of empty shells.
 - **No external service dependency** — the project must build and run without any credentials or services configured.
 - The install + dev command must work out of the box — use the stack's row in **Ecosystem reference** below.
 
@@ -61,7 +62,8 @@ Before running /scaffold:
 2. Designs in `docs/designs/<app>/` — folder or .zip. **`/design` is optional:** designers who use
    Claude Design (Claude Desktop) or Figma Make just copy the exported files there and commit.
    `design.json` exists only if `/design` ran; you don't need it.
-3. Run: `ingest_architecture_doc` MCP tool with `module=<app>`. Use its `stack` — taken from the
+3. Run: `ingest_architecture_doc` MCP tool with `module=<app>`, `save_summary=true` (it writes
+   `knowledge/rules/arch-summary.md`, which `generate_project_rules` reads in "3. AGENTS.md"). Use its `stack` — taken from the
    doc's **Choice** lines — and its `epics`. If `stack_source` is `mentions`, the doc records no
    decisions: stop and ask for them instead of guessing.
 4. Run: `ingest_design_export` MCP tool with `module=<app>` (preview, `write=false`) — it reads the
@@ -131,7 +133,9 @@ framework. The design is framework-neutral:
 **Design token conversion (before writing any design file):**
 Exports carry colors in oklch, hex or rgb — never copy them raw. Convert to the target stack's native format — see **Design token format by UI stack** in the Ecosystem reference. Colours the design summary lists as "not in the tokens" are not tokens: ask before inventing one.
 
-Do NOT generate code yet. Produce an EVALUATE SUMMARY covering all 10 points.
+Do NOT generate code yet. Produce an EVALUATE SUMMARY covering all 10 points, ending with **Blockers** (as defined
+at the end of VALIDATE: `none`, or each `[BLOCKED]` / `[ROADBLOCK]` with who clears it and `checked` / `not checked` —
+e.g. no platform document, or its CI area open, is a `[ROADBLOCK]` for the CI config).
 Stop and wait for confirmation before proceeding to PLAN.
 
 ---
@@ -164,8 +168,10 @@ Based on the architecture document and the design export, plan four things:
 - `knowledge/patterns/` (implement-and-test chain)
 - Design system spec saved to `knowledge/`
 
-Output as a blueprint. No code yet.
-Stop and wait for `/apply` approval before proceeding.
+Output as a blueprint, ending with **Blockers** (EVALUATE's that still stand, plus any new one). No code yet.
+Stop and wait for the user's **go** before proceeding — a correction, a narrower scope or a question is not a go:
+change the blueprint, show it again and wait. Don't ask them to type `/apply`: that starts the developer's /apply
+command, not this step.
 
 ---
 
@@ -187,6 +193,8 @@ Step 1 — call resolve_package_versions with all deps + stack hint from arch do
     Composer ["laravel/framework@11"]
     SwiftPM  ["https://github.com/vapor/vapor@4"]
   package_manager: the stack's value from the Ecosystem reference (or omit and pass stack_hint)
+  stack_hint: the stack with its runtime version from the arch doc, e.g. "Django 5.2 on Python 3.12" — the
+    versions are resolved for that runtime (a Python stack resolves with the project's lock tool, else uv)
   → returns: { "status": "resolved", "versions": { "next": "16.2.9", ... } }
 
   status is not "resolved"?
@@ -225,6 +233,7 @@ NEVER write patch versions from AI memory — training data is always stale.
 - Linter + formatter config — the stack's **Lint / format** column in the Ecosystem reference
 - Pre-commit hooks — the stack's **Pre-commit hooks** column. Commit messages are already checked: `nexus init` wrote `.pre-commit-config.yaml` with the **commitizen** `commit-msg` check and installed it in every clone. Keep that one rule for the whole team — never add a second message checker (no commitlint). Details for the common ones:
   - **pre-commit framework** (Python, Go, Rust, JVM, Elixir, C/C++, Haskell, Swift): **add** the stack's formatter + linter hooks to the existing `.pre-commit-config.yaml` — never replace the file, keep the commitizen entry — then `uvx pre-commit install` (its `default_install_hook_types` installs both the pre-commit and commit-msg hooks)
+  - **Hooks get file names, so they must still skip what the project excludes.** pre-commit and lint-staged pass each staged file by name, and many tools ignore their own exclude settings for a file named on the command line — measured: ruff with `extend-exclude = ["*/migrations/*"]` passes `ruff check .` but fails 19 × E501 on Django's generated migrations when pre-commit names them, so the very first commit is refused. Ruff: `ruff check --fix --force-exclude` **and** `ruff format --force-exclude`. Black: `--force-exclude '<the same pattern>'`. ESLint 9 (flat config): `--no-warn-ignored`, or an ignored file is a warning that `--max-warnings 0` turns into a failure. Any other tool: the same paths in the hook's own `exclude:` (pre-commit) or the lint-staged glob. Generated code (migrations, API clients, compiled CSS) is excluded once in the tool's config and honoured here.
   - **npm:** husky + lint-staged
     - `package.json` must have `"prepare": "husky"` in scripts
     - Write `.husky/pre-commit` with `npx lint-staged`, then `chmod +x .husky/pre-commit`
@@ -234,15 +243,19 @@ NEVER write patch versions from AI memory — training data is always stale.
   - **Other hook tools** (lefthook, overcommit, GrumPHP, Husky.Net, cargo-husky, git_hooks): if the tool writes its own git hooks, give it a `commit-msg` hook running the same `cz check` command above
   - **Ruby:** lefthook (`lefthook.yml`) or overcommit · **PHP:** GrumPHP · **.NET:** Husky.Net
 - README with local setup instructions
-- **Docker** (server and web apps; skip for mobile/desktop-only apps and say so):
-  - `Dockerfile` — multi-stage, the production build, runs as a non-root user, a `HEALTHCHECK` on the health-check endpoint. Base image tags looked up on the registry (Docker Hub / the vendor's), never from memory; pin the exact tag.
-  - `docker-compose.yml` — local development: the app plus every backing service the architecture doc names (database, cache, queue, worker…), each with a healthcheck; configuration from `.env` (documented in `.env.example`), no real secrets.
+- **Docker** (server and web apps; skip for mobile/desktop-only apps and say so). All three files, each with every point below:
+  - `Dockerfile` — multi-stage (build stage, then a slim runtime stage), the production build, installs from the lock file, runs as a non-root user (`USER`), a `HEALTHCHECK` on the health-check endpoint. Base image tags looked up on the registry (Docker Hub / the vendor's), never from memory; pin the exact tag. When the platform document says the product runs without containers (its Deployment Method uses none, Container Registry is `not used`), skip the Dockerfile and say so — `docker-compose.yml` for local development is still written.
+  - `docker-compose.yml` — local development: the app plus every backing service the architecture doc names (database, cache, queue, worker…), **each** with a `healthcheck` and the app's `depends_on` waiting for `service_healthy`; configuration from `.env` (documented in `.env.example`), no real secrets.
   - `.dockerignore` — dependencies, build output, `.env*` (keep `!.env.example`), `.git`, the tool folders, `graphify-out/`.
 - CI pipeline config **for the CI system the platform document names** (`load_platform` → Source Control and CI: a
   `.gitlab-ci.yml` for GitLab CI, a `Jenkinsfile` for Jenkins, `.github/workflows/` for GitHub Actions …). No platform
-  document, or that area open → write none, and list it under Blockers as `[ROADBLOCK]` — CI system not decided,
-  cleared by the architect. The same commands as `AGENTS.md` → `## Commands`: install, lint, format check, type check, tests, build, and `docker build` when there's a Dockerfile.
-  - **No secrets and no live systems:** CI never deploys, never runs migrations or `db push` against a real database, and needs no credentials. Tests that need a database use a CI service container (e.g. `services: postgres:` with a throw-away password) or the stack's in-memory/SQLite test setting.
+  document (`not_found`), two of them (`ambiguous`), or that area open → write none, and list it under Blockers as
+  `[ROADBLOCK]` — CI system not decided, cleared by the architect. On every pull request it runs **every check in `AGENTS.md` → `## Commands`** — install, lint,
+  format check, type check, tests, build and any other check listed there (e.g. a missing-migrations check); not the
+  dev server or `docker compose up` — plus `docker build` when there's a Dockerfile. When the platform document's
+  Pipeline lists more for the pull-request stage, add what needs no secret or live system and list the rest as the
+  task that adds it. Day 0 CI only checks and builds; pushing the image and deploying are platform tasks.
+  - **No secrets and no live systems:** CI never deploys, never pushes to a registry, never runs migrations or `db push` against a real database, and needs no credentials. Tests that need a database use a CI service container (e.g. `services: postgres:` with a throw-away password) or the stack's in-memory/SQLite test setting.
 
 **2. UI shell (matching the HTML frames exactly):**
 - Design system config — tokens from the design export, in the stack's native format (web: tailwind.config.ts + globals.css)
@@ -282,7 +295,7 @@ NEVER write patch versions from AI memory — training data is always stale.
 
 **3. AGENTS.md at project root**
 
-Start from the `generate_project_rules` MCP tool (`overwrite=false` — it never replaces an AGENTS.md that's already there): it writes the AGENTS.md skeleton with the stack from the Choice lines, `knowledge/rules/coding-standards.md` and `knowledge/patterns/`. Then fill it in. What every later command reads first — keep it short and exact:
+Start from the `generate_project_rules` MCP tool (`overwrite=false` — it never replaces a full AGENTS.md or an existing `knowledge/rules/coding-standards.md`; an AGENTS.md that holds only `## Commands`, from `nexus init --role devops|data`, is built around and that section kept): it writes the AGENTS.md skeleton with the stack from the Choice lines, `knowledge/rules/coding-standards.md` and `knowledge/patterns/`. Then fill it in. What every later command reads first — keep it short and exact:
 - `## Commands` — the exact commands that work in this repo, one per line: install, dev server, lint, format check, type check, tests, build, and `docker compose up` when there's Docker. `/validate` runs these; each must pass on the scaffold as committed.
 - `## Structure` — where each epic's code lives (folders), where tests go.
 - `## Coding standards` — from the architecture doc (patterns, naming, error format, logging).
@@ -311,12 +324,14 @@ Start from the `generate_project_rules` MCP tool (`overwrite=false` — it never
 - Route proxy file is `proxy.ts` not `middleware.ts` — export function `proxy`, not `middleware`
 - `tsconfig.json` must use `"jsx": "react-jsx"` not `"jsx": "preserve"`
 
-**Do NOT implement:**
-- Real auth provider integration (Supabase Auth, NextAuth, OAuth, etc.)
-- Live database queries or mutations
+**Do NOT implement** (real behaviour is Day 1 — the dev tasks build it):
+- Real auth provider integration (Supabase Auth, NextAuth, OAuth, etc.) — mock auth per role only (below)
+- Live database queries or mutations — screens read the mock data module; nothing is saved
 - External service calls (email, storage, payment, etc.)
-- API endpoints or business logic beyond health check
-- Data fetching, form submissions, or backend interactions
+- Real API endpoints or business rules beyond the health check — no requirement's rule is enforced on Day 0
+- Real persistence or a real backend behind a form — a form still posts to a view that answers with the frame's
+  success or error state from the mock data, saving nothing (that answer **is** Day 0: a 405 or a "not built yet"
+  page fails the build gate above)
 - Dev tasks from the CSV — that is Day 1
 
 **Mock auth pattern:**
@@ -382,10 +397,10 @@ Review everything against the architecture doc AND the design frames.
 
 **Docker + CI:**
 22. `docker compose config -q` passes and `docker build .` succeeds — or, if Docker isn't installed here, say "not run (no Docker)", never "passed".
-23. The CI config is for the platform document's CI system (`load_platform` lists no `departures` for it), runs the same commands as `## Commands`, and has no deploy step, no migration or `db push` against a real database, and no secret it needs to pass.
+23. The CI config is for the platform document's CI system (`load_platform` lists no `departures` for it), runs every check in `## Commands` (not the dev server or `docker compose up`) plus `docker build` when there's a Dockerfile, and has no deploy or registry push, no migration or `db push` against a real database, and no secret it needs to pass.
 
 **Git hygiene:**
-24. Pre-commit hooks configured and working? (the stack's Pre-commit hooks column — e.g. husky executable + lint-staged for npm, `pre-commit install` done for the pre-commit framework) — and commit messages still checked, without committing anything: write `bad message` to a temp file and `git hook run commit-msg -- <file>` must fail; the same with `chore: check commit messages` must pass
+24. Pre-commit hooks configured and working? (the stack's Pre-commit hooks column — e.g. husky executable + lint-staged for npm, `pre-commit install` done for the pre-commit framework) — the hooks pass on the whole scaffold with file names given one by one, as a commit gives them: `uvx pre-commit run --files $(git ls-files --cached --others --exclude-standard)` (pre-commit framework; `--all-files` skips files not yet added) or the lint-staged commands on that same file list (npm) exits 0 — nothing is staged or committed — and commit messages still checked, without committing anything: write `bad message` to a temp file and `git hook run commit-msg -- <file>` must fail; the same with `chore: check commit messages` must pass
 25. Ignore files — no line that was in `.gitignore` before scaffold is gone: `git diff main -- .gitignore | grep '^-[^-]'` prints nothing. One path per check (`git check-ignore -q` takes a single path): `for p in .env graphify-out .claude; do git check-ignore -q "$p" || echo "NOT ignored: $p"; done` prints nothing (use your tool's folder instead of `.claude`), `git check-ignore -q .env.example` fails (it must stay committed), and `.graphifyignore` exists with nexus's lines plus the stack's vendored/generated paths?
 
 Classify every issue: [BLOCKER] / [FIX NOW] / [BACKLOG]

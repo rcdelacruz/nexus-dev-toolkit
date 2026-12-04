@@ -19,8 +19,9 @@ MAX_AGE = 8 * 60 * 60
 PATIENT, RECEPTIONIST, DOCTOR = "patient", "receptionist", "doctor"
 ROLE_LABELS = {PATIENT: "Patient", RECEPTIONIST: "Front desk", DOCTOR: "Doctor"}
 HOME = {PATIENT: "booking:book", RECEPTIONIST: "frontdesk:schedule", DOCTOR: "frontdesk:schedule"}
-# Reachable without signing in: the sign-in page, static files, health checks, and Django admin (its own
-# login) where it is switched on (DJANGO_ADMIN); where it is off, /admin/ is a 404.
+# Reachable without signing in: the sign-in page, static files, the health checks (/healthz at Day 0,
+# /readyz from task PLAT-001), and Django admin (its own login) where it is switched on (DJANGO_ADMIN);
+# where it is off, /admin/ is a 404.
 OPEN = ("/accounts/sign-in/", "/static/", "/healthz", "/readyz", "/admin/", "/favicon.ico")
 
 

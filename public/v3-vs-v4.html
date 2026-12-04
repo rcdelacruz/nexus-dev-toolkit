@@ -11,6 +11,8 @@
       var t = localStorage.getItem('nexus-theme');
       if (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) t = 'light';
       if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      var w = parseInt(localStorage.getItem('nexus-nav-width'), 10);   // the sidebar width you dragged to
+      if (w >= 180 && w <= 480) document.documentElement.style.setProperty('--nav-w', w + 'px');
     })();
   </script>
   <style>
@@ -267,7 +269,12 @@
   <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle light/dark mode"></button>
 
   <nav>
-    <div class="nav-logo">NEXUS</div>
+    <div class="nav-logo"><a href="/" aria-label="nexus home"><pre class="mini-logo" aria-hidden="true">███╗   ██╗███████╗██╗  ██╗██╗   ██╗███████╗
+████╗  ██║██╔════╝╚██╗██╔╝██║   ██║██╔════╝
+██╔██╗ ██║█████╗   ╚███╔╝ ██║   ██║███████╗
+██║╚██╗██║██╔══╝   ██╔██╗ ██║   ██║╚════██║
+██║ ╚████║███████╗██╔╝ ██╗╚██████╔╝███████║
+╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝</pre></a></div>
     <div class="nav-version">v3.2.1</div>
 
     <div class="nav-section">v3 vs v4</div>
@@ -283,6 +290,7 @@
     <div class="nav-section">Links</div>
     <a href="/">← Home</a>
     <a href="/docs">Docs</a>
+    <a href="/how-it-works">How nexus works</a>
     <a href="/docs#v4">nexus v4 (preview)</a>
     <a href="/training">Team Training</a>
     <a href="/techlead-guide">Tech lead guide</a>
@@ -306,6 +314,7 @@
       <tbody>
         <tr><td>Version</td><td>3.2.1 — on PyPI, the stable release</td><td>4.0.0a1 — preview only: branch <code>v4-preview</code>, not on PyPI</td></tr>
         <tr><td>Run it as</td><td><code>nexus</code></td><td><code>nexus4</code> — <code>alias nexus4="uvx --refresh --from 'git+https://github.com/rcdelacruz/nexus-dev-toolkit@v4-preview' nexus"</code></td></tr>
+        <tr><td>Install</td><td><code>uv tool install nexus-dev-toolkit</code> or <code>curl -fsSL https://nexus.coderstudio.co/install.sh | bash</code></td><td>Once on PyPI: <code>uv tool install 'nexus-dev-toolkit&gt;=4.0.0a0'</code> or <code>curl -fsSL https://nexus.coderstudio.co/install.sh | NEXUS_CHANNEL=v4 bash</code>. Until then, the alias above</td></tr>
         <tr><td>Website</td><td>nexus.coderstudio.co</td><td>v4-preview.nexus-coderstudio.pages.dev (this site)</td></tr>
         <tr><td>Training</td><td>—</td><td><a href="/training">Team Training</a> (every role, one day); before it, each role's guide has a training section (about 2.5 h, self-paced: read a worked run, do it with a guide card, do a second one alone)</td></tr>
         <tr><td>Who it's for</td><td>Developers</td><td>Six roles, one per clone: <code>--role developer | product | architect | designer | devops | data</code> (data = data engineers and data analysts)</td></tr>
@@ -320,24 +329,24 @@
     <table>
       <thead><tr><th>Command</th><th></th><th>v3</th><th>v4</th><th>Role in v4</th></tr></thead>
       <tbody>
-        <tr><td><code>/brd</code></td><td><span class="tag new">new</span></td><td>—</td><td>Writes the Business Requirements Document from the client's files; asks for what the sources don't say (never invents it); every success metric gets an ID (<code>MET-001</code>) and the data that measures it</td><td>product</td></tr>
-        <tr><td><code>/prd</code></td><td><span class="tag new">new</span></td><td>—</td><td>Writes the Product Requirements Document from the BRD</td><td>product</td></tr>
-        <tr><td><code>/requirements</code></td><td><span class="tag new">new</span></td><td>—</td><td>Imports or writes requirements into <code>docs/requirements/</code> with stable IDs (<code>US-</code>, <code>FR-</code>, <code>NFR-</code>, <code>AC-</code>)</td><td>product</td></tr>
-        <tr><td><code>/architect</code></td><td><span class="tag new">new</span></td><td>—</td><td>Architecture doc + ADRs, decisions on <strong>Choice</strong> lines, and the product split into epics (one ADR file per epic); the product's <strong>platform document</strong> (<code>ARCH-&lt;PROJECT&gt;-PLATFORM-v&lt;N&gt;.md</code>): hosting, CI, registry, deployment, secrets, networking, observability, the environments and the pipeline — each choice <em>Prescribed</em> by the client (with its source) or the architect's <em>Decision</em>, anything undecided an open question with an owner; pinned versions must work together (a package's extra named, the pair checked); a correction to its plan is not a go</td><td>architect</td></tr>
-        <tr><td><code>/design</code></td><td><span class="tag new">new</span></td><td>—</td><td>Optional. Screens from the designer's design system, or a review of a Claude Design / Figma Make export; writes <code>design.json</code>; a correction to its plan is not a go — it shows the plan again</td><td>designer</td></tr>
-        <tr><td><code>/change-request</code></td><td><span class="tag new">new</span></td><td>—</td><td>Edits requirements → architecture → designs, then records which IDs changed and which dev tasks they affect. A later part of the same change (the designer's screens, in their own branch) is added to the same record as an update</td><td>product, architect, designer</td></tr>
-        <tr><td><code>/scaffold</code></td><td><span class="tag chg">changed</span></td><td>Day 0 scaffold from the architecture doc</td><td>Stack from the doc's Choice lines (not from the design export); Day 0 is a <strong>working app</strong>: mock sign-in per role and every screen from the frames on mock data, every action answers with its success or error state without saving (a screen requests no route that doesn't exist yet, every screen links to the others; the build gate signs in as each role and renders every screen); merges <code>.gitignore</code> / <code>.graphifyignore</code>; adds the stack's lint hooks next to the commit-message check; <strong>Docker</strong> (Dockerfile, docker-compose with the services the architecture names, <code>.dockerignore</code>); CI for the CI system the platform document names (none, and a roadblock, while it's open) that needs no secrets and never touches a real database; <code>AGENTS.md</code> with the exact commands <code>/validate</code> runs; never commits</td><td>developer (tech lead)</td></tr>
-        <tr><td><code>/dev-tasks-planner</code></td><td><span class="tag chg">changed</span></td><td>Task CSVs from the architecture</td><td>One CSV per epic, task IDs unique across the module (<code>BOOK-004</code>), optional <code>TRACE_IDS</code> column, <code>cr &lt;CR-id&gt;</code> mode re-plans only the affected rows; <code>ROLE</code> also <code>DevOps</code> and <code>Data</code>; DevOps tasks come from the platform document's environments and pipeline, and one that needs an open choice is <code>Blocked</code> on its question; never commits</td><td>developer (tech lead)</td></tr>
-        <tr><td><code>/evaluate</code></td><td><span class="tag chg">changed</span></td><td>Orients on the task you name</td><td>Also: <strong>no task ID → shows the ready tasks</strong> (To Do, dependencies Done) and asks which; takes a ticket or an incident as free text; for infrastructure, first the <strong>platform document</strong> (<code>load_platform</code>) — the choices the task needs, each Prescribed or a Decision — then environments; for data and analysis tables and consumers, or the question and its success metric (<code>MET-</code>); warns when a task's dependencies aren't Done or someone else has it; warns when your <code>main</code> is behind; reads the task's requirement IDs and screens; <strong>recommends a branch named from the task</strong> (<code>feat/BOOK-004-free-slots</code>) and creates it only on your yes; ends with <strong>Blockers</strong> — what only someone else can clear: <code>[BLOCKED]</code> stops the step, <code>[ROADBLOCK]</code> will stop the task later (ask now), each with who clears it and checked / not checked</td><td>developer, devops, data</td></tr>
+        <tr><td><code>/brd</code></td><td><span class="tag new">new</span></td><td>—</td><td>Writes the Business Requirements Document from the client's files; asks for what the sources don't say (never invents it); every success metric gets an ID (<code>MET-001</code>) and the data that measures it; client files given from outside the repository are copied unchanged into <code>docs/requirements/sources/</code>; its EVALUATE and PLAN end with <strong>Blockers</strong>; a correction to its plan is not a go</td><td>product</td></tr>
+        <tr><td><code>/prd</code></td><td><span class="tag new">new</span></td><td>—</td><td>Writes the Product Requirements Document from the BRD; client files given from outside the repository are copied unchanged into <code>docs/requirements/sources/</code>; its EVALUATE and PLAN end with <strong>Blockers</strong>; a correction to its plan is not a go</td><td>product</td></tr>
+        <tr><td><code>/requirements</code></td><td><span class="tag new">new</span></td><td>—</td><td>Imports or writes requirements into <code>docs/requirements/</code> with stable IDs (<code>US-</code>, <code>FR-</code>, <code>NFR-</code>, <code>AC-</code>); client files given from outside the repository are copied unchanged into <code>docs/requirements/sources/</code>; its EVALUATE and PLAN end with <strong>Blockers</strong>; a correction to its plan is not a go</td><td>product</td></tr>
+        <tr><td><code>/architect</code></td><td><span class="tag new">new</span></td><td>—</td><td>Architecture doc + ADRs, decisions on <strong>Choice</strong> lines, and the product split into epics (one ADR file per epic); the product's <strong>platform document</strong> (<code>ARCH-&lt;PROJECT&gt;-PLATFORM-v&lt;N&gt;.md</code>): hosting, CI, registry, deployment, secrets, networking, observability, the environments and the pipeline — each choice <em>Prescribed</em> by the client (with its source) or the architect's <em>Decision</em>, anything undecided an open question with an owner; pinned versions must work together (a package's extra named, the pair checked); every output ends with <strong>Blockers</strong> (each open platform question is a <code>[ROADBLOCK]</code>); a correction to its plan is not a go</td><td>architect</td></tr>
+        <tr><td><code>/design</code></td><td><span class="tag new">new</span></td><td>—</td><td>Optional. Screens from the designer's design system, or a review of a Claude Design / Figma Make export; writes <code>design.json</code>; ends with <strong>Blockers</strong>; a correction to its plan is not a go — it shows the plan again</td><td>designer</td></tr>
+        <tr><td><code>/change-request</code></td><td><span class="tag new">new</span></td><td>—</td><td>Edits requirements → architecture → designs, then records which IDs changed and which dev tasks they affect. Also records architecture-only and design-only changes: an edited epic ADR re-plans that epic's task file, an edited screen (its <code>design.json</code> entry or its frame) the rows that trace it. A later part of the same change (the designer's screens, in their own branch) is added to the same record as an update. Ends with <strong>Blockers</strong></td><td>product, architect, designer, tech lead</td></tr>
+        <tr><td><code>/scaffold</code></td><td><span class="tag chg">changed</span></td><td>Day 0 scaffold from the architecture doc</td><td>Stack from the doc's Choice lines (not from the design export); Day 0 is a <strong>working app</strong>: mock sign-in per role and every screen from the frames on mock data, every action answers with its success or error state without saving (a screen requests no route that doesn't exist yet, every screen links to the others; the build gate signs in as each role and renders every screen); merges <code>.gitignore</code> / <code>.graphifyignore</code>; adds the stack's lint hooks next to the commit-message check; <strong>Docker</strong> (a multi-stage Dockerfile from the lock file with a non-root <code>USER</code> and a <code>HEALTHCHECK</code>; docker-compose with the services the architecture names, each with a healthcheck; <code>.dockerignore</code>); CI for the CI system the platform document names (none, and a roadblock, while it's open) that runs every <code>AGENTS.md</code> check plus <code>docker build</code>, needs no secrets, and never pushes, deploys or touches a real database; hooks that skip what the project excludes (<code>--force-exclude</code>); <code>AGENTS.md</code> with the exact commands <code>/validate</code> runs; EVALUATE, PLAN and VALIDATE end with <strong>Blockers</strong> (what only someone else can clear); never commits</td><td>developer (tech lead)</td></tr>
+        <tr><td><code>/dev-tasks-planner</code></td><td><span class="tag chg">changed</span></td><td>Task CSVs from the architecture</td><td>One CSV per epic, task IDs unique across the module (<code>BOOK-004</code>), optional <code>TRACE_IDS</code> column, <code>cr &lt;CR-id&gt;</code> mode re-plans only the affected rows; <code>ROLE</code> also <code>DevOps</code> and <code>Data</code>; DevOps tasks come from the platform document's environments and pipeline, and one that needs an open choice is <code>Blocked</code> on its question; checks that every task names at least one real file or folder it changes; ends with <strong>Blockers</strong>; never commits</td><td>developer (tech lead)</td></tr>
+        <tr><td><code>/evaluate</code></td><td><span class="tag chg">changed</span></td><td>Orients on the task you name</td><td>Also: <strong>no task ID → shows the ready tasks</strong> (To Do, dependencies Done) and asks which; takes a ticket or an incident as free text; for infrastructure, first the <strong>platform document</strong> (<code>load_platform</code>) — the choices the task needs, each Prescribed or a Decision — then environments; for data and analysis tables and consumers, or the question and its success metric (<code>MET-</code>); warns when a task's dependencies aren't Done or someone else has it; warns when your <code>main</code> is behind; reads the task's requirement IDs and screens; <strong>recommends a branch named from the task</strong> (<code>feat/BOOK-001-free-slots</code>) and creates it only on your yes; ends with <strong>Blockers</strong> — what only someone else can clear: <code>[BLOCKED]</code> stops the step, <code>[ROADBLOCK]</code> will stop the task later (ask now), each with who clears it and checked / not checked</td><td>developer, devops, data</td></tr>
         <tr><td><code>/plan</code></td><td><span class="tag chg">changed</span></td><td>Blueprint, stops for approval</td><td>Same, plus for infrastructure: builds <strong>exactly the platform document</strong> — no other CI, registry, deploy tool or secret store, even a better one — and recommends the best way to build within it; a choice it needs that the document leaves open is not picked: <code>[BLOCKED]</code>, with the question written for the architect; the diff, rollout, rollback and anything destroyed; for data whether it's reversible and the backfill; for analysis the metric's definition and the cross-checks</td><td>developer, devops, data</td></tr>
         <tr><td><code>/apply</code></td><td><span class="tag chg">changed</span></td><td>Implements the plan</td><td>Same; marks the task <code>In Progress</code> in its task file first (only that row changes); infrastructure and data: changes files only, never a live system; infrastructure only with the platform document's tools — a choice that doesn't work as written stops it (<code>[BLOCKED]</code>), no workaround; checks every new file reaches git; Blockers at the end; never commits</td><td>developer, devops, data</td></tr>
         <tr><td><code>/validate</code></td><td><span class="tag chg">changed</span></td><td>Checks the acceptance criteria</td><td><strong>Runs the project's checks</strong> (lint, types, tests, build — the commands in <code>AGENTS.md</code>; a check it couldn't run is reported as not run, never as passed), checks the criteria, marks the task <code>Done</code> when all pass, then <strong>recommends <code>/code-review</code></strong> (doesn't start it); infrastructure, data and analysis checks (a check is broken once to prove it can fail); a file the task changed that departs from the platform document is a BLOCKER; a task with something <code>[BLOCKED]</code> isn't marked Done; Blockers at the end; <strong>After merge</strong>: sync, health, use it, read the logs</td><td>developer, devops, data</td></tr>
         <tr><td><code>/epav</code></td><td><span class="tag chg">changed</span></td><td>E → P → A → V in one go</td><td>Same, plus the branch recommendation and the <code>/code-review</code> recommendation; never commits</td><td>developer, devops, data</td></tr>
-        <tr><td><code>/code-review</code></td><td><span class="tag chg">changed</span></td><td>Could start on its own after code changes ("use proactively")</td><td>Only when you ask. Reports only; you pick what to fix. Reviews against the project's decisions — the task's acceptance criteria, requirement IDs, ADRs, design tokens, accessibility, <code>AGENTS.md</code> and <code>knowledge/rules/</code> — and uses the graphify graph (docs and code) to find related docs and callers. Records a fingerprint of the files it reviewed (in <code>.git/</code>) so <code>/create-pr</code> doesn't review them again</td><td>developer</td></tr>
+        <tr><td><code>/code-review</code></td><td><span class="tag chg">changed</span></td><td>Could start on its own after code changes ("use proactively")</td><td>Only when you ask. Reports only; you pick what to fix. Reviews against the project's decisions — the task's acceptance criteria, requirement IDs, ADRs, design tokens, accessibility, <code>AGENTS.md</code> and <code>knowledge/rules/</code> — and uses the graphify graph (docs and code) to find related docs and callers. Records a fingerprint of the files it reviewed (in <code>.git/</code>) so <code>/create-pr</code> doesn't review them again</td><td>developer, devops, data</td></tr>
         <tr><td><code>/commit</code></td><td><span class="tag chg">changed</span></td><td>Stages and commits when asked</td><td>Makes a branch if you're on <code>main</code>; shows branch, files and message (<strong>READY TO COMMIT</strong>) and commits only after your yes</td><td>every role</td></tr>
-        <tr><td><code>/create-pr</code></td><td><span class="tag chg">changed</span></td><td>Runs <code>/code-review</code>, then pushes and opens the PR</td><td>Commits anything left, skips the review for docs-only branches or when the same files were already reviewed, shows one <strong>READY</strong> block and does it all after one yes; updates an open PR instead of making a second; the title is a Conventional Commits line, checked by commitizen (a squash merge makes it the commit on <code>main</code>)</td><td>every role</td></tr>
-        <tr><td><code>/pr-review</code></td><td><span class="tag chg">changed</span></td><td>Verifies the PR's latest commit against its claims; output only as a Claude Artifact; never posted</td><td>Verifies <strong>every commit in the PR</strong> (or one commit) against its claims and the project's context; Artifact when available, otherwise Markdown in chat and <code>.nexus/reviews/</code>; posts the review to GitHub (<code>gh pr review</code>) only after your yes on the exact text</td><td>developer</td></tr>
-        <tr><td><code>/database-review</code>, <code>/deployment-review</code>, <code>/performance-review</code>, <code>/monitoring-review</code></td><td><span class="tag chg">changed</span></td><td>Reviewer skills with their own copy of the checklist (it had drifted from the agents'); could start on their own ("use proactively")</td><td>Only when you ask; hand off to their agent (one checklist), with the project's context and the graphify graph</td><td>developer</td></tr>
+        <tr><td><code>/create-pr</code></td><td><span class="tag chg">changed</span></td><td>Runs <code>/code-review</code>, then pushes and opens the PR</td><td>Commits anything left, skips the review for docs-only branches or when the same files were already reviewed, shows one <strong>READY</strong> block and does it all after one yes; updates an open PR instead of making a second; a review finding of severity <code>critical</code> stops it — the same rule for every reviewer, <code>high</code> doesn't block; the title is a Conventional Commits line, checked by commitizen (a squash merge makes it the commit on <code>main</code>)</td><td>every role</td></tr>
+        <tr><td><code>/pr-review</code></td><td><span class="tag chg">changed</span></td><td>Verifies the PR's latest commit against its claims; output only as a Claude Artifact; never posted</td><td>Verifies <strong>every commit in the PR</strong> (or one commit) against its claims and the project's context; Artifact when available, otherwise Markdown in chat and <code>.nexus/reviews/</code>; posts the review to GitHub (<code>gh pr review</code>) only after your yes on the exact text</td><td>developer, devops, data</td></tr>
+        <tr><td><code>/database-review</code>, <code>/deployment-review</code>, <code>/performance-review</code>, <code>/monitoring-review</code></td><td><span class="tag chg">changed</span></td><td>Reviewer skills with their own copy of the checklist (it had drifted from the agents'); could start on their own ("use proactively")</td><td>Only when you ask; hand off to their agent (one checklist), with the project's context and the graphify graph</td><td>developer, devops, data</td></tr>
       </tbody>
     </table>
 
@@ -349,7 +358,7 @@
         <tr><td><code>database-reviewer</code>, <code>deployment-reviewer</code>, <code>performance-reviewer</code>, <code>monitoring-reviewer</code></td><td><span class="tag chg">changed</span></td><td>"MUST BE USED … use proactively"; could write and edit files</td><td>Read-only (no Write/Edit); run when a review is asked for; read the project's context and the graphify graph; the deployment reviewer reviews against the platform document — a departure from it is critical, a change that needs an open choice is high</td></tr>
         <tr><td><code>pr-verifier</code></td><td><span class="tag chg">changed</span></td><td>Verifies one commit</td><td>Verifies a range — every commit of a PR — with the project's context and the graphify graph</td></tr>
         <tr><td>On OpenCode and Codex</td><td><span class="tag chg">changed</span></td><td>OpenCode agents named by file (<code>database-reviewer</code>) while skills called <code>database</code>; read-only lost on both</td><td>One name everywhere (the file name). OpenCode: edits denied in each reviewer's <code>permissions</code> (measured on OpenCode 2.2.5). Codex has no per-agent read-only setting, so each reviewer's instructions start with "Read-only"</td></tr>
-        <tr><td>Which roles get them</td><td><span class="tag chg">changed</span></td><td>Every project</td><td>Developers only; product, architect and designer clones get no agents</td></tr>
+        <tr><td>Which roles get them</td><td><span class="tag chg">changed</span></td><td>Every project</td><td>Developer, DevOps and data clones get all six; product, architect and designer clones get none</td></tr>
       </tbody>
     </table>
 
@@ -357,29 +366,29 @@
     <table>
       <thead><tr><th>Command</th><th></th><th>v3</th><th>v4</th></tr></thead>
       <tbody>
-        <tr><td><code>nexus init</code></td><td><span class="tag chg">changed</span></td><td>Skills, agents, MCP config, docs/knowledge folders, graphify hook</td><td>Plus: <code>--role</code>; <code>--role devops | data</code> writes the repo's own checks (OpenTofu, kustomize, Helm, dbt, SQL, notebooks) into <code>AGENTS.md</code> → <code>## Commands</code> when it has none; the three per-project guides; <code>.gitignore</code> / <code>.graphifyignore</code> lines; <code>.pre-commit-config.yaml</code> with the commitizen commit-message check, installed in this clone; <code>.claude/settings.json</code> approves the nexus MCP server and tools; <code>.nexus/manifest.json</code></td></tr>
-        <tr><td><code>nexus sync</code></td><td><span class="tag chg">changed</span></td><td>Replaces built-in skills and agents with the latest</td><td>Same, plus: backs up a built-in you edited (<code>.nexus/backup/</code>); removes files nexus no longer ships only if unedited; follows the clone's role; moves MCP configs to the CLI's channel; puts back a deleted <code>.mcp.json</code>; installs the commit check where the config exists. <strong>Adds no new project files</strong> (guides, BRD/PRD templates, CODEOWNERS template, <code>.pre-commit-config.yaml</code>) — it lists the missing ones; <code>nexus sync --add-missing</code> adds them</td></tr>
-        <tr><td><code>nexus doctor</code></td><td><span class="tag chg">changed</span></td><td>Tools, skills, agents, MCP config, graph</td><td>Plus: the version and role the clone was synced with, the commit check, TypeSafe, whether git steps ask first, and same-named copies in <code>~/.claude/commands/</code> or <code>~/.claude/skills/</code> that would run instead of the project's</td></tr>
+        <tr><td><code>nexus init</code></td><td><span class="tag chg">changed</span></td><td>Skills, agents, MCP config, docs/knowledge folders, graphify hook</td><td>Plus: <code>--role</code>; <code>--role devops | data</code> writes the repo's own checks (OpenTofu, kustomize, Helm, dbt, SQL, notebooks) into <code>AGENTS.md</code> → <code>## Commands</code> when it has none, and so does <code>--role developer</code> in a repo that already has an app (ruff and pytest; a <code>package.json</code>'s lint, type-check, test and build scripts) — it then says <code>/evaluate</code>, not <code>/scaffold</code>; the three per-project guides; <code>.gitignore</code> / <code>.graphifyignore</code> lines; <code>.pre-commit-config.yaml</code> with the commitizen commit-message check, installed in this clone; <code>.claude/settings.json</code> approves the nexus MCP server and tools; <code>.nexus/manifest.json</code>; <code>--role</code> left out keeps the checkout's recorded role, and a different one switches it (the old role's unedited files removed, edited ones kept and named); puts back a deleted <code>.mcp.json</code>; the closing hint names the role's own first command (<code>/brd</code>, <code>/architect &lt;app&gt;</code>, <code>/design &lt;app&gt;</code>, <code>/scaffold</code>; <code>/evaluate</code> when Day 0 is already built)</td></tr>
+        <tr><td><code>nexus sync</code></td><td><span class="tag chg">changed</span></td><td>Replaces built-in skills and agents with the latest</td><td>Same, plus: backs up a built-in you edited (<code>.nexus/backup/</code>); removes files nexus no longer ships only if unedited; follows the clone's role; moves MCP configs to the CLI's channel; puts back a deleted <code>.mcp.json</code>; installs the commit check where the config exists, and repairs a hook whose Python is gone (it survives <code>uv cache clean</code>). <strong>Adds no new project files</strong> (guides, BRD/PRD templates, CODEOWNERS template, <code>.pre-commit-config.yaml</code>) — it lists the missing ones; <code>nexus sync --add-missing</code> adds them</td></tr>
+        <tr><td><code>nexus doctor</code></td><td><span class="tag chg">changed</span></td><td>Tools, skills, agents, MCP config, graph</td><td>Plus: the version and role the clone was synced with, the commit check (it runs the hook for real: ✗ "broken in this clone" → <code>nexus sync</code>), a <code>.mcp.json</code> whose server can't be installed, the graph shown as "not used" for product, architect and designer, TypeSafe, whether git steps ask first, and same-named copies in <code>~/.claude/commands/</code> or <code>~/.claude/skills/</code> that would run instead of the project's</td></tr>
         <tr><td><code>nexus update</code></td><td><span class="tag chg">changed</span></td><td>Newest stable from PyPI</td><td>On a pre-release: the next pre-release, then stable at 4.0.0; on a git install: the newest commit of its branch</td></tr>
-        <tr><td><code>nexus channel</code></td><td><span class="tag new">new</span></td><td>—</td><td><code>show | v4 | stable</code> — switches the CLI and the project together</td></tr>
+        <tr><td><code>nexus channel</code></td><td><span class="tag new">new</span></td><td>—</td><td><code>show | v4 | stable</code> (<code>--project</code>/<code>-p</code> names the project) — switches the CLI and the project together</td></tr>
         <tr><td><code>nexus skill / rule / agent add | list</code></td><td><span class="tag">same</span></td><td>Custom skills, rules, agents</td><td>Same</td></tr>
       </tbody>
     </table>
 
     <h2 id="mcp">MCP Tools</h2>
-    <p>v3 has 4, v4 has 9.</p>
+    <p>v3 has 4, v4 has 10.</p>
     <table>
       <thead><tr><th>MCP tool</th><th></th><th>v3</th><th>v4</th></tr></thead>
       <tbody>
-        <tr><td><code>ingest_architecture_doc</code></td><td><span class="tag chg">changed</span></td><td>Reads the architecture doc</td><td>Follows the project's guide; stack from Choice lines only; one module at a time; returns the epics; reads only the newest version of a doc (<code>-v2.0</code> replaces <code>-v1.0</code>, so their Choice lines aren't merged); checks the platform document against its own sections</td></tr>
-        <tr><td><code>load_platform</code></td><td><span class="tag new">new</span></td><td>—</td><td>Reads the platform document: each area's choice and state (decided, partly decided, open), Prescribed or Decision and its source, the environments, open questions with owners; <strong>departures</strong> — files in the repo for a tool the document doesn't name (a GitHub Actions workflow when it says GitLab CI, Terraform where it says none, Flux where it says Argo CD); problems for the architect (rules P1–P5); and the <strong>blockers</strong>, each with who clears it</td></tr>
-        <tr><td><code>load_task</code></td><td><span class="tag chg">changed</span></td><td>Loads a task row</td><td>Finds a task by its ID alone; reads any header case; every result has a <code>status</code>; returns <code>trace_ids</code></td></tr>
-        <tr><td><code>resolve_package_versions</code></td><td><span class="tag chg">changed</span></td><td>Current package versions</td><td>Same, in a worker thread so it doesn't block the other tools</td></tr>
-        <tr><td><code>generate_project_rules</code></td><td><span class="tag chg">changed</span></td><td>Writes an AGENTS.md skeleton; no command used it</td><td><code>/scaffold</code> starts AGENTS.md from it; the skeleton has Commands, Structure, Design system and the git rules</td></tr>
+        <tr><td><code>ingest_architecture_doc</code></td><td><span class="tag chg">changed</span></td><td>Reads the architecture doc</td><td>Follows the project's guide; stack from Choice lines only; one module at a time; returns the epics; reads only the newest version of a doc (<code>-v2.0</code> replaces <code>-v1.0</code>, so their Choice lines aren't merged); checks the platform document against its own sections; reports an epic ID used in two ADR files (A9); <code>save_summary</code> off by default</td></tr>
+        <tr><td><code>load_platform</code></td><td><span class="tag new">new</span></td><td>—</td><td>Reads the platform document: each area's choice and state (decided, partly decided, open), Prescribed or Decision and its source, the environments, open questions with owners; <strong>departures</strong> — files in the repo for a tool the document doesn't name (a GitHub Actions workflow when it says GitLab CI, Terraform where it says none, Flux where it says Argo CD); problems for the architect (rules P1–P5 — among them an empty Environments cell, an open question that doesn't say what it blocks, an <code>OQ-P</code> cited but never defined, two Types in one area); and the <strong>blockers</strong>, each with who clears it</td></tr>
+        <tr><td><code>load_task</code></td><td><span class="tag chg">changed</span></td><td>Loads a task row</td><td>Finds a task by its ID alone; reads any header case; every result has a <code>status</code> — a task ID used twice is <code>ambiguous</code>, and an empty, <code>.xlsx</code> or semicolon file says why it can't be read; returns <code>trace_ids</code></td></tr>
+        <tr><td><code>resolve_package_versions</code></td><td><span class="tag chg">changed</span></td><td>Current package versions</td><td>Same, in a worker thread so it doesn't block the other tools; resolves for the target Python (from the hint, <code>.python-version</code> or <code>requires-python</code>) and prefers the project's lock tool, then uv, then pip</td></tr>
+        <tr><td><code>generate_project_rules</code></td><td><span class="tag chg">changed</span></td><td>Writes an AGENTS.md skeleton; no command used it</td><td><code>/scaffold</code> starts AGENTS.md from it; the skeleton has Commands, Structure, Design system and the git rules; keeps an existing <code>coding-standards.md</code> and builds around an <code>AGENTS.md</code> that has only <code>## Commands</code>; the stack catalog adds Jupyter, DuckDB, Polars, Metabase, Apache Superset, Looker, Power BI, Tableau, Great Expectations and Soda</td></tr>
         <tr><td><code>next_task</code></td><td><span class="tag new">new</span></td><td>—</td><td>The task board: ready tasks (To Do, every dependency Done) in priority order, what waits on what, who has what in progress; a note after a dependency ID — <code>BOOK-003 (creates booking/services.py)</code> — is ignored</td></tr>
-        <tr><td><code>set_task_status</code></td><td><span class="tag new">new</span></td><td>—</td><td>Sets one task's STATUS (and ASSIGNEE); only that row changes, nothing is committed</td></tr>
-        <tr><td><code>ingest_design_export</code></td><td><span class="tag new">new</span></td><td>—</td><td>Reads HTML frames, tokens and code exports (folder or zip); keeps screen IDs (<code>DES-001</code>) stable — through <code>design.json</code>, or an ID the frame names in its file name or <code>&lt;title&gt;</code>; drops trace IDs whose requirement is gone</td></tr>
-        <tr><td><code>record_change_request</code></td><td><span class="tag new">new</span></td><td>—</td><td>From the git diff of <code>docs/</code>: which requirement, ADR and screen IDs changed, and the task rows they affect. A new doc version is compared with the one it replaces; a second run for the same CR adds to its record</td></tr>
+        <tr><td><code>set_task_status</code></td><td><span class="tag new">new</span></td><td>—</td><td>Sets one task's STATUS (and ASSIGNEE, when the file has that column — otherwise <code>assignee_not_written</code>); only that row changes, nothing is committed</td></tr>
+        <tr><td><code>ingest_design_export</code></td><td><span class="tag new">new</span></td><td>—</td><td>Reads HTML frames, tokens and code exports (folder or zip); keeps screen IDs (<code>DES-001</code>) stable — through <code>design.json</code>, or an ID the frame names in its file name or <code>&lt;title&gt;</code>; drops trace IDs whose requirement is gone; keeps a screen's ID when its frame is renamed (<code>screen_changes</code>); checks the PRD's stories and requirements for a screen (D2; a <code>No screen:</code> line exempts), breakpoints (D6) and assets (D8)</td></tr>
+        <tr><td><code>record_change_request</code></td><td><span class="tag new">new</span></td><td>—</td><td>From the git diff of <code>docs/</code>: which requirement, ADR and screen IDs changed, and the task rows they affect. A new doc version is compared with the one it replaces; a second run for the same CR adds to its record; also records screen, ADR and epic edits made alongside requirement changes (<code>related_ids</code>) and platform-document changes (<code>platform_areas</code>), lists edited lines that cite no ID (<code>untraced_changes</code>), and ignores line-ending re-saves</td></tr>
         <tr><td><code>trace_tasks</code></td><td><span class="tag new">new</span></td><td>—</td><td>Fills the <code>TRACE_IDS</code> column — changing only those cells (headers, other columns and line ends stay as they were); lists the rows a change request affects</td></tr>
         <tr><td>TypeSafe judgments</td><td><span class="tag new">new</span></td><td>—</td><td>With <code>TYPESAFE_API_KEY</code> set, asks TypeSafe where nexus would otherwise guess from keywords; without it, nothing is sent</td></tr>
       </tbody>
@@ -421,6 +430,7 @@
 
     <h2 id="both">v3 and v4 on One Machine</h2>
     <ul>
+      <li><strong>Upgrading a 3.x project</strong> (at 4.0.0): <code>nexus update --sync</code> in it, <code>nexus sync</code> in each other project. Every built-in is replaced, the old copy saved in <code>.nexus/backup/&lt;time&gt;/</code> (<code>git diff</code> shows your edits); <code>nexus sync --add-missing</code> adds the guides, templates and commit check; a committed <code>.claude/</code> stays in git. Task CSVs need <code>USER_STORY</code> and <code>ACCEPTANCE_CRITERIA</code> columns (3.x read files without them). Tested 2026-12-04: 3.2.1 → 4.0.0 with Claude Code, OpenCode and Codex projects.</li>
       <li><code>nexus</code> stays v3 and <code>nexus4</code> runs the preview; installing one doesn't touch the other.</li>
       <li>A project uses the version that last ran <code>init</code> or <code>sync</code> in it — <code>nexus4 doctor</code> shows it ("Project synced by").</li>
       <li><strong>Copies in <code>~/.claude/commands/</code> run instead of the project's.</strong> Measured on 2026-11-24:
@@ -484,6 +494,103 @@
       var saved = 'all';
       try { saved = localStorage.getItem('nexus-training-role') || 'all'; } catch (e) {}
       pick(bar.querySelector('[data-role="' + saved + '"]') ? saved : 'all');
+    })();
+  </script>
+  <!-- nexus: the sidebar follows the scroll -->
+  <style>nav a.active { color: var(--cyan); font-weight: 700; }
+    nav { padding-top: 0 !important; }
+    nav > .nav-logo { position: sticky; top: -1rem; z-index: 2; margin: 0 -1.25rem 0.25rem; padding: 2rem 1.25rem 0.5rem; background: var(--bg); }
+    nav > .nav-logo a { color: inherit; text-decoration: none; display: block; }
+    nav > .nav-logo pre.mini-logo { margin: 0; padding: 0; border: 0; background: none; color: var(--cyan); font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; font-size: 5.4px; font-weight: normal; line-height: 1.1; white-space: pre; overflow: visible; }
+    body > nav { width: var(--nav-w, 220px); }
+    .nav-resize { position: fixed; top: 0; bottom: 0; left: calc(var(--nav-w, 220px) - 4px); width: 8px; cursor: col-resize; z-index: 25; touch-action: none; outline: none; }
+    .nav-resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: transparent; transition: background 0.15s; }
+    .nav-resize:hover::after, .nav-resize:focus-visible::after, .nav-resize.dragging::after { background: var(--cyan); }
+    body.nav-resizing { cursor: col-resize; user-select: none; }
+    @media (max-width: 640px) { .nav-resize { display: none; } }
+  </style>
+  <script>
+    // Sidebar: highlight the link of the section being read, and keep it in view in the sidebar.
+    (function () {
+      var nav = document.querySelector('body > nav, nav');
+      if (!nav) return;
+      var here = location.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
+      var seen = [], items = [];
+      nav.querySelectorAll('a[href*="#"]').forEach(function (a) {
+        var href = a.getAttribute('href'), i = href.indexOf('#'), path = href.slice(0, i).replace(/\.html$/, '').replace(/\/$/, '');
+        if (path && path !== here) return;
+        var el = document.getElementById(decodeURIComponent(href.slice(i + 1)));
+        if (!el || seen.indexOf(el) >= 0) return;           // several links to one section: the first one lights up
+        seen.push(el); items.push({ a: a, el: el });
+      });
+      if (!items.length) return;
+      var current = null;
+      function update() {
+        var best = null, bestTop = -Infinity;
+        items.forEach(function (x) {
+          if (!x.el.getClientRects().length) return;          // in a hidden tab
+          var top = x.el.getBoundingClientRect().top;
+          if (top <= 120 && top >= bestTop - 2) { best = x; bestTop = top; }   // a tie goes to the later, more specific link
+        });
+        if (!best) best = items.filter(function (x) { return x.el.getClientRects().length; })[0] || null;
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+          var vis = items.filter(function (x) { return x.el.getClientRects().length && x.el.getBoundingClientRect().top < window.innerHeight; });
+          if (vis.length) best = vis[vis.length - 1];
+        }
+        if (best === current) return;
+        if (current) current.a.classList.remove('active');
+        current = best;
+        if (!current) return;
+        current.a.classList.add('active');
+        if (nav.scrollHeight > nav.clientHeight) {             // the sidebar scrolls on its own: keep the link in it
+          var r = current.a.getBoundingClientRect(), n = nav.getBoundingClientRect();
+          var lg = nav.querySelector('.nav-logo'), t = n.top + 48;   // below the logo pinned at the top
+          if (lg) t = Math.max(t, lg.getBoundingClientRect().bottom + 24);
+          if (r.top < t) nav.scrollTop -= t - r.top;
+          else if (r.bottom > n.bottom - 48) nav.scrollTop += r.bottom - n.bottom + 48;
+        }
+      }
+      var queued = false;
+      function onScroll() { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; update(); }); } }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      window.addEventListener('hashchange', onScroll);
+      document.addEventListener('click', function () { setTimeout(update, 50); });   // tabs (changelog) change what is visible
+      update();
+    })();
+  </script>
+  <script>
+    // Sidebar width: drag its right edge (or focus it and use the arrow keys); double-click resets. Saved for every page.
+    (function () {
+      var nav = document.querySelector('body > nav');
+      if (!nav) return;
+      var root = document.documentElement, KEY = 'nexus-nav-width';
+      var h = document.createElement('div');
+      h.className = 'nav-resize'; h.tabIndex = 0;
+      h.title = 'Drag to resize the sidebar · double-click to reset';
+      h.setAttribute('role', 'separator'); h.setAttribute('aria-orientation', 'vertical'); h.setAttribute('aria-label', 'Resize the sidebar');
+      document.body.appendChild(h);
+      function width() { return nav.getBoundingClientRect().width; }
+      function set(w) { w = Math.max(180, Math.min(480, Math.round(w))); root.style.setProperty('--nav-w', w + 'px'); return w; }
+      function save(w) { try { localStorage.setItem(KEY, String(w)); } catch (e) {} }
+      h.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); h.setPointerCapture(e.pointerId);
+        h.classList.add('dragging'); document.body.classList.add('nav-resizing');
+        function move(ev) { set(ev.clientX); }
+        function up(ev) {
+          h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up);
+          h.classList.remove('dragging'); document.body.classList.remove('nav-resizing');
+          save(set(ev.clientX));
+        }
+        h.addEventListener('pointermove', move); h.addEventListener('pointerup', up);
+      });
+      h.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' ? 20 : e.key === 'ArrowLeft' ? -20 : 0;
+        if (d) { e.preventDefault(); save(set(width() + d)); }
+      });
+      h.addEventListener('dblclick', function () {
+        root.style.removeProperty('--nav-w'); try { localStorage.removeItem(KEY); } catch (e) {}
+      });
     })();
   </script>
 </body>

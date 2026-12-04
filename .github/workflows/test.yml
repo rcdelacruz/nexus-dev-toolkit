@@ -2,11 +2,11 @@ name: Tests
 
 on:
   push:
-    branches: [main, v4]
+    branches: [main, v4-preview]
     paths-ignore:
       - 'public/**'
   pull_request:
-    branches: [main, v4]
+    branches: [main, v4-preview]
     paths-ignore:
       - 'public/**'
   workflow_call:
