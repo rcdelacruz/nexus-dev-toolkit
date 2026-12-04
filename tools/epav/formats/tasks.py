@@ -108,6 +108,9 @@ def read_tasks(path: Path) -> TaskFile:
     """Read a task file in any header style. Never raises on odd headers; reports them."""
     data = Path(path).read_bytes()
     text, encoding = decode(data)
+    if data.startswith(b"PK\x03\x04") or b"\x00" in data[:4096]:
+        # say what the file is before csv reads it: Python 3.10's csv stops on a NUL byte ("line contains NUL")
+        return TaskFile(Path(path), {}, [], [], list(REQUIRED), _not_a_csv(data, text, []), encoding, "")
     reader = csv.DictReader(io.StringIO(text))
     headers = reader.fieldnames or []
     header_map: dict[str, str] = {}

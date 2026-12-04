@@ -219,8 +219,8 @@ def test_global_copies_are_reported(tmp_path, monkeypatch):
     (home / "commands" / "commit.md").write_text("# v3 /commit")
     monkeypatch.setattr(nexus_cli, "_GLOBAL_CLAUDE_DIR", home)
     proj = tmp_path / "p"; proj.mkdir()
-    r = runner.invoke(app, ["init", str(proj), "--graph-backend", "none"])
-    flat = " ".join(r.output.split())                           # rich wraps long lines
+    r = runner.invoke(app, ["init", str(proj), "--graph-backend", "none"], env={"COLUMNS": "400"})
+    flat = " ".join(r.output.split())                           # rich wraps long lines (CI's temp paths are longer)
     assert "commands/: commit (1) — same names as this project's commands" in flat, r.output
     d = runner.invoke(app, ["doctor", str(proj)], env={"COLUMNS": "400"}).output
     assert "Global command copies" in d and "commands/: commit (1)" in d
