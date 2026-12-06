@@ -126,7 +126,7 @@ Keep requirements out of `arch-docs/`: `ingest_architecture_doc` scans that fold
 
 ### 5. Start Day 0
 
-The tech lead, once, after the requirements, architecture and screens are merged: open the project in Claude Code and type `/scaffold`. It reviews the docs (EVALUATE) and stops; reply **go** and it writes the blueprint (PLAN) and stops again; reply **go** and it writes the code and checks it (APPLY, VALIDATE). Reply **go** — typing `/plan` or `/apply` starts the developer's own commands. It never commits: review with `git status` / `git diff`, then `/commit` and `/create-pr`.
+The tech lead, once, after the requirements, architecture and screens are merged (no screens for an API, service or worker with no UI): open the project in Claude Code and type `/scaffold`. On a repo that already has an app it stops: start with `/evaluate` there. It reviews the docs (EVALUATE) and stops; reply **go** and it writes the blueprint (PLAN) and stops again; reply **go** and it writes the code and checks it (APPLY, VALIDATE). Reply **go** — typing `/plan` or `/apply` starts the developer's own commands. It never commits: review with `git status` / `git diff`, then `/commit` and `/create-pr`.
 
 ### 6. Build the knowledge graph
 
@@ -200,7 +200,7 @@ A client change goes through `/change-request`: the docs change first, then only
 
 ### Day 0 — `/scaffold` (once per project)
 
-A working app from the requirements, architecture and screens: the stack from the architecture's Choice lines, a mock sign-in per role, every screen on mock data, the design system, `AGENTS.md`, Docker and CI — zero external dependencies.
+A working app from the requirements, architecture and screens: the stack from the architecture's Choice lines, a mock sign-in per role, every screen on mock data, the design system, `AGENTS.md`, Docker and CI — zero external dependencies. With no UI (an API, a service, a worker) there are no screens: every endpoint answers from mock data, with a mock token per role. Only for a new app — on a repo that already has one, `/scaffold` stops and the work starts with `/evaluate`.
 
 ### Day 1 — EPAV (every task)
 
