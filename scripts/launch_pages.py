@@ -129,6 +129,12 @@ def launch(text: str, name: str, version: str, host: str, ref: str) -> str:
     if name == "workflow.html":
         text = text.replace("This diagram is nexus 3, the stable release. For nexus 4 —", "This diagram is nexus 3. For nexus 4 —")
         text = text.replace("the v4 preview's /scaffold", "v4's /scaffold")
+    if name == "docs.html":
+        # Uninstall: the preview alias is gone at launch, and PyPI then has an `nexus uninstall`
+        text = sub(text, r'\s*<div class="step-desc">Ran the preview as <code>nexus4</code>\? There is nothing to uninstall:.*?</div>', "", re.S)
+        text = text.replace("uvx --from 'git+https://github.com/rcdelacruz/nexus-dev-toolkit@v4-preview' nexus uninstall",
+                            "uvx --from nexus-dev-toolkit nexus uninstall")
+        text = sub(text, r"\s*For the <code>nexus4</code> alias, delete its line from your shell profile\.", "")
     text = merge_v4(text, name)
     # every other mention, then where downloads and example links point
     text = sub(text, r"\bnexus4\b", "nexus")
