@@ -275,6 +275,8 @@ nexus update                      # update the CLI itself; asks whether to also 
 nexus update --sync               # skip the prompt, always sync the current project's skills/agents too
 nexus sync                        # sync built-in skills & agents to latest (custom files untouched)
 nexus doctor                      # validate project setup
+nexus uninstall --dry-run         # what nexus uninstall would remove, and what you'd delete by hand
+nexus uninstall                   # remove nexus from this checkout (asks first) — see Uninstalling
 
 nexus skill list                  # list all skills in .claude/commands/
 nexus skill add my-review         # create a custom skill
