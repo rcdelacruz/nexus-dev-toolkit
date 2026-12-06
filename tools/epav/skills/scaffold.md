@@ -4,7 +4,8 @@
 
 Generates a complete production-grade scaffold from the architecture document and the design export
 (HTML frames + tokens, optionally a code export — any UI stack, not only React).
-Output: infrastructure + design system + UI shell + AGENTS.md + knowledge/.
+Output: infrastructure + design system + UI shell + AGENTS.md + knowledge/. A product with no UI (an API, a
+service, a worker) has no designs: it gets an API shell instead — see **No UI** below.
 
 **Goal: structure and standards, not live integrations.**
 Day 0 prepares developers to follow golden paths and best practices from the very start.
@@ -13,7 +14,7 @@ Real auth providers, live databases, and external service integrations are Day 1
 - No business logic. No API wiring. No placeholder pages.
 - **Auth = mock only** — login form redirects to dashboard, no real provider calls (no Supabase Auth, no NextAuth, no OAuth). Real auth is wired in Day 1.
 - **Data = mock only** — all components use local mock data, no live DB queries.
-- **Actions = mock only** — every form and button answers with the frame's success or error state from the mock data and saves nothing. Day 0 is a working app on mock data, never a set of empty shells.
+- **Actions = mock only** — every form and button answers with the frame's success or error state from the mock data and saves nothing (no UI: every endpoint answers with its documented response from the mock data). Day 0 is a working app on mock data, never a set of empty shells.
 - **No external service dependency** — the project must build and run without any credentials or services configured.
 - The install + dev command must work out of the box — use the stack's row in **Ecosystem reference** below.
 
@@ -56,12 +57,27 @@ Nexus is stack-agnostic: use the row for the stack the arch doc prescribes. If t
 
 Start from the team's latest work: `git fetch -q origin` (skip it when `git remote` prints nothing); if `git rev-list --count HEAD..origin/main` is above 0, say how many commits behind the user is and that they should pull `main` first (`git switch main && git pull`) — then wait for them.
 
+**Only for a repo with no app yet.** /scaffold builds a new app; on an existing one it would write a second app over
+the first. Run:
+
+```bash
+git ls-files | grep -Ev '^docs/|(^|/)(node_modules|\.venv|venv|vendor|target)/' \
+  | grep -E '(^|/)(pyproject\.toml|setup\.py|requirements\.txt|package\.json|go\.mod|Cargo\.toml|pom\.xml|build\.gradle(\.kts)?|Gemfile|composer\.json|mix\.exs|pubspec\.yaml|manage\.py|Package\.swift)$|\.(csproj|sln)$'
+```
+
+It prints nothing → go on. It prints a file → **stop**: name the files, say this repo already has an app, so Day 0 is
+done (or was never needed), and the work starts with `/evaluate` on a task — new screens there come from the designs
+for those screens. Go on only if the user says the listed file is not an app (e.g. a `package.json` that only holds
+repo tooling); a design export's `package.json` under `docs/designs/` is already left out above.
+
 Before running /scaffold:
 1. Requirements in `docs/requirements/` (the product's BRD/PRD) and the architecture document in
    `docs/arch-docs/<app>/` with its epic ADR files (ideally written with `/architect`).
 2. Designs in `docs/designs/<app>/` — folder or .zip. **`/design` is optional:** designers who use
    Claude Design (Claude Desktop) or Figma Make just copy the exported files there and commit.
-   `design.json` exists only if `/design` ran; you don't need it.
+   `design.json` exists only if `/design` ran; you don't need it. **No UI** (the requirements and the architecture name
+   no screen and the Choice lines no frontend): no designs — skip this and step 4, and follow **No UI** below. Screens
+   in the requirements but no designs is not "no UI": stop and ask the designer.
 3. Run: `ingest_architecture_doc` MCP tool with `module=<app>`, `save_summary=true` (it writes
    `knowledge/rules/arch-summary.md`, which `generate_project_rules` reads in "3. AGENTS.md"). Use its `stack` — taken from the
    doc's **Choice** lines — and its `epics`. If `stack_source` is `mentions`, the doc records no
@@ -74,6 +90,33 @@ Before running /scaffold:
    No `design.json` yet → run it once more with `write=true`: that fixes each screen's DES ID, so the
    IDs the scaffold and the dev tasks use don't shift when the designer adds a frame later. Say so —
    `design.json` goes into the scaffold's pull request for the designer to review.
+
+---
+
+## No UI — an API, a service or a worker
+
+When prerequisite 2 found no UI, Day 0 is still a **working** service on mock data. Everything in this file applies
+except what is about screens and designs; these replace it:
+
+- **EVALUATE** — instead of the design points 7–10: 7. every endpoint (or queue message / job) the architecture names,
+  with its request and response shape; 8. which role may call each; 9. the error format for 400, 401, 403, 404 and 409;
+  10. the API description the stack produces (OpenAPI for HTTP APIs). An endpoint the architecture leaves without a
+  shape is a gap for the architect, not something to invent.
+- **PLAN 2. API SHELL** (instead of UI SHELL) — every endpoint from 7. with typed request and response models, the mock
+  data module it answers from, and the mock auth below.
+- **APPLY 2. API shell** (instead of UI shell):
+  - Every endpoint answers with its documented status and shape from one mock data module (the tasks delete it piece
+    by piece). Writes validate their input and answer success or the error format **without saving**. A worker runs
+    each job on a mock input and returns or logs its documented result.
+  - **Mock auth per role:** `Authorization: Bearer mock-<role>` (or the stack's equivalent) is that role. No token →
+    401, another role → 403, both in the error format. No real provider, no JWT check.
+  - The API description is served or committed (FastAPI and NestJS make it; others: the stack's own generator).
+  - **Do NOT implement** still holds: no database writes, no external calls, no business rule beyond what the mock
+    data needs. The endpoints are the shell, not "real API endpoints".
+- **AGENTS.md** — no `## Design system`; `## Structure` names where each endpoint and its tests live.
+- **VALIDATE** — instead of the UI fidelity checks 11–18, the build gate calls every endpoint as each role with its
+  mock token and expects the documented status and shape, 401 without a token and 403 as a role that may not call
+  it, every error in the error format, and the API description listing every endpoint.
 
 ---
 
@@ -372,7 +415,7 @@ Review everything against the architecture doc AND the design frames.
 9. Are security headers and CORS configured?
 10. Is database connection pooling set up?
 
-**UI fidelity:**
+**UI fidelity** (no UI: the API checks in **No UI** instead):
 11. Do components match the design frames (each screen by its DES ID)?
 12. Responsive at 320px, 768px, 1024px, 1440px?
 13. All visual states render with placeholder data?

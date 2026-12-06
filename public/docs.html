@@ -1025,7 +1025,10 @@ docs/ knowledge/ .github/ .pre-commit-config.yaml .gitignore .nexus/   <span cla
 
     <p>Run once per project, by one person — usually the tech lead — before anyone starts feature work. Never re-run
       during Day 1. Produces a working app from the requirements, the architecture and the screens. No
-      business logic, no live integrations — a mock sign-in per role, every screen on mock data, zero external dependencies.</p>
+      business logic, no live integrations — a mock sign-in per role, every screen on mock data, zero external dependencies.
+      A product with no UI (an API, a service, a worker) needs no designs: Day 0 is then every endpoint answering from mock
+      data, with a mock token per role. On a repo that already has an app, <code>/scaffold</code> stops — start with
+      <code>/evaluate</code> there.</p>
 
     <div class="callout">
       Day 0's entry point is <code>/scaffold</code>, not <code>/evaluate</code> — it runs the same
@@ -1041,7 +1044,7 @@ docs/ knowledge/ .github/ .pre-commit-config.yaml .gitignore .nexus/   <span cla
         <div class="step-content">
           <div class="step-title">Place all reference documents in <code>docs/</code></div>
           <div class="step-desc">
-            <code>nexus init</code> already created the folders. Day 0 needs the requirements in <code>docs/requirements/</code>, the architecture in <code>docs/arch-docs/&lt;app&gt;/</code> with its ADR files (and the platform document) and the screens in <code>docs/designs/&lt;app&gt;/</code> — written and merged by the product owner, architect and designer. See
+            <code>nexus init</code> already created the folders. Day 0 needs the requirements in <code>docs/requirements/</code>, the architecture in <code>docs/arch-docs/&lt;app&gt;/</code> with its ADR files (and the platform document) and the screens in <code>docs/designs/&lt;app&gt;/</code> (none for a product with no UI) — written and merged by the product owner, architect and designer. See
             <a href="#docs-folder">The docs/ folder</a> for what goes where and which step reads it.
           </div>
         </div>
