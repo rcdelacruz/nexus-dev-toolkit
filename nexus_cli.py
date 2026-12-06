@@ -2058,6 +2058,406 @@ def doctor(
         raise typer.Exit(1)
 
 
+# ── uninstall ─────────────────────────────────────────────────────────────────
+# Removes what nexus set up in THIS checkout (the per-person tool folders and nexus's keys in merged configs).
+# Files the team shares through git (docs/, .gitignore, .pre-commit-config.yaml, AGENTS.md, the guides) and
+# anything on the computer (the CLI, uv's cache, ~/.claude copies) are listed with the command to remove them.
+
+def _drop_empty(container: dict, key: str) -> None:
+    if key in container and not container[key]:
+        del container[key]
+
+
+def _strip_hook(data: dict, entry: dict) -> bool:
+    """Remove nexus's exact PostToolUse entry. True if it was there."""
+    hooks = data.get("hooks")
+    post = hooks.get("PostToolUse") if isinstance(hooks, dict) else None
+    if not isinstance(post, list) or entry not in post:
+        return False
+    post.remove(entry)
+    _drop_empty(hooks, "PostToolUse")
+    _drop_empty(data, "hooks")
+    return True
+
+
+def _strip_mcp_json(data: dict) -> list[str]:
+    servers = data.get("mcpServers")
+    if not isinstance(servers, dict) or "nexus" not in servers:
+        return []
+    del servers["nexus"]
+    _drop_empty(data, "mcpServers")
+    return ["the nexus MCP server"]
+
+
+def _strip_claude_settings(data: dict) -> list[str]:
+    changes = []
+    enabled = data.get("enabledMcpjsonServers")
+    if isinstance(enabled, list) and "nexus" in enabled:
+        enabled.remove("nexus")
+        _drop_empty(data, "enabledMcpjsonServers")
+        changes.append("the nexus MCP server approval")
+    perms = data.get("permissions")
+    if isinstance(perms, dict):
+        allow = perms.get("allow")
+        if isinstance(allow, list) and any(a in ("mcp__nexus__*", "mcp__nexus") for a in allow):
+            perms["allow"] = [a for a in allow if a not in ("mcp__nexus__*", "mcp__nexus")]
+            _drop_empty(perms, "allow")
+            changes.append("the permission for nexus's MCP tools")
+        ask = perms.get("ask")
+        if isinstance(ask, list) and any(r in ask for r in _GIT_ASK_RULES):
+            perms["ask"] = [r for r in ask if r not in _GIT_ASK_RULES]
+            _drop_empty(perms, "ask")
+            changes.append("the ask-first rules for git commit, git push and gh pr")
+        _drop_empty(data, "permissions")
+    if _strip_hook(data, _CLAUDE_SETTINGS["hooks"]["PostToolUse"][0]):
+        changes.append("the graphify auto-update hook")
+    return changes
+
+
+def _strip_opencode_json(data: dict) -> list[str]:
+    changes = []
+    mcp = data.get("mcp")
+    if isinstance(mcp, dict):
+        servers = mcp.get("servers")
+        target = servers if isinstance(servers, dict) and "type" not in servers else mcp
+        if "nexus-mcp" in target:
+            del target["nexus-mcp"]
+            changes.append("the nexus MCP server")
+        if target is servers:
+            _drop_empty(mcp, "servers")
+        _drop_empty(data, "mcp")
+    perm = data.get("permission")
+    bash = perm.get("bash") if isinstance(perm, dict) else None
+    if isinstance(bash, dict) and any(bash.get(c) == "ask" for c in _GIT_ASK_COMMANDS):
+        for c in _GIT_ASK_COMMANDS:
+            if bash.get(c) == "ask":
+                del bash[c]
+        _drop_empty(perm, "bash")
+        _drop_empty(data, "permission")
+        changes.append("the ask-first rules for git commit, git push and gh pr")
+    rules = data.get("permissions")
+    if isinstance(rules, list):
+        ours = [r for r in rules if isinstance(r, dict) and r.get("action") == "shell"
+                and r.get("resource") in _GIT_ASK_COMMANDS and r.get("effect") == "ask"]
+        if ours:
+            data["permissions"] = [r for r in rules if r not in ours]
+            _drop_empty(data, "permissions")
+            changes.append("the ask-first rules for git commit, git push and gh pr")
+    return changes
+
+
+def _strip_codex_hooks(data: dict) -> list[str]:
+    return ["the graphify auto-update hook"] if _strip_hook(data, _CODEX_HOOKS["hooks"]["PostToolUse"][0]) else []
+
+
+_TOML_TABLE = re.compile(r"^\s*\[\[?\s*([^\]]+?)\s*\]\]?\s*(#.*)?$")
+
+
+def _strip_codex_toml(text: str) -> tuple[str, list[str]]:
+    """Drop the [mcp_servers.nexus] table (and any sub-table of it) from .codex/config.toml, text-level."""
+    out, skip, found = [], False, False
+    for line in text.splitlines(keepends=True):
+        m = _TOML_TABLE.match(line)
+        if m:
+            name = m.group(1).replace('"', "").replace(" ", "")
+            skip = name == "mcp_servers.nexus" or name.startswith("mcp_servers.nexus.")
+            found = found or skip
+        if not skip:
+            out.append(line)
+    new = re.sub(r"\n{3,}", "\n\n", "".join(out)).strip("\n")
+    return (new + "\n" if new else ""), (["the nexus MCP server"] if found else [])
+
+
+def _commit_hooks_present(root: Path) -> list[str]:
+    """This clone's git hooks that run pre-commit (as `nexus init` installs them)."""
+    out = []
+    for hook in _hook_paths(root) or []:
+        try:
+            if hook.is_file() and "pre-commit" in hook.read_text(encoding="utf-8", errors="ignore"):
+                out.append(hook.name)
+        except OSError:
+            pass
+    return out
+
+
+def _nexus_added_ignores(path: Path) -> list[str]:
+    """Lines under the '# added by nexus' markers in a .gitignore (or the whole file if nexus created it)."""
+    if not path.is_file():
+        return []
+    lines, out, ours = path.read_text(encoding="utf-8", errors="ignore").splitlines(), [], False
+    for line in lines:
+        if line.strip() == "# added by nexus":
+            ours = True
+            continue
+        if not line.strip() or line.lstrip().startswith("#"):
+            ours = ours and bool(line.strip())
+            continue
+        if ours:
+            out.append(line.strip())
+    if not out:   # a .gitignore nexus created holds only its own lines, with no marker
+        known = {_pattern_key(d) for dirs in _TOOL_DIRS.values() for d in dirs} | {"graphify-out"}
+        plain = [l.strip() for l in lines if l.strip() and not l.lstrip().startswith("#")]
+        if plain and all(_pattern_key(l) in known for l in plain):
+            out = plain
+    return out
+
+
+def _uninstall_plan(root: Path) -> dict:
+    """Everything `nexus uninstall` would do in root, and everything it leaves. Changes nothing."""
+    old = channel.load_manifest(root)
+    shipped = _builtin_files(root, "developer")          # developer gets every command and agent
+    remove, edited = [], []
+    for rel in sorted(set(old.files) | set(shipped)):
+        p = root / rel
+        if not p.is_file():
+            continue
+        try:
+            text = p.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            edited.append(rel)
+            continue
+        if (rel in old.files and channel.sha(text) == old.files[rel]) or shipped.get(rel) == text:
+            remove.append(rel)
+        else:
+            edited.append(rel)
+
+    configs = []   # (rel, new text or None to delete the file, what is removed)
+    for rel, strip in ((".mcp.json", _strip_mcp_json), (".claude/settings.json", _strip_claude_settings),
+                       ("opencode.json", _strip_opencode_json), (".codex/hooks.json", _strip_codex_hooks)):
+        p = root / rel
+        if not p.is_file():
+            continue
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+        except Exception:
+            data = None
+        if not isinstance(data, dict):
+            if _has_mcp_entry(p) or "nexus" in p.read_text(encoding="utf-8", errors="ignore"):
+                configs.append((rel, "", ["UNREADABLE"]))
+            continue
+        changes = strip(data)
+        if changes:
+            empty = not data or set(data) <= {"$schema"}
+            configs.append((rel, None if empty else json.dumps(data, indent=2) + "\n", changes))
+    toml = root / ".codex" / "config.toml"
+    if toml.is_file():
+        new, changes = _strip_codex_toml(toml.read_text(encoding="utf-8"))
+        if changes:
+            configs.append((".codex/config.toml", new or None, changes))
+
+    backups = root / channel.BACKUP_DIR
+    backup_files = sorted(str(f.relative_to(root)) for f in backups.rglob("*") if f.is_file()) if backups.is_dir() else []
+    nexus_dir = root / ".nexus"
+    bookkeeping = [str(f.relative_to(root)) for f in (nexus_dir / "manifest.json", nexus_dir / ".gitignore") if f.is_file()]
+
+    tool_dirs = sorted({d for dirs in _TOOL_DIRS.values() for d in dirs if (root / d).is_dir()})
+    tracked = [d for d in tool_dirs if any(r.startswith(d) for r in remove) and _tracked_in_git(root, d)]
+
+    guides_same, guides_edited = [], []
+    for rel, name in _GUIDES.items():
+        p, src = root / rel, _TEMPLATES_SRC / name
+        if p.is_file() and src.is_file():
+            (guides_same if p.read_text(encoding="utf-8", errors="ignore") == src.read_text(encoding="utf-8") else guides_edited).append(rel)
+
+    def no_files(d: str) -> bool:
+        return (root / d).is_dir() and not any(f.is_file() or f.is_symlink() for f in (root / d).rglob("*"))
+    candidates = [d for d in ["knowledge", "knowledge/prompts", *_KNOWLEDGE_DIRS, "docs", *_DOCS_DIRS] if no_files(d)]
+    empty_dirs = [d for d in candidates if not any(d.startswith(c + "/") for c in candidates)]   # the top one covers its children
+
+    return {"role": old.role, "version": old.nexus_version, "remove": remove, "edited": edited, "configs": configs,
+            "bookkeeping": bookkeeping, "backups": backup_files, "tracked": tracked, "guides_same": guides_same,
+            "guides_edited": guides_edited, "empty_dirs": empty_dirs}
+
+
+def _uninstall_leftovers(root: Path, plan: dict) -> list[tuple[str, list[str]]]:
+    """(what, [how to remove it / why it was left]) for everything nexus put here that uninstall doesn't delete."""
+    out: list[tuple[str, list[str]]] = []
+    unreadable = [rel for rel, _, ch in plan["configs"] if ch == ["UNREADABLE"]]
+    for rel in unreadable:
+        out.append((rel, [f"not valid JSON, so nexus didn't touch it — open it and delete the nexus entry by hand"]))
+    for rel in plan["edited"]:
+        out.append((rel, ["a nexus command, agent or rule you (or a nexus 3 upgrade) changed — kept so your edits aren't lost",
+                          f"delete it if you don't use it: rm {rel}"]))
+    if plan["backups"]:
+        out.append((".nexus/backup/", [f"{len(plan['backups'])} earlier copies of commands nexus sync replaced (your edits may be in them)",
+                                       "look through them, then: rm -rf .nexus"]))
+    ignored = _nexus_added_ignores(root / ".gitignore")
+    if ignored:
+        out.append((".gitignore", [f"nexus added: {', '.join(ignored)} (under '# added by nexus')",
+                                   "shared with the team through git; harmless to keep. Remove those lines only if the whole team stops using nexus"]))
+    if (root / ".graphifyignore").is_file():
+        out.append((".graphifyignore", ["nexus wrote it for graphify. Keep it while you use graphify; otherwise: rm .graphifyignore"]))
+    if (root / "graphify-out").is_dir():
+        out.append(("graphify-out/", ["the knowledge graph graphify built. graphify itself is a separate tool and stays installed",
+                                      "if you no longer want it: rm -rf graphify-out"]))
+    pre_commit = root / _PRE_COMMIT_CONFIG
+    if pre_commit.is_file() and "commitizen" in pre_commit.read_text(encoding="utf-8", errors="ignore"):
+        out.append((_PRE_COMMIT_CONFIG, ["the commit-message check (commitizen) nexus added; /scaffold may have added the formatter and linter to it",
+                                         "shared with the team through git — remove it only if the whole team agrees: git rm .pre-commit-config.yaml"]))
+    hooks = _commit_hooks_present(root)
+    if hooks:
+        out.append((f"git hooks in this clone ({', '.join(hooks)})", [
+            "installed by nexus init; they still check every commit message and run the checks in .pre-commit-config.yaml",
+            "to stop them in this clone: uvx pre-commit uninstall -t pre-commit -t commit-msg"]))
+    for rel in plan["guides_same"]:
+        out.append((rel, ["nexus's template, unchanged. Shared through git — delete it only if the team stops using nexus: git rm " + rel]))
+    for rel in plan["guides_edited"]:
+        out.append((rel, ["started from nexus's template and edited by your team — keep it unless you're sure: git rm " + rel]))
+    agents = root / "AGENTS.md"
+    if agents.is_file() and "## Commands" in agents.read_text(encoding="utf-8", errors="ignore"):
+        out.append(("AGENTS.md", ["its ## Commands section may have been written by nexus init or /scaffold. Other AI tools read this file too",
+                                  "it's your project's file now — edit or remove it yourself"]))
+    leftover_docs = [d for d in _DOCS_DIRS if (root / d).is_dir() and d not in plan["empty_dirs"]]
+    knowledge = root / "knowledge"
+    if leftover_docs or (knowledge.is_dir() and "knowledge" not in plan["empty_dirs"]):
+        out.append(("docs/ and knowledge/", ["your team's work (requirements, architecture, designs, task CSVs, rules) — never removed by nexus"]))
+    return out
+
+
+def _machine_leftovers(root: Path) -> list[tuple[str, list[str]]]:
+    """What stays on this computer after a project uninstall."""
+    shadows = _global_shadows(_BUILTIN_SKILLS)
+    # PyPI's newest stable has no uninstall until 4.0.0 is out, so a pre-release names the git branch (measured 2026-12-06)
+    later = ("uvx --from 'git+https://github.com/rcdelacruz/nexus-dev-toolkit@v4-preview' nexus uninstall"
+             if channel.is_prerelease(_VERSION) else "uvx --from nexus-dev-toolkit nexus uninstall")
+    out = [
+        ("other projects", ["nexus uninstall works on one checkout at a time. Run it in every other project before removing the CLI",
+                            f"(once the CLI is gone: {later})"]),
+        ("the nexus CLI", ["installed with uv:   uv tool uninstall nexus-dev-toolkit",
+                           "installed with pip:  pip uninstall nexus-dev-toolkit",
+                           "the nexus4 preview alias: delete the `alias nexus4=…` line from ~/.zshrc or ~/.bashrc, then open a new terminal"]),
+        ("uv's cache", ["the MCP server ran through uvx, which keeps nexus in uv's cache. uv cache clean nexus-dev-toolkit removes nexus's own package;",
+                        "the packages it depends on stay in uv's shared cache, which other tools use — uv cache prune removes the unused ones"]),
+    ]
+    if shadows:
+        out.append(("~/.claude copies", [f"{_shadow_summary(shadows)} — same names as nexus commands. nexus never writes there:",
+                                         "they were copied in by hand. Check they aren't your own, then delete them"]))
+    if os.environ.get("TYPESAFE_API_KEY"):
+        out.append(("TYPESAFE_API_KEY", ["set in your environment for nexus's TypeSafe checks — remove its export line from your shell profile if nothing else uses it"]))
+    out.append(("not touched", ["Claude Code, OpenCode, Codex, uv, graphify and codegraph — separate tools nexus may have offered to install"]))
+    return out
+
+
+def _print_leftovers(title: str, items: list[tuple[str, list[str]]]) -> None:
+    if not items:
+        return
+    console.print(f"  [bold]{title}[/bold]")
+    for what, lines in items:
+        console.print(f"  [yellow]·[/yellow]  [bold]{escape(what)}[/bold]")
+        for line in lines:
+            console.print(f"       {escape(line)}")
+    console.print()
+
+
+@app.command()
+def uninstall(
+    project_dir: str = typer.Argument(".", help="Project directory to remove nexus from"),
+    yes: bool = typer.Option(False, "--yes", "-y", help="Don't ask before removing."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Only show what would be removed and what you'd delete by hand."),
+) -> None:
+    """Remove nexus from this checkout: its unedited commands and agents, its MCP server and hooks, .nexus/.
+    Lists everything it leaves (team files, edited commands, the CLI itself) with the command to remove each."""
+    root = Path(project_dir).resolve()
+    if not root.is_dir():
+        console.print(f"  [red]✗[/red]  {escape(str(root))} is not a directory")
+        raise typer.Exit(1)
+    plan = _uninstall_plan(root)
+    configs = [c for c in plan["configs"] if c[2] != ["UNREADABLE"]]
+    to_do = plan["remove"] or configs or plan["bookkeeping"] or plan["empty_dirs"]
+    leftovers = _uninstall_leftovers(root, plan)
+
+    console.print(f"\n  [cyan]▶[/cyan]  nexus uninstall in [bold]{escape(str(root))}[/bold]"
+                  + (f" (set up by nexus {plan['version']}, role {plan['role']})" if plan["version"] else "") + "\n")
+    if not to_do:
+        console.print("  [yellow]·[/yellow]  Nothing of nexus to remove in this checkout\n")
+        _print_leftovers("Left here — delete by hand if you want them gone", leftovers)
+        _print_leftovers("On this computer", _machine_leftovers(root))
+        return
+
+    if plan["remove"]:
+        console.print(f"  [bold]Delete — {len(plan['remove'])} files nexus wrote, unchanged since[/bold]")
+        for rel in plan["remove"]:
+            console.print(f"  [red]-[/red]  {escape(rel)}")
+        console.print()
+    if configs:
+        console.print("  [bold]Edit — remove only nexus's entries; everything else in these files stays[/bold]")
+        for rel, new, changes in configs:
+            tail = " — the file is then empty, so it is deleted" if new is None else ""
+            console.print(f"  [yellow]~[/yellow]  {escape(rel)}: {escape(', '.join(changes))}{escape(tail)}")
+        console.print()
+    if plan["bookkeeping"] or plan["empty_dirs"]:
+        console.print("  [bold]Also[/bold]")
+        for rel in plan["bookkeeping"]:
+            console.print(f"  [red]-[/red]  {escape(rel)} (nexus's record of this checkout)")
+        for d in plan["empty_dirs"]:
+            console.print(f"  [red]-[/red]  {escape(d)}/ (empty folder nexus created)")
+        console.print()
+
+    warnings = []
+    for d in plan["tracked"]:
+        warnings.append(f"{d} is committed in this repository: the deletions show in git status. Committing them removes "
+                        f"these commands for every teammate who pulls — don't commit them unless the whole team is leaving nexus")
+    asking = [name for name, gone in (
+        ("Claude Code", any(rel == ".claude/settings.json" and "ask-first" in ", ".join(ch) for rel, _, ch in configs)),
+        ("OpenCode", any(rel == "opencode.json" and "ask-first" in ", ".join(ch) for rel, _, ch in configs)),
+        ("Codex", _CODEX_RULES_REL in plan["remove"])) if gone]
+    if asking:
+        warnings.append(f"{' and '.join(asking)} will no longer ask before git commit, git push or gh pr in this checkout — "
+                        "nexus added that review step; add the rules back yourself if you want to keep it")
+    if any("MCP server" in ", ".join(ch) for _, _, ch in configs):
+        warnings.append("restart Claude Code / OpenCode / Codex in this project: a running session keeps the nexus MCP server until then")
+    if plan["edited"]:
+        warnings.append(f"{len(plan['edited'])} nexus file(s) you changed are kept — listed below")
+    for w in warnings:
+        console.print(f"  [yellow]⚠[/yellow]  {escape(w)}")
+    if warnings:
+        console.print()
+
+    if dry_run:
+        _print_leftovers("Left here — delete by hand if you want them gone", leftovers)
+        _print_leftovers("On this computer", _machine_leftovers(root))
+        console.print("  [dim]Dry run — nothing changed.[/dim]\n")
+        return
+    if not yes:
+        if not sys.stdin.isatty():
+            console.print("  [yellow]·[/yellow]  Nothing changed — not a terminal, so nexus can't ask. Run [bold]nexus uninstall --yes[/bold] to remove the above.\n")
+            raise typer.Exit(1)
+        if console.input(f"  Remove the above? {escape('[y/N]')} ").strip().lower() != "y":
+            console.print("  [dim]Nothing changed.[/dim]\n")
+            return
+        console.print()
+
+    for rel in plan["remove"]:
+        p = root / rel
+        p.unlink(missing_ok=True)
+        parent = p.parent
+        while parent != root and parent.is_dir() and not any(parent.iterdir()):
+            parent.rmdir()
+            parent = parent.parent
+    for rel, new, _ in configs:
+        p = root / rel
+        if new is None:
+            p.unlink(missing_ok=True)
+            if p.parent != root and p.parent.is_dir() and not any(p.parent.iterdir()):
+                p.parent.rmdir()
+        else:
+            p.write_text(new, encoding="utf-8")
+    for rel in plan["bookkeeping"]:
+        (root / rel).unlink(missing_ok=True)
+    nexus_dir = root / ".nexus"
+    if nexus_dir.is_dir() and not any(f.is_file() for f in nexus_dir.rglob("*")):
+        shutil.rmtree(nexus_dir)
+    for d in plan["empty_dirs"]:
+        p = root / d
+        if p.is_dir() and not any(f.is_file() or f.is_symlink() for f in p.rglob("*")):
+            shutil.rmtree(p)
+
+    removed = len(plan["remove"]) + len(plan["bookkeeping"])
+    console.print(f"  [green]✓[/green]  Removed {removed} files and nexus's entries from {len(configs)} config file(s)\n")
+    _print_leftovers("Left here — delete by hand if you want them gone", leftovers)
+    _print_leftovers("On this computer", _machine_leftovers(root))
+
+
 # ── skill subcommands ─────────────────────────────────────────────────────────
 
 _SKILL_TEMPLATE = """\

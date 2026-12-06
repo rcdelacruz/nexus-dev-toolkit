@@ -1608,3 +1608,109 @@ def test_doctor_checks_the_mcp_server_source(tmp_project, monkeypatch):
     mcp.write_text(json.dumps(data))
     out = " ".join(runner.invoke(app, ["doctor", str(tmp_project)], env={"COLUMNS": "400"}).output.split())
     assert "gone doesn't exist" in out
+
+
+# ── nexus uninstall ───────────────────────────────────────────────────────────
+
+def _files(root: Path) -> set[str]:
+    return {str(p.relative_to(root)) for p in root.rglob("*") if p.is_file() and ".git/" not in str(p.relative_to(root)) + "/"}
+
+
+@pytest.mark.parametrize("tool", ["claude", "opencode", "codex"])
+def test_uninstall_removes_what_nexus_wrote_and_keeps_the_rest(tmp_project, tool):
+    runner.invoke(app, ["init", str(tmp_project), "--tool", tool, "--graph-backend", "graphify"])
+    own = {"claude": ".claude/commands/mine.md", "opencode": ".opencode/commands/mine.md", "codex": ".agents/skills/mine/SKILL.md"}[tool]
+    (tmp_project / own).parent.mkdir(parents=True, exist_ok=True)
+    (tmp_project / own).write_text("my own command\n")
+    result = runner.invoke(app, ["uninstall", str(tmp_project), "--yes"])
+    assert result.exit_code == 0, result.output
+    left = _files(tmp_project)
+    assert own in left                                                        # the person's own command stays
+    assert not any(f.startswith((".claude/commands/", ".claude/agents/", ".opencode/commands/", ".opencode/agents/",
+                                 ".opencode/plugins/", ".codex/agents/", ".codex/rules/", ".nexus/", ".agents/skills/"))
+                   for f in left - {own}), left
+    assert not (tmp_project / ".mcp.json").exists() and not (tmp_project / "opencode.json").exists()
+    assert not (tmp_project / ".codex" / "config.toml").exists() and not (tmp_project / ".codex" / "hooks.json").exists()
+    # team files stay and are named, with how to remove them
+    for f in (".gitignore", ".pre-commit-config.yaml", "docs/requirements/REQUIREMENTS-GUIDE.md"):
+        assert f in left and f in result.output
+    flat = _flat(result.output)
+    assert "git rm .pre-commit-config.yaml" in flat
+    assert "uv tool uninstall nexus-dev-toolkit" in flat and "uv cache clean nexus-dev-toolkit" in flat
+    assert "will no longer ask before git commit" in flat
+
+
+def test_uninstall_keeps_an_edited_builtin_and_says_so(tmp_project):
+    runner.invoke(app, ["init", str(tmp_project)])
+    plan = tmp_project / ".claude" / "commands" / "plan.md"
+    plan.write_text(plan.read_text() + "\nmy edit\n")
+    result = runner.invoke(app, ["uninstall", str(tmp_project), "--yes"])
+    assert plan.is_file() and "my edit" in plan.read_text()
+    assert not (tmp_project / ".claude" / "commands" / "apply.md").exists()
+    assert "rm .claude/commands/plan.md" in _flat(result.output)
+
+
+def test_uninstall_keeps_other_entries_in_merged_configs(tmp_project):
+    runner.invoke(app, ["init", str(tmp_project), "--graph-backend", "graphify"])
+    mcp = json.loads((tmp_project / ".mcp.json").read_text())
+    mcp["mcpServers"]["other"] = {"command": "x"}
+    (tmp_project / ".mcp.json").write_text(json.dumps(mcp))
+    settings = json.loads((tmp_project / ".claude" / "settings.json").read_text())
+    settings["permissions"]["allow"].append("Bash(ls *)")
+    settings["permissions"]["ask"].append("Bash(rm *)")
+    (tmp_project / ".claude" / "settings.json").write_text(json.dumps(settings))
+    runner.invoke(app, ["uninstall", str(tmp_project), "--yes"])
+    assert json.loads((tmp_project / ".mcp.json").read_text()) == {"mcpServers": {"other": {"command": "x"}}}
+    assert json.loads((tmp_project / ".claude" / "settings.json").read_text()) == {
+        "permissions": {"allow": ["Bash(ls *)"], "ask": ["Bash(rm *)"]}}
+
+
+def test_uninstall_keeps_the_rest_of_codex_config(tmp_project):
+    runner.invoke(app, ["init", str(tmp_project), "--tool", "codex"])
+    cfg = tmp_project / ".codex" / "config.toml"
+    cfg.write_text('model = "o3"\n\n' + cfg.read_text() + '\n[profile.x]\nmodel = "o4"\n')
+    runner.invoke(app, ["uninstall", str(tmp_project), "--yes"])
+    text = cfg.read_text()
+    assert "mcp_servers.nexus" not in text and "nexus-mcp" not in text
+    assert 'model = "o3"' in text and "[profile.x]" in text and 'model = "o4"' in text
+
+
+def test_uninstall_dry_run_changes_nothing(tmp_project):
+    runner.invoke(app, ["init", str(tmp_project)])
+    before = {f: (tmp_project / f).read_bytes() for f in _files(tmp_project)}
+    result = runner.invoke(app, ["uninstall", str(tmp_project), "--dry-run"])
+    assert result.exit_code == 0
+    assert {f: (tmp_project / f).read_bytes() for f in _files(tmp_project)} == before
+    assert ".claude/commands/apply.md" in result.output and "Dry run" in result.output
+
+
+def test_uninstall_without_a_terminal_asks_for_yes(tmp_project):
+    runner.invoke(app, ["init", str(tmp_project)])
+    result = runner.invoke(app, ["uninstall", str(tmp_project)])
+    assert result.exit_code == 1 and "--yes" in result.output
+    assert (tmp_project / ".claude" / "commands" / "apply.md").exists()
+
+
+def test_uninstall_keeps_backups_and_says_how_to_remove_them(tmp_project):
+    runner.invoke(app, ["init", str(tmp_project)])
+    backup = tmp_project / ".nexus" / "backup" / "20261201-000000" / ".claude" / "commands" / "plan.md"
+    backup.parent.mkdir(parents=True)
+    backup.write_text("old copy\n")
+    result = runner.invoke(app, ["uninstall", str(tmp_project), "--yes"])
+    assert backup.is_file() and not (tmp_project / ".nexus" / "manifest.json").exists()
+    assert "rm -rf .nexus" in _flat(result.output)
+
+
+def test_uninstall_warns_when_the_tool_folder_is_committed(tmp_project):
+    import subprocess as sp
+    sp.run(["git", "init", "-q"], cwd=tmp_project, check=True)
+    runner.invoke(app, ["init", str(tmp_project)])
+    sp.run(["git", "add", "-f", ".claude"], cwd=tmp_project, check=True)
+    sp.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "chore: x", "--no-verify"], cwd=tmp_project, check=True)
+    result = runner.invoke(app, ["uninstall", str(tmp_project), "--yes"])
+    assert "committed in this repository" in _flat(result.output)
+
+
+def test_uninstall_in_a_project_without_nexus(tmp_project):
+    result = runner.invoke(app, ["uninstall", str(tmp_project), "--yes"])
+    assert result.exit_code == 0 and "Nothing of nexus to remove" in result.output

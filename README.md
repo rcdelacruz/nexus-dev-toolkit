@@ -163,6 +163,30 @@ What it changes in a project:
 
 ---
 
+## Uninstalling
+
+Run this in each project first, then remove the CLI (once it's gone: `uvx --from 'git+https://github.com/rcdelacruz/nexus-dev-toolkit@v4-preview' nexus uninstall`). It works on one checkout at a time, and it only deletes what nexus wrote and nobody changed since. Everything else is listed, with the command to remove it.
+
+```bash
+nexus uninstall --dry-run   # shows what would go and what you'd delete by hand; changes nothing
+nexus uninstall             # shows it again and asks (--yes skips the question)
+uv tool uninstall nexus-dev-toolkit   # then the CLI (pip: pip uninstall nexus-dev-toolkit)
+uv cache clean nexus-dev-toolkit      # nexus's own package in uv's cache (uv cache prune: unused dependencies)
+```
+
+- **Deleted:** unedited built-in commands and agents, and the OpenCode graphify plugin and Codex git rules. Also nexus's own entries in `.mcp.json`, `opencode.json`, `.codex/config.toml`, `.claude/settings.json` and `.codex/hooks.json`: the MCP server, its approval and permission, the graphify hook and the ask-first rules for git. Other entries stay. Also `.nexus/` and empty `knowledge/` and `docs/` folders.
+- **Warnings:** your AI tool stops asking before `git commit`, `git push` and `gh pr` in that checkout. Restart it, because a running session keeps the nexus MCP server. If your team commits `.claude/`, the deletions show in `git status`, and committing them removes the commands for everyone.
+- **Left for you:**
+  - Built-ins you edited.
+  - `.nexus/backup/`, which may hold your edits.
+  - `docs/` and `knowledge/`, your team's work.
+  - The guides and templates, `.gitignore` lines, `.pre-commit-config.yaml` and `AGENTS.md`. These are shared through git, so remove them only if the team agrees.
+  - This clone's git hooks: `uvx pre-commit uninstall -t pre-commit -t commit-msg`.
+  - `graphify-out/` and `.graphifyignore`.
+  - The `nexus4` alias line in your shell profile.
+  - Copies in `~/.claude/commands/`.
+- Full list: [docs → Uninstall](https://v4-preview.nexus-coderstudio.pages.dev/docs.html#uninstall).
+
 ## The Workflow
 
 ### The team

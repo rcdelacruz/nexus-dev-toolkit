@@ -472,6 +472,7 @@
     <a href="#init-opencode" class="sub">→ OpenCode</a>
     <a href="#init-codex" class="sub">→ Codex</a>
     <a href="#upgrade">Upgrade from nexus 3</a>
+    <a href="#uninstall">Uninstall</a>
     <a href="#docs-folder">The docs/ folder</a>
 
     <div class="nav-section">Day 0</div>
@@ -875,6 +876,105 @@ docs/ knowledge/ .github/ .pre-commit-config.yaml .gitignore .nexus/   <span cla
           nexus 3's <code>/dev-tasks-planner</code> writes them; nexus 3 also read files without the last two.</td></tr>
         <tr><td>Copies in <code>~/.claude/commands/</code></td><td>Run instead of the project's commands with the same name — <code>nexus doctor</code>
           lists them ("Global command copies"); move them aside.</td></tr>
+      </tbody>
+    </table>
+
+    <!-- uninstall -->
+    <h2 id="uninstall">Uninstall</h2>
+
+    <p>Remove nexus from each project first, then from your computer. <code>nexus uninstall</code> works on one
+      checkout at a time and only deletes what nexus wrote and nobody changed since. It lists everything else it finds,
+      with the command to remove it. Some of those files are shared with your team through git, so you decide about them.</p>
+
+    <div class="steps">
+      <div class="step"><div class="step-num">1</div><div class="step-content">
+        <div class="step-title">See what would go, in each project</div>
+        <pre style="margin-top:0.5rem"><code><span class="prompt">$</span> <span class="cmd">cd</span> my-project
+<span class="prompt">$</span> <span class="cmd">nexus</span> uninstall --dry-run   <span class="comment"># changes nothing</span></code><button class="copy-btn" onclick="copy(this, 'nexus uninstall --dry-run')">copy</button></pre>
+      </div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-content">
+        <div class="step-title">Remove it</div>
+        <pre style="margin-top:0.5rem"><code><span class="prompt">$</span> <span class="cmd">nexus</span> uninstall   <span class="comment"># shows the list again and asks; --yes skips the question</span></code><button class="copy-btn" onclick="copy(this, 'nexus uninstall')">copy</button></pre>
+        <div class="step-desc">Then restart Claude Code, OpenCode or Codex in that project: a session that is already
+          running keeps the nexus MCP server until it restarts. Repeat steps 1–2 in every project <strong>before</strong>
+          step 4. Once the CLI is gone, you can still run it with
+          <code>uvx --from 'git+https://github.com/rcdelacruz/nexus-dev-toolkit@v4-preview' nexus uninstall</code>.</div>
+      </div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-content">
+        <div class="step-title">Delete by hand what you want gone</div>
+        <div class="step-desc">The command prints this list for your project. The table below shows each item.</div>
+      </div></div>
+      <div class="step"><div class="step-num">4</div><div class="step-content">
+        <div class="step-title">Remove the CLI from your computer</div>
+        <pre style="margin-top:0.5rem"><code><span class="prompt">$</span> <span class="cmd">uv</span> tool uninstall nexus-dev-toolkit   <span class="comment"># installed with pip: pip uninstall nexus-dev-toolkit</span>
+<span class="prompt">$</span> <span class="cmd">uv</span> cache clean nexus-dev-toolkit      <span class="comment"># nexus's own package in uv's cache</span></code><button class="copy-btn" onclick="copy(this, 'uv tool uninstall nexus-dev-toolkit')">copy</button></pre>
+        <div class="step-desc">Ran the preview as <code>nexus4</code>? There is nothing to uninstall: delete the
+          <code>alias nexus4=…</code> line from <code>~/.zshrc</code> or <code>~/.bashrc</code>, open a new terminal, and
+          run the <code>uv cache clean</code> line above.</div>
+      </div></div>
+    </div>
+
+    <table>
+      <thead><tr><th>In the project</th><th>What <code>nexus uninstall</code> does</th></tr></thead>
+      <tbody>
+        <tr><td>Built-in commands and agents (<code>.claude/</code>, <code>.opencode/</code>, <code>.codex/</code>, <code>.agents/</code>)</td>
+          <td><strong>Deleted</strong> when unchanged since nexus wrote them. That includes the graphify plugin for OpenCode and
+          Codex's <code>rules/nexus-git.rules</code>. Empty folders left behind go too. Your own commands are not touched.</td></tr>
+        <tr><td>A built-in you edited</td><td><strong>Kept</strong> and listed, so your edits aren't lost. If you don't use it, delete it yourself:
+          <code>rm .claude/commands/&lt;name&gt;.md</code>.</td></tr>
+        <tr><td><code>.mcp.json</code>, <code>opencode.json</code>, <code>.codex/config.toml</code></td>
+          <td><strong>Edited.</strong> Only the nexus MCP server entry is removed; other servers and settings stay. A file
+          left empty is deleted.</td></tr>
+        <tr><td><code>.claude/settings.json</code>, <code>.codex/hooks.json</code></td>
+          <td><strong>Edited.</strong> These go: the nexus MCP approval, the <code>mcp__nexus__*</code> permission, the graphify
+          auto-update hook and the ask-first rules for <code>git commit</code>, <code>git push</code> and <code>gh pr</code>.
+          ⚠ After that, your AI tool no longer asks before it commits or pushes in this checkout. To keep that review step,
+          add the rules back yourself.</td></tr>
+        <tr><td><code>.nexus/</code></td><td><strong>Deleted.</strong> It only records what nexus wrote in this checkout. <code>.nexus/backup/</code>
+          stays when it has files: the copies nexus sync saved before it replaced a command, which may hold your edits.
+          Look through them, then run <code>rm -rf .nexus</code>.</td></tr>
+        <tr><td>Empty <code>knowledge/</code> and <code>docs/</code> folders</td><td><strong>Deleted</strong> only when they hold no file.</td></tr>
+        <tr><td>A committed <code>.claude/</code></td><td>⚠ The deletions show up in <code>git status</code>. If you commit them, every
+          teammate who pulls loses those commands. Commit them only if the whole team is leaving nexus.</td></tr>
+      </tbody>
+    </table>
+
+    <table>
+      <thead><tr><th>Left for you</th><th>Why it stays, and how to remove it</th></tr></thead>
+      <tbody>
+        <tr><td><code>docs/</code>, <code>knowledge/</code></td><td>Your team's work: requirements, architecture, designs, task CSVs and rules.
+          nexus never deletes them.</td></tr>
+        <tr><td>Guides and templates: <code>docs/requirements/REQUIREMENTS-GUIDE.md</code>, <code>docs/arch-docs/ARCHITECTURE-GUIDE.md</code>,
+          <code>docs/designs/DESIGN-GUIDE.md</code>, <code>docs/requirements/templates/BRD-TEMPLATE.md</code>, <code>PRD-TEMPLATE.md</code>,
+          <code>.github/CODEOWNERS.nexus-template</code></td>
+          <td>Shared through git. The command shows which ones are still nexus's text and which ones your team edited.
+          If the whole team stops using nexus: <code>git rm &lt;file&gt;</code>.</td></tr>
+        <tr><td><code>.gitignore</code></td><td>nexus added <code>.claude/</code> (or <code>.opencode/</code>, <code>.codex/</code>, <code>.agents/</code>) and
+          <code>graphify-out/</code> under <code># added by nexus</code>. They are harmless to keep. Remove those lines only if the whole team stops using nexus.</td></tr>
+        <tr><td><code>.pre-commit-config.yaml</code></td><td>The commit-message check (commitizen) nexus added. <code>/scaffold</code> may have added your formatter
+          and linter to the same file. It is shared, so remove it only if the team agrees: <code>git rm .pre-commit-config.yaml</code>.</td></tr>
+        <tr><td>Git hooks in this clone (<code>pre-commit</code>, <code>commit-msg</code>)</td><td>They still check every commit message and run the checks in
+          <code>.pre-commit-config.yaml</code>. To stop them in this clone: <code>uvx pre-commit uninstall -t pre-commit -t commit-msg</code>.</td></tr>
+        <tr><td><code>AGENTS.md</code></td><td><code>nexus init</code> (DevOps and data roles) or <code>/scaffold</code> may have written its <code>## Commands</code>.
+          Other AI tools read it too, so it is your project's file now. Edit or delete it yourself.</td></tr>
+        <tr><td><code>graphify-out/</code>, <code>.graphifyignore</code></td><td>The knowledge graph and its ignore file. Keep them while you use graphify;
+          otherwise <code>rm -rf graphify-out .graphifyignore</code>.</td></tr>
+      </tbody>
+    </table>
+
+    <table>
+      <thead><tr><th>On your computer</th><th>How to remove it</th></tr></thead>
+      <tbody>
+        <tr><td>The nexus CLI</td><td><code>uv tool uninstall nexus-dev-toolkit</code>, or <code>pip uninstall nexus-dev-toolkit</code> if you used pip.
+          For the <code>nexus4</code> alias, delete its line from your shell profile.</td></tr>
+        <tr><td>uv's cache</td><td>The MCP server ran through <code>uvx</code>, which keeps nexus in uv's cache. <code>uv cache clean nexus-dev-toolkit</code>
+          removes nexus's own package. The packages it depends on stay in uv's shared cache, which other tools use;
+          <code>uv cache prune</code> removes the ones nothing uses.</td></tr>
+        <tr><td>Copies in <code>~/.claude/commands/</code> or <code>~/.claude/skills/</code></td><td>nexus never writes there, but copies of its commands
+          may have been put there by hand. The command lists the ones with nexus's names. Check that they aren't your own, then delete them.</td></tr>
+        <tr><td><code>TYPESAFE_API_KEY</code></td><td>If you added its <code>export</code> line to your shell profile for nexus, delete it unless something else uses it.</td></tr>
+        <tr><td>Claude Code, OpenCode, Codex, uv, graphify, codegraph</td><td>Not touched. These are separate tools that nexus may have
+          offered to install; uninstall each with its own instructions.</td></tr>
       </tbody>
     </table>
 
@@ -1785,6 +1885,10 @@ Findings grouped by severity: [BLOCKER] / [FIX NOW] / [BACKLOG]</code></pre>
           <td>Validate project setup — checks tools, skills, agents, MCP config, knowledge graph (graphify/codegraph). v4 preview: runs the commit hook for real (✗ "broken in this clone" → <code>nexus sync</code>), flags a <code>.mcp.json</code> whose server can't be installed, shows "not used" for the graph on product, architect and designer checkouts</td>
         </tr>
         <tr>
+          <td><code>nexus uninstall [dir]</code></td>
+          <td><strong>v4 preview.</strong> Remove nexus from one checkout: its unedited commands and agents, its MCP server, hooks and permissions, <code>.nexus/</code>. Shows everything first and asks (<code>--yes</code> skips the question, <code>--dry-run</code> only shows); lists what it leaves with the command to remove each — see <a href="#uninstall">Uninstall</a></td>
+        </tr>
+        <tr>
           <td><code>nexus --version</code></td>
           <td>Show installed version</td>
         </tr>
@@ -1891,6 +1995,7 @@ flowchart TB
         <tr><td>Back to nexus 3 in a project</td><td><code>nexus4 channel stable</code>, then <code>nexus sync</code> — removes the v4-only commands nexus wrote (never ones you edited) and resets the MCP config. Nothing is installed or removed</td></tr>
         <tr><td>Once v4 is on PyPI</td><td><code>uv tool install 'nexus-dev-toolkit&gt;=4.0.0a0'</code> (or <code>curl -fsSL https://nexus.coderstudio.co/install.sh | NEXUS_CHANNEL=v4 bash</code>); then <code>nexus update</code> follows a1 → a2 → b1 → rc1 and moves to stable at 4.0.0, and <code>nexus channel stable</code> goes back</td></tr>
         <tr><td>From 3.x, at 4.0.0</td><td>In a project: <code>nexus update --sync</code>, then <code>nexus sync</code> in each other project. Every built-in command is replaced and the old copy saved in <code>.nexus/backup/&lt;time&gt;/</code> — 3.x kept no record of which ones you edited, so <code>git diff</code> shows yours. <code>nexus sync --add-missing</code> adds the v4 guides, BRD/PRD templates and the commit check. A <code>.claude/</code> your team commits stays in git (sync says how to take it out). Task CSVs need the <code>TASK_ID</code>, <code>USER_STORY</code>, <code>DESCRIPTION</code> and <code>ACCEPTANCE_CRITERIA</code> columns — 3.x's <code>/dev-tasks-planner</code> writes them; 3.x also read files without the last two</td></tr>
+        <tr><td>Remove nexus</td><td><code>nexus4 uninstall --dry-run</code> in each project, then <code>nexus4 uninstall</code>; then delete the <code>alias nexus4=…</code> line from your shell profile and run <code>uv cache clean nexus-dev-toolkit</code> — see <a href="#uninstall">Uninstall</a></td></tr>
         <tr><td>Check</td><td><code>nexus4 channel show</code>, <code>nexus4 doctor</code> — doctor shows the nexus version and role this checkout was set up with</td></tr>
       </tbody>
     </table>
