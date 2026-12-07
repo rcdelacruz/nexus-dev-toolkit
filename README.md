@@ -264,6 +264,121 @@ Codex only loads project `.codex/` config and hooks for **trusted** projects —
 
 ---
 
+## Architecture
+
+nexus is two small Python programs in one package. The **CLI** (`nexus`) copies a workflow — 21 Markdown skills and 6 reviewer agents — into a project for Claude Code, OpenCode or Codex. The **MCP server** (`nexus-mcp`) gives those skills 10 tools for the parts that must not be guessed: reading the team's documents, pinning package versions, tracking tasks and change requests. The AI tool does the writing; nexus decides what it reads, what it may touch, and when it must stop for a person.
+
+```mermaid
+flowchart LR
+    pypi["PyPI: nexus-dev-toolkit"] -- "uv tool install" --> cli["nexus (CLI)<br/>nexus_cli.py<br/>init · sync · update · doctor · uninstall"]
+    user(["Team member types /evaluate"]) --> ai["AI coding tool<br/>Claude Code · OpenCode · Codex"]
+    ai <-- "MCP tool calls (stdio)" --> mcp["nexus-mcp (MCP server)<br/>FastMCP · 10 tools · tools/epav/<br/>started by uvx from .mcp.json"]
+    mcp -- "runs / asks" --> ext["Outside nexus<br/>22 package managers<br/>graphify / codegraph<br/>TypeSafe (only with a key)"]
+    subgraph repo["Project repository"]
+        tooldir[".claude/ · .opencode/ · .codex/<br/>skills, agents, hooks"]
+        cfg[".mcp.json · .nexus/manifest.json"]
+        docs["docs/<br/>requirements · arch-docs · designs<br/>dev-tasks · change-requests"]
+        rules["AGENTS.md · knowledge/"]
+        kg["graphify-out/"]
+        code["app code"]
+    end
+    cli -- "init · sync write" --> tooldir
+    cli --> cfg
+    ai -- "reads skills" --> tooldir
+    ai -- "edits" --> code
+    ai -- "hook: graphify update" --> kg
+    mcp -- "reads & writes" --> docs
+```
+
+Nothing of nexus runs on its own: the CLI runs when a person types `nexus …`, and the MCP server runs only while the AI tool has the project open. Everything else lives as files in the repository. `nexus_server.py` creates `FastMCP("nexus-dev-toolkit")`, reports nexus's own version to MCP clients and calls `register_epav_tools`; the tools are listed under [MCP Tools](#mcp-tools).
+
+### From client brief to merged code: one ID chain
+
+Each role writes one folder of `docs/` and cites the IDs of the folder before it. IDs are never renumbered, so a change request re-plans only the task rows that trace to what changed.
+
+```mermaid
+flowchart LR
+    p["Product<br/>/brd /prd /requirements<br/>BRD.md · PRD.md<br/>BR- US- FR- AC-"] --> a["Architect<br/>/architect app<br/>ARCH doc + one ADR per epic<br/>PLATFORM doc"]
+    a --> d["Designer<br/>/design app<br/>design.json<br/>DES- screens"]
+    d --> s["Tech lead<br/>/scaffold (Day 0)<br/>pinned boilerplate<br/>AGENTS.md"]
+    s --> t["Planner<br/>/dev-tasks-planner<br/>one CSV per epic<br/>rows with trace_ids"]
+    t --> e["Dev · DevOps · Data<br/>EPAV per task<br/>/commit · /create-pr"]
+    cr["/change-request<br/>edits requirements, arch, designs<br/>→ CR-n.json"] -. "trace_tasks: re-plan only traced rows" .-> t
+```
+
+### The EPAV loop
+
+| Evaluate | Plan | ⛔ Gate | Apply | Validate |
+|---|---|---|---|---|
+| Stops if behind `origin/main`; `next_task` board, `load_task` row; graph query for blast radius; AGENTS.md, requirements, `ingest_architecture_doc`, design.json, `knowledge/`; infra: `load_platform` | `graphify path` / `codegraph impact` per file; numbered steps and files touched; infra: diff, rollout, rollback; data: backfill, locks; no code | Waits for **go** or `/apply` | `set_task_status` → In Progress; exactly the plan; files only — never `tofu apply`, `kubectl apply` or a write query | Runs AGENTS.md → Commands with exit codes; each acceptance criterion PASS / FAIL / PARTIAL; fixes BLOCKER / FIX NOW, logs BACKLOG; patterns to `knowledge/` |
+
+Every step ends with a **Blockers** line: `[BLOCKED]` stops the step, `[ROADBLOCK]` will stop the task later. After Validate the person reviews `git diff`, then runs `/commit` and `/create-pr`; each shows what it will do and waits. The six reviewer agents run only when asked.
+
+### Rules built into the code
+
+- **Versions come from package managers** — `resolve_package_versions` runs the real lock step and returns exact pins; the model never picks a version (`tools/epav/package_resolver.py`).
+- **The stack is what the architect chose** — only **Choice** lines count; detection uses a 231-entry catalog in `stack_catalog.json` with whole-word matching, so a new stack is data, not code.
+- **Each file format is defined once** — task CSVs, design.json, CR records, guides and IDs each have one module in `tools/epav/formats/` that writer and reader both import; lenient reading, strict writing.
+- **No silent guesses** — tools answer `ambiguous`, `empty_fields`, `not_found`, `tool_missing`, and the skill asks the person.
+- **AI judgment only as a fallback** — TypeSafe is asked only with `TYPESAFE_API_KEY` set and only where rules would guess; any error falls back to the built-in rules (`tools/epav/judgment.py`).
+- **People own git and live systems** — no skill commits, pushes or opens a PR; init adds ask-first rules for `git commit`, `git push`, `gh pr create/review/comment`; Codex skills can't start themselves.
+- **Team files are never overwritten** — guides and templates are written once; `.gitignore` and settings are merged, append-only.
+- **The graph is optional** — graphify, then codegraph, then plain file reads; `NEXUS_GRAPH_BACKEND` picks one only if its graph is built (`tools/epav/graph_backend.py`).
+
+### One source, three AI tools
+
+Skills and agents are written once, for Claude Code; init and sync translate them.
+
+| | Claude Code | OpenCode | Codex |
+|---|---|---|---|
+| Skills | `.claude/commands/*.md` | `.opencode/commands/*.md` | `.agents/skills/<name>/SKILL.md`; EPAV steps get `allow_implicit_invocation: false` |
+| Agents | `.claude/agents/*.md` | Claude-only fields stripped, `mode: subagent` | converted to `.codex/agents/*.toml` |
+| MCP server | `.mcp.json`, approved in settings.json | `opencode.json` → `nexus-mcp` | `[mcp_servers.nexus]` appended to `config.toml` |
+| Graph hook | settings.json PostToolUse | v1 `graphify.js`, v2 `graphify/index.ts` (async, coalesced) | `hooks.json` PostToolUse on `Edit\|Write` |
+| Git asks first | `permissions.ask` | ask rules in `opencode.json` | `.codex/rules` `prefix_rule` "prompt" |
+
+### Roles
+
+| Role (`nexus init --role`) | Gets | First command |
+|---|---|---|
+| developer | All 21 skills, 6 reviewer agents, graph hook | `/scaffold` |
+| devops · data | Same as developer, plus their repo's own checks (OpenTofu, kustomize, Helm, dbt, SQL, notebooks) in AGENTS.md | `/evaluate` |
+| product | `/brd`, `/prd`, `/requirements`, `/change-request`, `/commit`, `/create-pr` | `/brd` |
+| architect | `/architect`, `/change-request`, `/commit`, `/create-pr` | `/architect <app>` |
+| designer | `/design`, `/change-request`, `/commit`, `/create-pr` | `/design <app>` |
+
+### Upgrades that keep people's edits
+
+- **Manifest** — `.nexus/manifest.json` stores the version, the role and a hash of every file nexus shipped. On sync, an edited file is copied to `.nexus/backup/` before it is replaced, and kept if nexus stopped shipping it.
+- **Channels** — stable, or the 4.0 pre-releases. `uvx --from nexus-dev-toolkit` picks the newest stable, so on the pre channel the MCP config names `nexus-dev-toolkit>=4.0.0a0`. Versions are never pinned with `==`.
+- **Unreleased builds** — installed from a git branch, the CLI writes `git+…@<commit>` into MCP configs so every teammate runs the same build; `NEXUS_MCP_FROM` points them at a local checkout.
+
+### Repo map
+
+| Path | Lines | Role |
+|---|---:|---|
+| `nexus_cli.py` | 2,680 | The CLI: init per tool, sync, update, doctor, uninstall, channel, skill/rule/agent |
+| `nexus_server.py` | 28 | MCP entry point |
+| `tools/channel.py` | 212 | Versions, channels, manifest, backups, prune |
+| `tools/epav/package_resolver.py` | 909 | Exact package versions |
+| `tools/epav/design_ingest.py` | 855 | Design exports → design.json |
+| `tools/epav/formats/` | 634 | Task, design, CR, guide and ID formats |
+| `tools/epav/change_request.py` | 832 | CR records and traceability |
+| `tools/epav/arch_ingest.py` | 405 | Architecture docs, stack, epics |
+| `tools/epav/task_loader.py` | 345 | Task board, task rows, status |
+| `tools/epav/platform.py` | 527 | Platform document for DevOps |
+| `tools/epav/project_rules.py` | 319 | AGENTS.md and knowledge/ |
+| `tools/epav/stack_catalog.py` | 144 | Stack detection (231 technologies in the JSON) |
+| `tools/epav/repo_checks.py` | 174 | Existing DevOps/data repo checks |
+| `tools/epav/graph_backend.py` | 92 | graphify / codegraph selection |
+| `tools/epav/judgment.py` | 58 | TypeSafe fallback |
+| `tools/epav/skills/` | 21 files | The skills — the workflow itself, in Markdown |
+| `tools/agents/` · `tools/templates/` | 6 · 8 files | Reviewer agents; guides, BRD/PRD templates, CODEOWNERS, pre-commit |
+| `tests/` | 459 tests | 25 files; CI runs them on Python 3.10–3.13 |
+| `public/` | — | nexus.coderstudio.co: docs, role guides, training |
+
+---
+
 ## Commands
 
 ```bash
