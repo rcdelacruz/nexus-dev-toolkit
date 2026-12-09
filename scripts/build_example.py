@@ -173,7 +173,7 @@ def undo_cr_001(repo: Path) -> None:
         text = p.read_text(encoding="utf-8")
         if text.count(now) != 1:
             raise SystemExit(f"build_example: expected exactly one {now[:60]!r} in {rel} — update BEFORE_CR_001")
-        p.write_text(text.replace(now, before), encoding="utf-8")
+        p.write_text(text.replace(now, before), encoding="utf-8", newline="\n")
     (repo / "docs" / "designs" / MODULE / "design.json").unlink()   # the importer keeps confirmed links
     build_design(repo)                                   # design.json as it was before CR-001
 

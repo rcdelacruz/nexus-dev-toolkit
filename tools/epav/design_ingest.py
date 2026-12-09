@@ -291,7 +291,7 @@ def _walk(root: Path) -> tuple[list[Path], list[str]]:
     for dirpath, dirnames, filenames in os.walk(root):
         for d in list(dirnames):
             if d in SKIP_DIRS:
-                skipped.append(str((Path(dirpath) / d).relative_to(root)))
+                skipped.append(Path((Path(dirpath) / d).relative_to(root)).as_posix())
                 dirnames.remove(d)
         for f in filenames:
             if f == ".DS_Store" or (f == "design.json" and Path(dirpath) == root):   # our own output
@@ -466,7 +466,7 @@ def _asset_problems(frames: list[Path], root: Path, m: design_format.DesignManif
     not from outside the export, not a file that isn't there; image files kept outside assets/."""
     out = []
     for fr in frames:
-        rel_fr = str(fr.relative_to(root))
+        rel_fr = Path(fr.relative_to(root)).as_posix()
         for m_ in _ASSET_REF.finditer(_read(fr)):
             ref = next(g for g in m_.groups() if g).strip()
             is_src = m_.group(1) is not None
@@ -500,8 +500,8 @@ def build_manifest(src_root: Path, module: str, previous: design_format.DesignMa
     from the previous design.json is dropped once its requirement is gone."""
     files, skipped_dirs = _walk(src_root)
     roots = _export_roots(files, src_root)
-    m = design_format.DesignManifest(module=module, sources=sources or [str(src_root)])
-    m.exports = [{"path": str(r.relative_to(src_root)) or ".", "framework": fw} for r, fw in sorted(roots.items())]
+    m = design_format.DesignManifest(module=module, sources=sources or [Path(src_root).as_posix()])
+    m.exports = [{"path": Path(r.relative_to(src_root)).as_posix() or ".", "framework": fw} for r, fw in sorted(roots.items())]
     frames, components, token_files, notes = [], [], [], []
     for f in files:
         rel = f.relative_to(src_root)
@@ -509,7 +509,7 @@ def build_manifest(src_root: Path, module: str, previous: design_format.DesignMa
         export_root = _under(f, roots)
         name = f.name.lower()
         if ext in _IMAGE:
-            m.assets.append(str(rel))
+            m.assets.append(Path(rel).as_posix())
         elif ext == ".css":
             token_files.append(f)
         elif name.startswith("tailwind.config"):
@@ -521,16 +521,16 @@ def build_manifest(src_root: Path, module: str, previous: design_format.DesignMa
         elif export_root is not None and (ext in _COMPONENT or _is_route_page(rel)):
             components.append(f)
         elif ext in _NOTES and export_root is None:
-            notes.append(str(rel))
+            notes.append(Path(rel).as_posix())
         elif export_root is None:
-            m.unrecognised.append(str(rel))
+            m.unrecognised.append(Path(rel).as_posix())
 
     # tokens: source CSS/config/json; compiled Tailwind output is ignored
     for tf in token_files:
         text = _read(tf)
         if not text:
             continue
-        rel = str(tf.relative_to(src_root))
+        rel = Path(tf.relative_to(src_root)).as_posix()
         if tf.suffix.lower() == ".css":
             if is_compiled_css(text):
                 continue
@@ -587,7 +587,7 @@ def build_manifest(src_root: Path, module: str, previous: design_format.DesignMa
     for fr in frames:
         name = _screen_name(fr)
         if _REFERENCE_FRAME.match(name):
-            reference_frames.append(str(fr.relative_to(src_root)))
+            reference_frames.append(Path(fr.relative_to(src_root)).as_posix())
             continue
         text = _read(fr)
         was = renamed.get(fr)                                # a renamed frame keeps its screen's ID
@@ -604,17 +604,17 @@ def build_manifest(src_root: Path, module: str, previous: design_format.DesignMa
             prev = next((s for s in previous.screens if s.name == name), None) or was
             carried = [i for i in (prev.trace_ids if prev else []) if not known_ids or i in known_ids]   # removed IDs drop off
             trace = list(dict.fromkeys(carried + trace))
-        component = str(match[0].relative_to(src_root)) if match else ""
+        component = Path(match[0].relative_to(src_root)).as_posix() if match else ""
         if not component and was and was.component and (src_root / was.component).is_file():
             component = was.component                         # renamed frame: keep its pairing
         m.screens.append(design_format.Screen(
-            id=sid, name=name, frame=str(fr.relative_to(src_root)),
+            id=sid, name=name, frame=Path(fr.relative_to(src_root)).as_posix(),
             component=component,
             states=[s for s, rx in _STATES.items() if rx.search(_STATE_ABSENT.sub(" ", text))], trace_ids=trace))
         colours = {_hex6(c) for c in _HEX.findall(text)}
         off = sorted(c for c in colours if not any(_close(c, t) for t in token_hex))
         if off:
-            m.unmatched_colours[str(fr.relative_to(src_root))] = off
+            m.unmatched_colours[Path(fr.relative_to(src_root)).as_posix()] = off
 
     if not frames and components:   # export only: screens are its page/screen components
         for c in components:
@@ -629,7 +629,7 @@ def build_manifest(src_root: Path, module: str, previous: design_format.DesignMa
                 sid = old_ids.get(name) or f"DES-{next_no:03d}"
                 if sid == f"DES-{next_no:03d}":
                     next_no += 1
-                m.screens.append(design_format.Screen(id=sid, name=name, component=str(c.relative_to(src_root))))
+                m.screens.append(design_format.Screen(id=sid, name=name, component=Path(c.relative_to(src_root)).as_posix()))
 
     now = {s.id for s in m.screens}
     changes = {"renamed": [{"id": prev.id, "from": prev.name, "to": _screen_name(fr)} for fr, prev in renamed.items()],
@@ -819,14 +819,14 @@ def register_design_ingest_tool(mcp: FastMCP) -> None:
                     req_text.append(t)
                     prd_ids += [i for i in _defined_ids(t, guide.id_patterns)
                                 if kind_of(i, guide.id_patterns) in ("user_story", "functional") and i not in prd_ids]
-            manifest, info = build_manifest(root, module, previous, guide.id_patterns, [str(src)], known or None)
+            manifest, info = build_manifest(root, module, previous, guide.id_patterns, [Path(src).as_posix()], known or None)
             info["no_screen_ids"] = info.get("no_screen_ids", set()) | _no_screen_ids("\n".join(req_text), guide.id_patterns)
             info["token_roles"], roles_from = await judge_unplaced_tokens(info["token_roles"], manifest.tokens.get("light", {}))
             findings = check(manifest, guide, info, requirement_ids, prd_ids, "\n".join(req_text))
             written = []
             if write:
                 design_format.write_manifest(out_path, manifest)
-                written.append(str(out_path))
+                written.append(Path(out_path).as_posix())
             return json.dumps({
                 "status": summarise(findings),
                 "guide": {"source": guide.source, "problems": guide.problems},

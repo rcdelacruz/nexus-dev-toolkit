@@ -1,6 +1,8 @@
 """Commit messages are checked by commitizen from the first commit, in every clone (nexus init)."""
+import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -13,6 +15,10 @@ runner = CliRunner()
 _REAL_INSTALL = nexus_cli._install_commit_hook          # captured before the autouse fake replaces it
 ROOT = Path(__file__).resolve().parent.parent
 CFG = ".pre-commit-config.yaml"
+# The shell AI tools run commands in: on Windows that is Git's (a bash.exe on PATH may be WSL's).
+BASH = (nexus_cli._git_sh() or "bash") if os.name == "nt" else "bash"
+# Fake executables below are shell scripts; Windows can only start .exe/.cmd files.
+POSIX_ONLY = pytest.mark.skipif(sys.platform == "win32", reason="fake executables are shell scripts")
 
 
 def _git_init(p: Path) -> Path:
@@ -185,15 +191,15 @@ def test_the_fingerprint_matches_the_commit_and_stages_nothing(tmp_path):
     (tmp_path / ".gitignore").write_text("*.log\n", encoding="utf-8"); (tmp_path / "x.log").write_text("noise", encoding="utf-8")
     (tmp_path / "a.py").write_text("a = 1\n", encoding="utf-8"); run("git", "add", ".gitignore")
     staged = run("git", "diff", "--cached", "--name-only")
-    fp = run("bash", "-c", cmd)
+    fp = run(BASH, "-c", cmd)
     assert run("git", "diff", "--cached", "--name-only") == staged            # nothing staged by it
     run("git", "add", "-A"); run("git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "feat: a")
     assert fp == run("git", "rev-parse", "HEAD^{tree}")
     (tmp_path / "a.py").write_text("a = 2\n", encoding="utf-8")
-    assert run("bash", "-c", cmd) != fp                                        # an edit means a new review
+    assert run(BASH, "-c", cmd) != fp                                        # an edit means a new review
     empty = tmp_path / "fresh"; empty.mkdir()
     subprocess.run(["git", "init", "-q"], cwd=empty, check=True); (empty / "b.txt").write_text("b", encoding="utf-8")
-    assert subprocess.run(["bash", "-c", cmd], cwd=empty, capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.strip()   # works before the first commit
+    assert subprocess.run([BASH, "-c", cmd], cwd=empty, capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.strip()   # works before the first commit
 
 
 def test_claude_code_asks_before_git_steps(tmp_path):
@@ -330,11 +336,12 @@ def test_the_uvx_fallback_is_added_once_and_makes_the_hook_work(tmp_path, monkey
     assert nexus_cli._harden_hooks(repo) == []                                      # once
     text = (repo / ".git" / "hooks" / "commit-msg").read_text(encoding="utf-8")
     assert text.index('exec pre-commit "${ARGS[@]}"') < text.index(nexus_cli._HOOK_MARK) < text.index("else\n")
-    assert 'exec uvx pre-commit "${ARGS[@]}"' in text and f"elif [ -x {uvx} ]" in text
+    assert 'exec uvx pre-commit "${ARGS[@]}"' in text and f"elif [ -x {Path(uvx).as_posix()} ]" in text
     assert "# ID: 138fd403232d2ddd5efb44317e38bf03" in text                         # still pre-commit's own hook
     assert nexus_cli._commit_hook_state(repo) == ("ok", "through uvx")
 
 
+@POSIX_ONLY
 @pytest.mark.skipif(shutil.which("bash") is None, reason="needs bash")
 def test_git_runs_the_hardened_hook_through_uvx(tmp_path):
     """The hook script itself (not only nexus's check): its Python is gone, pre-commit isn't on PATH, uvx is."""
@@ -362,6 +369,7 @@ def test_doctor_fails_a_broken_hook_and_sync_repairs_it(tmp_path, monkeypatch, _
     assert _never_install_commit_hooks == [repo] and "commit-msg check repaired" in r.output
 
 
+@POSIX_ONLY
 def test_doctor_runs_the_commit_msg_hook(tmp_path, monkeypatch):
     """A launcher that starts but whose hook can't build commitizen (measured: Python 3.9 first on PATH)."""
     repo = _git_init(tmp_path / "repo")

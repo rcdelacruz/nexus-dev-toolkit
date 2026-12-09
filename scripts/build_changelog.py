@@ -287,13 +287,13 @@ def main(argv: list[str] | None = None) -> int:
         nav = re.search(r"(?m)^    <a href=\"#v4\".*\n((?:    <a href=\"#v4-.*\n)*)", old_page)
         v4_nav = nav.group(1).rstrip("\n") if nav else ""
 
-    CHANGELOG_PAGE.write_text(build_page(nexus, jev_html, jev_nav, v4_html, v4_nav), encoding="utf-8")
+    CHANGELOG_PAGE.write_text(build_page(nexus, jev_html, jev_nav, v4_html, v4_nav), encoding="utf-8", newline="\n")
 
     docs = DOCS_PAGE.read_text(encoding="utf-8")
     docs = _replace_between(docs, "whats-new:nexus", render_whats_new(nexus[0], "nexus"))
     if jev:
         docs = _replace_between(docs, "whats-new:jev", render_whats_new(jev[0], "jev"))
-    DOCS_PAGE.write_text(docs, encoding="utf-8")
+    DOCS_PAGE.write_text(docs, encoding="utf-8", newline="\n")
 
     print(f"changelog.html: {len(nexus)} nexus releases, {len(jev) if jev else 'kept'} jev releases, "
           f"{len(v4) if v4 else 'kept'} v4 pre-releases; "

@@ -604,7 +604,7 @@ def _platform_hits(rows_by_file: dict, cr: cr_format.ChangeRequest) -> dict[tupl
                      if "devops" in f"{r.get('role', '')} {r.get('labels', '')}".lower()]
             label = f"platform: {area} (no task names it — every DevOps task)"
         for f, r in found:
-            hits.setdefault((str(f), r.get("task_id", "")), []).append(label)
+            hits.setdefault((Path(f).as_posix(), r.get("task_id", "")), []).append(label)
     return hits
 
 
@@ -622,12 +622,12 @@ def affected(cr: cr_format.ChangeRequest, patterns: dict | None = None) -> list[
             for r in rows)
         traced = rows if epic_file else cr_format.affected_rows(rows, cr, patterns)
         for row in rows:
-            areas = platform.get((str(f), row.get("task_id", "")), [])
+            areas = platform.get((Path(f).as_posix(), row.get("task_id", "")), [])
             if not any(row is t for t in traced) and not areas:
                 continue
             hit = (sorted(set(cr.touched_ids) & set(extract_ids(" ".join(row.values()), patterns)))
                    or (sorted(epics) if epic_file else [])) + areas
-            out.append({"file": str(f), "task_id": row.get("task_id", ""), "summary": row.get("summary", ""),
+            out.append({"file": Path(f).as_posix(), "task_id": row.get("task_id", ""), "summary": row.get("summary", ""),
                         "status": row.get("status", ""), "ids": hit})
     # A related screen is re-planned through the requirement it was edited for — but only when that
     # requirement already has rows. A requirement new in this change has none yet, so the rows that
@@ -644,9 +644,9 @@ def affected(cr: cr_format.ChangeRequest, patterns: dict | None = None) -> list[
                 if row.get("issue_type", "").lower() == "epic":
                     continue
                 if ident in extract_ids(" ".join(row.values()), patterns):
-                    hit = next((r for r in out if r["file"] == str(f) and r["task_id"] == row.get("task_id", "")), None)
+                    hit = next((r for r in out if r["file"] == Path(f).as_posix() and r["task_id"] == row.get("task_id", "")), None)
                     if hit is None:
-                        out.append({"file": str(f), "task_id": row.get("task_id", ""), "summary": row.get("summary", ""),
+                        out.append({"file": Path(f).as_posix(), "task_id": row.get("task_id", ""), "summary": row.get("summary", ""),
                                     "status": row.get("status", ""), "ids": [ident]})
                     elif ident not in hit["ids"]:
                         hit["ids"].append(ident)
@@ -750,7 +750,7 @@ def register_change_request_tools(mcp: FastMCP) -> None:
             written = []
             if write and status == "ok":
                 cr_format.write_cr(path, record)
-                written.append(str(path))
+                written.append(Path(path).as_posix())
             extra = {}
             if update is not None:
                 newly = cr_format.ChangeRequest(cr_id, record.title, record.date, changed_ids=update["ids"],

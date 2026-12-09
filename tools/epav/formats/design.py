@@ -66,5 +66,5 @@ def write_manifest(path: Path, manifest: DesignManifest) -> None:
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".json.tmp")
-    tmp.write_text(manifest.to_json(), encoding="utf-8")
+    tmp.write_text(manifest.to_json(), encoding="utf-8", newline="\n")
     tmp.replace(p)

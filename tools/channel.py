@@ -164,13 +164,13 @@ def save_manifest(root: Path, version: str, files: dict[str, str], role: str = "
     data = {"manifest_version": MANIFEST_VERSION, "nexus_version": version, "channel": channel_of(version),
             "role": role, "files": dict(sorted(files.items()))}
     tmp = p.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    tmp.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
     tmp.replace(p)
     # .nexus/ is per checkout: each person's manifest records their own role and the files nexus
     # wrote for it, so teammates with different roles never overwrite each other's. It stays out of git.
     ignore = p.parent / ".gitignore"
     if not ignore.exists() or ignore.read_text(encoding="utf-8").strip() == "backup/":
-        ignore.write_text("# nexus bookkeeping for this checkout (its role and files) — not shared\n*\n", encoding="utf-8")
+        ignore.write_text("# nexus bookkeeping for this checkout (its role and files) — not shared\n*\n", encoding="utf-8", newline="\n")
 
 
 def is_edited(root: Path, rel: str, manifest: Manifest) -> bool:

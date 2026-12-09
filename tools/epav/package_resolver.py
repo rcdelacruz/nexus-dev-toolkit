@@ -335,7 +335,7 @@ def _read_cargo_lock(lock_path: Path, names: list[str]) -> dict[str, str]:
 # ── manifest writers (temp dir setup) ───────────────────────────────────────
 
 def _write(tmp: Path, name: str, text: str) -> None:
-    (tmp / name).write_text(text, encoding="utf-8")
+    (tmp / name).write_text(text, encoding="utf-8", newline="\n")
 
 
 def _setup_node(tmp: Path, pkgs: list[str]) -> None:
@@ -825,11 +825,13 @@ def _resolve_with(pm: str, packages: list[str], python: str = "", requires_pytho
         env = {**os.environ, **cfg["env"]} if cfg.get("env") else None
         commands = cfg["commands"](packages, python, binary) if pm == "pip" else cfg["commands"](packages)
         for cmd in commands:
+            cmd = [shutil.which(cmd[0]) or cmd[0], *cmd[1:]]   # Windows: npm, yarn, … are .cmd files
             result = subprocess.run(cmd, cwd=tmp, capture_output=True, text=True, timeout=_TIMEOUT, env=env, encoding="utf-8", errors="replace")
             if result.returncode != 0 and pm == "pip" and python:
                 # No wheel for that Python (pip can't build sdists for another one): resolve for pip's own
                 # Python instead, and say so.
                 retry = cfg["commands"](packages, "", binary)[0]
+                retry = [shutil.which(retry[0]) or retry[0], *retry[1:]]
                 again = subprocess.run(retry, cwd=tmp, capture_output=True, text=True, timeout=_TIMEOUT, env=env, encoding="utf-8", errors="replace")
                 if again.returncode == 0:
                     notes.append(f"pip found no wheels for Python {python}; resolved for pip's own Python instead — "

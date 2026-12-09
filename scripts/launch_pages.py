@@ -141,14 +141,14 @@ def launch_repo(version: str, date: str) -> None:
         t = f.read_text(encoding="utf-8")
         n = launch_md(t, host, ref)
         if n != t:
-            f.write_text(n, encoding="utf-8")
+            f.write_text(n, encoding="utf-8", newline="\n")
             print(f"rewrote {f.relative_to(ROOT)}")
     log = ROOT / "CHANGELOG.md"
     t = log.read_text(encoding="utf-8")
     if "## [4.0.0]" not in t.replace("## [4.0.0a", ""):
         notes = NOTES.read_text(encoding="utf-8").strip().replace("## [4.0.0]", f"## [4.0.0] - {date}", 1)
         i = t.index("\n## [") + 1
-        log.write_text(t[:i] + notes + "\n\n" + t[i:], encoding="utf-8")
+        log.write_text(t[:i] + notes + "\n\n" + t[i:], encoding="utf-8", newline="\n")
         print("CHANGELOG.md: [4.0.0] entry added")
     subprocess.run([sys.executable, str(ROOT / "scripts" / "build_example.py")], check=True, cwd=ROOT)
     print("rebuilt the CareSlot zips (scripts/build_example.py)")
@@ -164,7 +164,7 @@ def launch_repo(version: str, date: str) -> None:
             if f.name != "changelog.html":   # rendered by build_changelog below, from CHANGELOG.md
                 shutil.copyfile(f, ROOT / "public" / f.name)
     tpl = ROOT / "scripts" / "changelog_template.html"
-    tpl.write_text(launch_changelog_chrome(tpl.read_text(encoding="utf-8"), version), encoding="utf-8")
+    tpl.write_text(launch_changelog_chrome(tpl.read_text(encoding="utf-8"), version), encoding="utf-8", newline="\n")
     subprocess.run([sys.executable, str(ROOT / "scripts" / "build_changelog.py")], check=True, cwd=ROOT)
     print("public/: launch pages written; changelog.html and docs What's new rebuilt (scripts/build_changelog.py)")
     _report(left)
@@ -442,7 +442,7 @@ def build_site(out: Path, version: str, host: str, ref: str, date: str) -> list[
             t = t.replace("<!-- changelog:nexus:start -->\n", "<!-- changelog:nexus:start -->\n" + release + "\n\n", 1)
             t = t.replace("""onclick="showTab('nexus')">nexus-dev-toolkit</a>\n""",
                           """onclick="showTab('nexus')">nexus-dev-toolkit</a>\n""" + release_nav + "\n", 1)
-            f.write_text(t, encoding="utf-8")
+            f.write_text(t, encoding="utf-8", newline="\n")
             continue
         new = launch(f.read_text(encoding="utf-8"), f.name, version, host, ref)
         if f.name == "index.html":
@@ -450,7 +450,7 @@ def build_site(out: Path, version: str, host: str, ref: str, date: str) -> list[
         if f.name == "docs.html":
             new = re.sub(r"(<!-- whats-new:nexus:start -->\n).*?(<!-- whats-new:nexus:end -->)",
                          lambda m: m.group(1) + whats_new + "\n" + m.group(2), new, count=1, flags=re.S)
-        f.write_text(new, encoding="utf-8")
+        f.write_text(new, encoding="utf-8", newline="\n")
         for i, line in enumerate(new.splitlines(), 1):
             if re.search(r"nexus4|[Pp]review\b|4\.0\.0a\d", line):
                 left.append(f"{f.name}:{i}: {re.sub(r'<[^>]+>', '', line).strip()[:160]}")

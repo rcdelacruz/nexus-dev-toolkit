@@ -147,7 +147,7 @@ def write_tasks(path: Path, rows: list[dict[str, str]], extra_columns: list[str]
     for r in rows:
         w.writerow([r.get(c, "") for c in COLUMNS] + [r.get(c, "") for c in extra_columns])
     tmp = Path(path).with_suffix(Path(path).suffix + ".tmp")
-    tmp.write_text(out.getvalue(), encoding="utf-8")
+    tmp.write_text(out.getvalue(), encoding="utf-8", newline="\n")
     tmp.replace(path)  # all-or-nothing
 
 

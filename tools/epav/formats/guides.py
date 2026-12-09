@@ -150,7 +150,7 @@ def load_guide(path: Path, kind: str) -> Guide:
         g = default_guide(kind)
         g.problems.append(f"{p} not found — using nexus defaults")
         return g
-    return parse_guide(p.read_text(encoding="utf-8", errors="replace"), kind, str(p))
+    return parse_guide(p.read_text(encoding="utf-8", errors="replace"), kind, Path(p).as_posix())
 
 
 def heading_key(heading: str) -> str:

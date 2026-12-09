@@ -113,7 +113,7 @@ def _load_arch_summary() -> dict:
     summary_path = Path("knowledge/rules/arch-summary.md")
     if summary_path.exists():
         text, warning = _read_doc(summary_path)
-        return {"source": str(summary_path), "text": text, "warning": warning}
+        return {"source": Path(summary_path).as_posix(), "text": text, "warning": warning}
     return {}
 
 
@@ -271,22 +271,22 @@ def register_project_rules_tool(mcp: FastMCP) -> None:
 
             agents_text, kept_commands = _keep_commands(
                 existing, _AGENTS_MD_TEMPLATE.format(stack=stack, repo=repo, rules=rules))
-            agents_path.write_text(agents_text, encoding="utf-8")
-            files_written.append(str(agents_path) + (" (its ## Commands section kept)" if kept_commands else ""))
+            agents_path.write_text(agents_text, encoding="utf-8", newline="\n")
+            files_written.append(Path(agents_path).as_posix() + (" (its ## Commands section kept)" if kept_commands else ""))
 
             # A team's own standards are never replaced without overwrite=true — only the first run writes them.
             standards_path = Path("knowledge/rules/coding-standards.md")
             if standards_path.exists() and not overwrite:
-                files_kept.append(f"{standards_path} (already there — pass overwrite=true to regenerate it)")
+                files_kept.append(f"{Path(standards_path).as_posix()} (already there — pass overwrite=true to regenerate it)")
             else:
                 standards_path.write_text(
                     _CODING_STANDARDS_TEMPLATE.format(
                         stack_detail=f"**{stack}** — see arch doc for full decisions.",
                         rules_detail=rules,
                     ),
-                    encoding="utf-8",
+                    encoding="utf-8", newline="\n",
                 )
-                files_written.append(str(standards_path))
+                files_written.append(Path(standards_path).as_posix())
 
             pattern_path = Path("knowledge/patterns/implement-and-test.md")
             if not pattern_path.exists():
@@ -297,9 +297,9 @@ def register_project_rules_tool(mcp: FastMCP) -> None:
                     "2. `/plan` — blueprint, wait for approval\n"
                     "3. `/apply` — implement, graphify auto-updates\n"
                     "4. `/validate` — acceptance criteria, classify issues, contribute patterns\n",
-                    encoding="utf-8",
+                    encoding="utf-8", newline="\n",
                 )
-                files_written.append(str(pattern_path))
+                files_written.append(Path(pattern_path).as_posix())
 
             out = {
                 "source_used": source_used,

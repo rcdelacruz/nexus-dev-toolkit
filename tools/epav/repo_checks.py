@@ -33,7 +33,7 @@ def _files(root: Path) -> list[str]:
 
 
 def _dirs_with(files: list[str], suffix: str = "", name: str = "") -> list[str]:
-    hits = {str(Path(f).parent) for f in files if (suffix and f.endswith(suffix)) or (name and Path(f).name == name)}
+    hits = {Path(f).parent.as_posix() for f in files if (suffix and f.endswith(suffix)) or (name and Path(f).name == name)}
     return sorted(d for d in hits if not _SKIP_DIRS & set(Path(d).parts) and "{{" not in d)   # {{ }}: a template
 
 
@@ -163,12 +163,12 @@ def write_commands(root: Path) -> tuple[str, int] | None:
         text = agents.read_text(encoding="utf-8", errors="replace")
         span = section_span(text)
         if span and is_placeholder(text[span[0]:span[1]]):
-            agents.write_text(text[:span[0]] + commands_section(checks) + "\n" + text[span[1]:].lstrip("\n"), encoding="utf-8")
+            agents.write_text(text[:span[0]] + commands_section(checks) + "\n" + text[span[1]:].lstrip("\n"), encoding="utf-8", newline="\n")
             return ("AGENTS.md (## Commands filled in)", len(checks))
         if span:
             return None
-        agents.write_text(text.rstrip("\n") + "\n\n" + commands_section(checks), encoding="utf-8")
+        agents.write_text(text.rstrip("\n") + "\n\n" + commands_section(checks), encoding="utf-8", newline="\n")
         return ("AGENTS.md (## Commands added)", len(checks))
     agents.write_text(f"# AGENTS.md\n\n> Cross-tool project rules. Every AI assistant working on this repo reads this "
-                      f"file first.\n\n{commands_section(checks)}", encoding="utf-8")
+                      f"file first.\n\n{commands_section(checks)}", encoding="utf-8", newline="\n")
     return ("AGENTS.md (created with ## Commands)", len(checks))

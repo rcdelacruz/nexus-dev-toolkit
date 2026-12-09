@@ -164,7 +164,7 @@ def test_real_resolution(binary, pkgs, name):
     if shutil.which(binary) is None:
         pytest.skip(f"{binary} not installed")
     r = pr.resolve(pkgs, _BIN_TO_PM.get(binary, binary))
-    assert r["status"] == "resolved", r
+    assert r["status"] == "resolved", (r.get("errors"), r)
     assert r["versions"][name][0].isdigit()
 
 
@@ -288,7 +288,8 @@ def test_pip3_is_used_when_there_is_no_pip(monkeypatch, tmp_path):
     monkeypatch.setattr(pr.subprocess, "run", lambda cmd, **k: ran.append(cmd) or Done())
     r = pr.resolve(["django@5"], "pip", "Django on Python 3.11")
     assert r["status"] == "resolved" and r["versions"] == {"django": "5.2.20"}
-    assert ran[0][0] == "pip3" and ran[0][ran[0].index("--python-version") + 1] == "3.11"
+    assert ran[0][0] == "/opt/homebrew/bin/pip3"   # run by its full path (on Windows, npm and others are .cmd files)
+    assert ran[0][ran[0].index("--python-version") + 1] == "3.11"
     assert r["python"] == {"version": "3.11", "from": "stack_hint"}
 
 

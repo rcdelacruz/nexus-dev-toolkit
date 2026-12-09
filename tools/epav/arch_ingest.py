@@ -239,15 +239,15 @@ def _collect(source: Path) -> tuple[list[Path], list[dict]]:
             continue
         if f.suffix.lower() not in (".md", ".txt"):
             if f.suffix.lower() in (".docx", ".pdf"):
-                skipped.append({"file": str(f), "reason": "not Markdown — add a .md copy (requirements belong in docs/requirements/)"})
+                skipped.append({"file": Path(f).as_posix(), "reason": "not Markdown — add a .md copy (requirements belong in docs/requirements/)"})
             continue
         kind = classify(f)
         if kind == "requirements":
-            skipped.append({"file": str(f), "reason": "requirements document — move it to docs/requirements/"})
+            skipped.append({"file": Path(f).as_posix(), "reason": "requirements document — move it to docs/requirements/"})
         elif kind == "guide":
             continue
         elif f.stat().st_size > MAX_FILE_BYTES:
-            skipped.append({"file": str(f), "reason": f"larger than {MAX_FILE_BYTES // 1_000_000} MB"})
+            skipped.append({"file": Path(f).as_posix(), "reason": f"larger than {MAX_FILE_BYTES // 1_000_000} MB"})
         else:
             files.append(f)
     named = [f for f in files if classify(f) == "architecture"]
@@ -256,7 +256,7 @@ def _collect(source: Path) -> tuple[list[Path], list[dict]]:
     current, older = newest_versions(named or files)
     for f in older:
         newer = next(n for n in current if version_key(n) == version_key(f))
-        skipped.append({"file": str(f), "reason": f"older version — {newer.name} replaces it"})
+        skipped.append({"file": Path(f).as_posix(), "reason": f"older version — {newer.name} replaces it"})
     return current, skipped
 
 
@@ -318,9 +318,9 @@ def register_arch_ingest_tool(mcp: FastMCP) -> None:
                 try:
                     text = f.read_text(encoding="utf-8", errors="replace")
                 except Exception as e:
-                    skipped.append({"file": str(f), "reason": f"unreadable: {e}"})
+                    skipped.append({"file": Path(f).as_posix(), "reason": f"unreadable: {e}"})
                     continue
-                files_read.append(str(f))
+                files_read.append(Path(f).as_posix())
                 is_adr = f.name.upper().startswith("ADR")
                 a = analyse_doc(text, guide, platform=is_platform_doc(f))
                 epic = epic_of(f, text) if is_adr else None
@@ -328,7 +328,7 @@ def register_arch_ingest_tool(mcp: FastMCP) -> None:
                     covers_line = _COVERS_LINE.search(text[:3000])
                     covers = ([i for i in extract_ids(covers_line.group(1), guide.id_patterns)
                                if kind_of(i, guide.id_patterns) not in ("adr", "epic", "change", "design")] if covers_line else [])
-                    new = {"id": epic[0], "name": epic[1], "file": str(f), "slug": re.sub(r"[^a-z0-9]+", "-", epic[1].lower()).strip("-"),
+                    new = {"id": epic[0], "name": epic[1], "file": Path(f).as_posix(), "slug": re.sub(r"[^a-z0-9]+", "-", epic[1].lower()).strip("-"),
                            "covers": covers or a["requirement_ids"][:500], "covers_source": "covers_line" if covers else "cited",
                            "requirement_ids": a["requirement_ids"][:500]}
                     # Older versions of the same file were skipped above (_collect), so two files declaring
@@ -348,7 +348,7 @@ def register_arch_ingest_tool(mcp: FastMCP) -> None:
                     a["sections"], sections_from = _extract_sections(text), judgment.BUILT_IN
                 elif not a["required_found"]:               # doc doesn't follow the guide — TypeSafe or keywords
                     a["sections"], sections_from = await _sections_for_unguided_doc(text)
-                entry = {"file": str(f), "sections_from": sections_from, "stack": a["stack"], "stack_source": a["stack_source"],
+                entry = {"file": Path(f).as_posix(), "sections_from": sections_from, "stack": a["stack"], "stack_source": a["stack_source"],
                          "adr_ids": a["adr_ids"][:200], "requirement_ids": a["requirement_ids"][:500]}
                 if is_platform_doc(f):
                     entry["kind"] = "platform"
@@ -381,9 +381,9 @@ def register_arch_ingest_tool(mcp: FastMCP) -> None:
                 for section, content in all_sections.items():
                     lines.append(f"\n## {section}\n\n{content}\n")
                 tmp = summary_path.with_suffix(".md.tmp")
-                tmp.write_text("\n".join(lines), encoding="utf-8")
+                tmp.write_text("\n".join(lines), encoding="utf-8", newline="\n")
                 tmp.replace(summary_path)
-                files_written.append(str(summary_path))
+                files_written.append(Path(summary_path).as_posix())
 
             return json.dumps({
                 "status": status,

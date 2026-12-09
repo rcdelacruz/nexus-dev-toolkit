@@ -179,7 +179,7 @@ def _write_guides(project_dir: Path) -> list[str]:
         dst, src = project_dir / rel, _TEMPLATES_SRC / _GUIDES[rel]
         if True:
             dst.parent.mkdir(parents=True, exist_ok=True)
-            dst.write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
+            dst.write_text(src.read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
             created.append(rel)
     return created
 
@@ -199,14 +199,14 @@ def _merge_ignore(path: Path, lines: list[str], template: str = "") -> list[str]
     A missing file is created from `template` (when given) or from the lines. Returns the
     patterns added."""
     if not path.exists():
-        path.write_text(template or "".join(f"{l}\n" for l in lines), encoding="utf-8")
+        path.write_text(template or "".join(f"{l}\n" for l in lines), encoding="utf-8", newline="\n")
         return [l for l in lines if l.strip() and not l.startswith("#")]
     text = path.read_text(encoding="utf-8")
     have = {_pattern_key(l) for l in text.splitlines() if l.strip() and not l.lstrip().startswith("#")}
     missing = [l for l in lines if l.strip() and not l.startswith("#") and _pattern_key(l) not in have]
     if missing:
         sep = "" if not text or text.endswith("\n") else "\n"
-        path.write_text(text + sep + "\n# added by nexus\n" + "".join(f"{l}\n" for l in missing), encoding="utf-8")
+        path.write_text(text + sep + "\n# added by nexus\n" + "".join(f"{l}\n" for l in missing), encoding="utf-8", newline="\n")
     return missing
 
 
@@ -297,7 +297,7 @@ def _hook_paths(root: Path) -> list[Path] | None:
 def _harden_hooks(root: Path) -> list[str]:
     """Add the uvx fallback to pre-commit's hooks in this clone (once). Returns the hooks changed."""
     import shlex
-    uvx = shutil.which("uvx") or ""
+    uvx = Path(shutil.which("uvx")).as_posix() if shutil.which("uvx") else ""   # the hook runs in sh, also on Windows
     changed = []
     for hook in _hook_paths(root) or []:
         try:
@@ -309,9 +309,32 @@ def _harden_hooks(root: Path) -> list[str]:
         fallback = f'{_HOOK_MARK}\nelif command -v uvx > /dev/null; then\n    exec uvx pre-commit "${{ARGS[@]}}"\n'
         if uvx:   # a commit from an app whose PATH lacks ~/.local/bin still finds it
             fallback += f'elif [ -x {shlex.quote(uvx)} ]; then\n    exec {shlex.quote(uvx)} pre-commit "${{ARGS[@]}}"\n'
-        hook.write_text(text.replace(_HOOK_ANCHOR, _HOOK_ANCHOR + fallback), encoding="utf-8")
+        hook.write_text(text.replace(_HOOK_ANCHOR, _HOOK_ANCHOR + fallback), encoding="utf-8", newline="\n")
         changed.append(hook.name)
     return changed
+
+
+def _git_sh() -> str | None:
+    """Git for Windows' own sh.exe, which git runs hooks with (a bash.exe on PATH may be WSL's)."""
+    try:
+        ex = subprocess.run(["git", "--exec-path"], capture_output=True, text=True, timeout=10,
+                            encoding="utf-8", errors="replace").stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    for parent in Path(ex).parents if ex else []:
+        for cand in (parent / "bin" / "sh.exe", parent / "usr" / "bin" / "sh.exe"):
+            if cand.is_file():
+                return str(cand)
+    return None
+
+
+def _hook_cmd(hook: Path) -> list[str]:
+    """How git runs a hook: directly, or on Windows through Git's sh (a hook is a shell script)."""
+    if os.name == "nt":
+        sh = _git_sh()
+        if sh:
+            return [sh, Path(hook).as_posix()]
+    return [str(hook)]
 
 
 def _runs(cmd: list[str], timeout: int = 120) -> bool:
@@ -332,9 +355,9 @@ def _commit_hook_state(root: Path, run_hook: bool = False) -> tuple[str, str]:
     hook = (_hook_paths(root) or [None, None])[1]
     with tempfile.TemporaryDirectory() as tmp:
         msg = Path(tmp) / "COMMIT_EDITMSG"
-        msg.write_text("chore: nexus doctor check\n", encoding="utf-8")
+        msg.write_text("chore: nexus doctor check\n", encoding="utf-8", newline="\n")
         try:
-            r = subprocess.run([str(hook), str(msg)], cwd=root, capture_output=True, text=True, timeout=300, encoding="utf-8", errors="replace")
+            r = subprocess.run(_hook_cmd(hook) + [str(msg)], cwd=root, capture_output=True, text=True, timeout=300, encoding="utf-8", errors="replace")
         except (OSError, subprocess.TimeoutExpired) as e:
             return "broken", f"the commit-msg hook didn't finish ({type(e).__name__})"
     if r.returncode != 0:
@@ -390,7 +413,7 @@ def _setup_commit_check(root: Path, create: bool = True) -> tuple[list[str], lis
     if not cfg.exists() and not create:
         return [], []                      # sync without --add-missing: reported with the other missing project files
     if not cfg.exists():
-        cfg.write_text((_TEMPLATES_SRC / "pre-commit-config.yaml").read_text(encoding="utf-8"), encoding="utf-8")
+        cfg.write_text((_TEMPLATES_SRC / "pre-commit-config.yaml").read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
         out.append(f"{_PRE_COMMIT_CONFIG} (commit messages checked by commitizen)")
     elif "commitizen" not in cfg.read_text(encoding="utf-8", errors="ignore"):
         return [], [f"{_PRE_COMMIT_CONFIG} has no commitizen check — left as it is; add it to check commit messages"]
@@ -509,8 +532,9 @@ def _local_build() -> str:
         return f"git+{git['url']}@{git['commit']}"
     if not url.startswith("file://"):
         return ""
-    from urllib.parse import unquote, urlparse
-    path = Path(unquote(urlparse(url).path))
+    from urllib.parse import urlparse
+    from urllib.request import url2pathname
+    path = Path(url2pathname(urlparse(url).path))   # file:///C:/x → C:\x on Windows
     return str(path) if path.exists() else ""
 
 
@@ -728,7 +752,7 @@ def _write_opencode_ask_rules(project_dir: Path) -> bool:
         return False                                       # unreadable: leave the user's file alone
     if cfg is None or not _add_opencode_ask_rules(cfg):
         return False
-    path.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8", newline="\n")
     return True
 
 
@@ -744,7 +768,7 @@ def _global_shadows(skill_files) -> list[str]:
         stem = Path(f).stem
         for cand in (_GLOBAL_CLAUDE_DIR / "commands" / f"{stem}.md", _GLOBAL_CLAUDE_DIR / "skills" / stem / "SKILL.md"):
             if cand.is_file():
-                found.append(str(cand).replace(str(Path.home()), "~", 1))
+                found.append(cand.as_posix().replace(Path.home().as_posix(), "~", 1))
     return found
 
 
@@ -779,7 +803,7 @@ def _write_claude_settings(project_dir: Path, graphify_hook: bool) -> bool:
     if json.dumps(data, sort_keys=True) == before:
         return False
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
     return True
 
 
@@ -897,7 +921,7 @@ def _init_opencode(project_dir: Path, backend: str = "graphify", role: str = "de
         src = _AGENTS_SRC / agent_name
         dest = agents_dir / agent_name
         if src.exists() and not dest.exists():
-            dest.write_text(_strip_claude_frontmatter(src.read_text(encoding="utf-8")), encoding="utf-8")
+            dest.write_text(_strip_claude_frontmatter(src.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
             created.append(f".opencode/agents/{agent_name}")
 
     # graphify plugin — v1: .opencode/plugins/graphify.js, v2: .opencode/plugins/graphify/index.ts
@@ -907,7 +931,7 @@ def _init_opencode(project_dir: Path, backend: str = "graphify", role: str = "de
         plugin_path = project_dir / plugin_rel
         if not plugin_path.exists():
             plugin_path.parent.mkdir(parents=True, exist_ok=True)
-            plugin_path.write_text(_OPENCODE_PLUGINS[plugin_rel], encoding="utf-8")
+            plugin_path.write_text(_OPENCODE_PLUGINS[plugin_rel], encoding="utf-8", newline="\n")
             created.append(plugin_rel)
 
     # opencode.json — MCP server config. New files use the flat v1 `mcp` map, which v2 accepts and
@@ -927,7 +951,7 @@ def _init_opencode(project_dir: Path, backend: str = "graphify", role: str = "de
     existing.setdefault("$schema", "https://opencode.ai/config.json")
     target.update(_opencode_mcp_block())
     _add_opencode_ask_rules(existing)                     # OpenCode asks before git commit / push / gh pr create
-    opencode_json.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf-8")
+    opencode_json.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf-8", newline="\n")
     if not already_has_mcp:
         created.append("opencode.json")
 
@@ -1004,7 +1028,7 @@ def _write_codex_mcp_config(project_dir: Path) -> bool:
         existing += "\n"
     if existing:
         existing += "\n"
-    config.write_text(existing + _codex_mcp_toml(), encoding="utf-8")
+    config.write_text(existing + _codex_mcp_toml(), encoding="utf-8", newline="\n")
     return True
 
 
@@ -1021,7 +1045,7 @@ def _write_codex_hooks(project_dir: Path) -> bool:
     if "graphify update" in json.dumps(existing):
         return False
     existing.setdefault("hooks", {}).setdefault("PostToolUse", []).extend(_CODEX_HOOKS["hooks"]["PostToolUse"])
-    hooks_path.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf-8")
+    hooks_path.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf-8", newline="\n")
     return True
 
 
@@ -1045,10 +1069,10 @@ def _init_codex(project_dir: Path, backend: str = "graphify", role: str = "devel
         if src.exists() and not dest.exists():
             skill_md, openai_yaml = _to_codex_skill(skill_name, src.read_text(encoding="utf-8"))
             dest_dir.mkdir(parents=True, exist_ok=True)
-            dest.write_text(skill_md, encoding="utf-8")
+            dest.write_text(skill_md, encoding="utf-8", newline="\n")
             if openai_yaml:
                 (dest_dir / "agents").mkdir(exist_ok=True)
-                (dest_dir / "agents" / "openai.yaml").write_text(openai_yaml, encoding="utf-8")
+                (dest_dir / "agents" / "openai.yaml").write_text(openai_yaml, encoding="utf-8", newline="\n")
             created.append(f".agents/skills/{dest_dir.name}/SKILL.md")
 
     # .codex/agents/<name>.toml — built-in subagents converted to Codex's TOML format
@@ -1058,7 +1082,7 @@ def _init_codex(project_dir: Path, backend: str = "graphify", role: str = "devel
         src = _AGENTS_SRC / agent_name
         dest = agents_dir / f"{Path(agent_name).stem}.toml"
         if src.exists() and not dest.exists():
-            dest.write_text(_to_codex_agent(agent_name, src.read_text(encoding="utf-8")), encoding="utf-8")
+            dest.write_text(_to_codex_agent(agent_name, src.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
             created.append(f".codex/agents/{dest.name}")
 
     if _write_codex_mcp_config(project_dir):
@@ -1068,7 +1092,7 @@ def _init_codex(project_dir: Path, backend: str = "graphify", role: str = "devel
     rules = project_dir / _CODEX_RULES_REL
     if not rules.exists():
         rules.parent.mkdir(parents=True, exist_ok=True)
-        rules.write_text(_CODEX_GIT_RULES, encoding="utf-8")
+        rules.write_text(_CODEX_GIT_RULES, encoding="utf-8", newline="\n")
         created.append(_CODEX_RULES_REL)
 
     # .codex/hooks.json — graphify hook (codegraph syncs itself, no hook needed)
@@ -1090,7 +1114,7 @@ def _write_mcp_config(project_dir: Path) -> str:
         except Exception:
             pass
     existing.setdefault("mcpServers", {}).update(_mcp_block())
-    mcp_path.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf-8")
+    mcp_path.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf-8", newline="\n")
     return ".mcp.json"
 
 
@@ -1217,7 +1241,7 @@ def _remove_graphify_hooks(root: Path) -> bool:
                 del data["hooks"]["PostToolUse"]
             if not data["hooks"]:
                 del data["hooks"]
-            path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+            path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
             changed = True
     return changed
 
@@ -1543,9 +1567,9 @@ def _sync_file(table: Table, dst: Path, text: str, label: str,
     if root is not None and old is not None and dst.exists() and (
             label not in old.files or channel.is_edited(root, label, old)):
         saved = channel.backup(root, label, stamp or None)
-        note = f" (previous copy saved to {saved.relative_to(root)})"
+        note = f" (previous copy saved to {saved.relative_to(root).as_posix()})"
     tmp = dst.with_name(dst.name + ".nexus-tmp")
-    tmp.write_text(text, encoding="utf-8")
+    tmp.write_text(text, encoding="utf-8", newline="\n")
     tmp.replace(dst)  # all-or-nothing
     table.add_row(label, f"[cyan]updated[/cyan]{escape(note)}")
 
@@ -1628,7 +1652,7 @@ def _refresh_mcp_configs(root: Path, table: Table, want: str | None = None) -> N
                 i = args.index("--from") + 1
                 if i < len(args) and _ours(args[i]) and args[i] != want:
                     args[i] = want
-                    mcp_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+                    mcp_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
                     table.add_row(".mcp.json", f"[cyan]updated[/cyan] (MCP server: {escape(want)})")
         except Exception:
             table.add_row(".mcp.json", "[yellow]unreadable — not changed[/yellow]")
@@ -1644,7 +1668,7 @@ def _refresh_mcp_configs(root: Path, table: Table, want: str | None = None) -> N
                 i = cmd.index("--from") + 1
                 if i < len(cmd) and _ours(cmd[i]) and cmd[i] != want:
                     cmd[i] = want
-                    oc.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+                    oc.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
                     table.add_row("opencode.json", f"[cyan]updated[/cyan] (MCP server: {escape(want)})")
         except Exception:
             table.add_row("opencode.json", "[yellow]unreadable — not changed[/yellow]")
@@ -1655,7 +1679,7 @@ def _refresh_mcp_configs(root: Path, table: Table, want: str | None = None) -> N
         if block:
             new_block = _UVX_FROM.sub(lambda m: f'{m.group(1)}"{want}"', block.group(0))
             if new_block != block.group(0):
-                cx.write_text(text[:block.start()] + new_block + text[block.end():], encoding="utf-8")
+                cx.write_text(text[:block.start()] + new_block + text[block.end():], encoding="utf-8", newline="\n")
                 table.add_row(".codex/config.toml", f"[cyan]updated[/cyan] (MCP server: {escape(want)})")
 
 
@@ -2248,9 +2272,9 @@ def _uninstall_plan(root: Path) -> dict:
             configs.append((".codex/config.toml", new or None, changes))
 
     backups = root / channel.BACKUP_DIR
-    backup_files = sorted(str(f.relative_to(root)) for f in backups.rglob("*") if f.is_file()) if backups.is_dir() else []
+    backup_files = sorted(Path(f.relative_to(root)).as_posix() for f in backups.rglob("*") if f.is_file()) if backups.is_dir() else []
     nexus_dir = root / ".nexus"
-    bookkeeping = [str(f.relative_to(root)) for f in (nexus_dir / "manifest.json", nexus_dir / ".gitignore") if f.is_file()]
+    bookkeeping = [Path(f.relative_to(root)).as_posix() for f in (nexus_dir / "manifest.json", nexus_dir / ".gitignore") if f.is_file()]
 
     tool_dirs = sorted({d for dirs in _TOOL_DIRS.values() for d in dirs if (root / d).is_dir()})
     tracked = [d for d in tool_dirs if any(r.startswith(d) for r in remove) and _tracked_in_git(root, d)]
@@ -2443,7 +2467,7 @@ def uninstall(
             if p.parent != root and p.parent.is_dir() and not any(p.parent.iterdir()):
                 p.parent.rmdir()
         else:
-            p.write_text(new, encoding="utf-8")
+            p.write_text(new, encoding="utf-8", newline="\n")
     for rel in plan["bookkeeping"]:
         (root / rel).unlink(missing_ok=True)
     nexus_dir = root / ".nexus"
@@ -2501,7 +2525,7 @@ def skill_add(
         console.print(f"  [yellow]·[/yellow]  .claude/commands/{name}.md already exists")
         return
 
-    dest.write_text(_SKILL_TEMPLATE.format(name=name), encoding="utf-8")
+    dest.write_text(_SKILL_TEMPLATE.format(name=name), encoding="utf-8", newline="\n")
     console.print(f"  [green]✓[/green]  Created .claude/commands/{name}.md")
     console.print(f"  [dim]Edit it and type [cyan]/{name}[/cyan] in Claude Code.[/dim]")
 
@@ -2568,7 +2592,7 @@ def rule_add(
         console.print(f"  [yellow]·[/yellow]  knowledge/rules/{name}.md already exists")
         return
 
-    dest.write_text(_RULE_TEMPLATE.format(name=name), encoding="utf-8")
+    dest.write_text(_RULE_TEMPLATE.format(name=name), encoding="utf-8", newline="\n")
     console.print(f"  [green]✓[/green]  Created knowledge/rules/{name}.md")
 
 
@@ -2640,7 +2664,7 @@ def agent_add(
         console.print(f"  [yellow]·[/yellow]  .claude/agents/{name}.md already exists")
         return
 
-    dest.write_text(_AGENT_TEMPLATE.format(name=name), encoding="utf-8")
+    dest.write_text(_AGENT_TEMPLATE.format(name=name), encoding="utf-8", newline="\n")
     console.print(f"  [green]✓[/green]  Created .claude/agents/{name}.md")
     console.print(f"  [dim]Edit the description so Claude knows when to spawn it.[/dim]")
 

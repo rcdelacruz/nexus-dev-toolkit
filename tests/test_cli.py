@@ -1631,7 +1631,7 @@ def test_doctor_checks_the_mcp_server_source(tmp_project, monkeypatch):
 # ── nexus uninstall ───────────────────────────────────────────────────────────
 
 def _files(root: Path) -> set[str]:
-    return {str(p.relative_to(root)) for p in root.rglob("*") if p.is_file() and ".git/" not in str(p.relative_to(root)) + "/"}
+    return {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file() and ".git/" not in p.relative_to(root).as_posix() + "/"}
 
 
 @pytest.mark.parametrize("tool", ["claude", "opencode", "codex"])

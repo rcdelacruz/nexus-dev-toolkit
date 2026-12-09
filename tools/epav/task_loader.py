@@ -70,7 +70,7 @@ def board(module: str = "", task_id: str = "") -> dict:
             tf = task_format.read_tasks(f)
         except Exception:
             continue
-        rows += [dict(r, _file=str(f), _order=i) for i, r in enumerate(tf.rows) if r.get("task_id")]
+        rows += [dict(r, _file=Path(f).as_posix(), _order=i) for i, r in enumerate(tf.rows) if r.get("task_id")]
     status = {r["task_id"].upper(): r.get("status", "").strip() for r in rows}
     epic_members: dict[str, list[str]] = {}
     for r in rows:
@@ -173,15 +173,15 @@ def register_task_loader_tool(mcp: FastMCP) -> None:
                 return json.dumps({"status": "not_found", "error": f"task_id {task_id!r} is in no task file under docs/dev-tasks/"})
             if len(having) > 1:
                 return json.dumps({"status": "ambiguous", "error": f"task_id {task_id!r} is in {len(having)} files",
-                                   "candidates": [str(f) for f in having]})
+                                   "candidates": [Path(f).as_posix() for f in having]})
             tf = task_format.read_tasks(having[0])
             rows = tf.find_all(task_id)
             if len(rows) > 1:
                 return json.dumps({"status": "ambiguous", "error": f"task_id {task_id!r} is on {len(rows)} rows of {having[0]} "
-                                   "— give each row its own ID first; nothing was changed", "file": str(having[0])})
+                                   "— give each row its own ID first; nothing was changed", "file": Path(having[0]).as_posix()})
             if "status" not in tf.header_map:
                 return json.dumps({"status": "error", "error": f"{having[0]} has no STATUS column — nothing was changed",
-                                   "file": str(having[0])})
+                                   "file": Path(having[0]).as_posix()})
             values = {"status": want}
             not_written = ""
             if assignee.strip():
@@ -193,9 +193,9 @@ def register_task_loader_tool(mcp: FastMCP) -> None:
             current = rows[0]
             extra = {"assignee_not_written": not_written} if not_written else {}
             if all(current.get(k, "") == v for k, v in values.items()):
-                return json.dumps({"status": "unchanged", "file": str(having[0]), "values": values, **extra})
+                return json.dumps({"status": "unchanged", "file": Path(having[0]).as_posix(), "values": values, **extra})
             old = task_format.set_cells(having[0], task_id, values)
-            return json.dumps({"status": "updated", "file": str(having[0]), "old": old, "new": values, **extra}, indent=2)
+            return json.dumps({"status": "updated", "file": Path(having[0]).as_posix(), "old": old, "new": values, **extra}, indent=2)
         except ValueError as e:
             return json.dumps({"status": "error", "error": str(e)})
         except Exception as e:
@@ -241,20 +241,20 @@ def register_task_loader_tool(mcp: FastMCP) -> None:
                         "status": "ambiguous",
                         "error": f"task_id {task_id!r} is in {len(having)} task files — pass one of these as csv_path "
                                  "(task IDs should be unique across a module's files)",
-                        "candidates": [str(c) for c in having[:50]],
+                        "candidates": [Path(c).as_posix() for c in having[:50]],
                     }, indent=2)
                 else:
                     return json.dumps({
                         "status": "not_found",
                         "error": f"task_id '{task_id}' is in none of the {len(candidates)} task files",
-                        "candidates": [str(c) for c in candidates[:50]],
+                        "candidates": [Path(c).as_posix() for c in candidates[:50]],
                     }, indent=2)
             if not csv_file:
                 if candidates:
                     return json.dumps({
                         "status": "ambiguous",
                         "error": f"{len(candidates)} task files match {csv_path!r} — pass one of these as csv_path",
-                        "candidates": [str(c) for c in candidates[:50]],
+                        "candidates": [Path(c).as_posix() for c in candidates[:50]],
                     }, indent=2)
                 return json.dumps({
                     "status": "no_file",
@@ -309,7 +309,7 @@ def register_task_loader_tool(mcp: FastMCP) -> None:
                                       "Do not invent them — ask the user or fix the task file.")
             if tf.encoding_note:
                 context["encoding_warning"] = f"{csv_file}: {tf.encoding_note}"
-            context["_csv_file"] = str(csv_file)
+            context["_csv_file"] = Path(csv_file).as_posix()
             context["_all_fields"] = dict(task)
 
             description = context.get("description") or context.get("user_story", "")

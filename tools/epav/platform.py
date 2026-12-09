@@ -315,11 +315,11 @@ def _found_in_repo(root: Path, files: list[Path], patterns: tuple[str, ...]) -> 
                 if rel.suffix in (".yaml", ".yml") and len(hits) < 5:
                     try:
                         if pat in (root / rel).read_text(encoding="utf-8", errors="ignore")[:20000]:
-                            hits.append(str(rel))
+                            hits.append(Path(rel).as_posix())
                     except OSError:
                         pass
         else:
-            hits += [str(rel) for rel in files
+            hits += [Path(rel).as_posix() for rel in files
                      if (fnmatch(rel.name, pat[3:]) if pat.startswith("**/") else fnmatch(rel.as_posix(), pat))]
     return sorted(set(hits))[:5]
 
@@ -384,7 +384,7 @@ def read_platform(root: Path) -> dict:
                           "clears_it": "architect (/architect writes it)"}],
         }
     if len(docs) > 1:
-        return {"status": "ambiguous", "files": [str(d.relative_to(root)) for d in docs],
+        return {"status": "ambiguous", "files": [Path(d.relative_to(root)).as_posix() for d in docs],
                 "blockers": [{"kind": "BLOCKED", "what": "More than one platform document",
                               "why": "the steps can't tell which one decides", "clears_it": "architect"}]}
     doc = docs[0]
@@ -474,8 +474,8 @@ def read_platform(root: Path) -> dict:
 
     return {
         "status": "partial" if missing or missing_areas else "ok",
-        "file": str(doc.relative_to(root)),
-        "older_versions": [str(o.relative_to(root)) for o in older],
+        "file": Path(doc.relative_to(root)).as_posix(),
+        "older_versions": [Path(o.relative_to(root)).as_posix() for o in older],
         "guide": {"source": guide.source, "problems": guide.problems},
         "sections_missing": missing,
         "areas": areas,

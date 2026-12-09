@@ -79,5 +79,5 @@ def write_cr(path: Path, cr: ChangeRequest) -> None:
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".json.tmp")
-    tmp.write_text(cr.to_json(), encoding="utf-8")
+    tmp.write_text(cr.to_json(), encoding="utf-8", newline="\n")
     tmp.replace(p)
