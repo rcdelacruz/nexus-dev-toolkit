@@ -822,7 +822,8 @@ def _resolve_with(pm: str, packages: list[str], python: str = "", requires_pytho
                 cfg["setup"](tmp, packages, requires_python)
             else:
                 cfg["setup"](tmp, packages)
-        env = {**os.environ, **cfg["env"]} if cfg.get("env") else None
+        # UTF-8 output on every OS: pip on Windows otherwise prints through cp1252 and fails on characters it lacks
+        env = {**os.environ, **cfg.get("env", {}), "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
         commands = cfg["commands"](packages, python, binary) if pm == "pip" else cfg["commands"](packages)
         for cmd in commands:
             cmd = [shutil.which(cmd[0]) or cmd[0], *cmd[1:]]   # Windows: npm, yarn, … are .cmd files

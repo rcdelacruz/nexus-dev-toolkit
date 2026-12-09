@@ -326,6 +326,22 @@ def role_zip_bytes(example: Path, pack: Path, role: str) -> bytes:
     return _zip(role_files(example, pack, role))
 
 
+def _zip_diff(path: Path, built: bytes) -> list[str]:
+    """[] when the committed zip holds what was just built: the same entries, times, modes and file bytes. The
+    compressed bytes are not compared — zlib builds may deflate differently (Windows' Python vs Linux's)."""
+    import io
+    import zipfile
+    if not path.is_file():
+        return [f"{path.relative_to(ROOT).as_posix()} (missing)"]
+    if path.read_bytes() == built:
+        return []
+    entries = lambda z: {i.filename: (i.date_time, i.external_attr, z.read(i)) for i in z.infolist()}  # noqa: E731
+    with zipfile.ZipFile(path) as old, zipfile.ZipFile(io.BytesIO(built)) as new:
+        a, b = entries(old), entries(new)
+    names = sorted(n for n in a.keys() | b.keys() if a.get(n) != b.get(n))
+    return [f"{path.relative_to(ROOT).as_posix()}: {', '.join(names[:5])}"] if names else []
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--check", action="store_true", help="regenerate into a temp copy and compare")
@@ -360,14 +376,10 @@ def main(argv=None) -> int:
         shutil.copytree(PACK, pack, ignore=_COPY_SKIP)
         build_pack(copy, pack)
         diffs = tree_diff(copy, EXAMPLE) + [f"client-pack/{d}" for d in tree_diff(pack, PACK)]
-        new = [] if PACK_ZIP.is_file() and PACK_ZIP.read_bytes() == pack_zip_bytes(pack) else [str(PACK_ZIP.relative_to(ROOT))]
-        if not (DEV_ZIP.is_file() and DEV_ZIP.read_bytes() == dev_zip_bytes(EXAMPLE)):
-            new.append(str(DEV_ZIP.relative_to(ROOT)))
-        if not (DATA_ZIP.is_file() and DATA_ZIP.read_bytes() == data_engineer_zip_bytes(EXAMPLE)):
-            new.append(str(DATA_ZIP.relative_to(ROOT)))
+        new = _zip_diff(PACK_ZIP, pack_zip_bytes(pack)) + _zip_diff(DEV_ZIP, dev_zip_bytes(EXAMPLE))
+        new += _zip_diff(DATA_ZIP, data_engineer_zip_bytes(EXAMPLE))
         for role in ROLE_STARTS:
-            if not (ROLE_ZIP[role].is_file() and ROLE_ZIP[role].read_bytes() == role_zip_bytes(EXAMPLE, PACK, role)):
-                new.append(str(ROLE_ZIP[role].relative_to(ROOT)))
+            new += _zip_diff(ROLE_ZIP[role], role_zip_bytes(EXAMPLE, PACK, role))
         new += _strays()
     if diffs or new:
         print("example out of date — run python3 scripts/build_example.py:\n  " + "\n  ".join(diffs + new), file=sys.stderr)

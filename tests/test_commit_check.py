@@ -338,7 +338,8 @@ def test_the_uvx_fallback_is_added_once_and_makes_the_hook_work(tmp_path, monkey
     assert text.index('exec pre-commit "${ARGS[@]}"') < text.index(nexus_cli._HOOK_MARK) < text.index("else\n")
     assert 'exec uvx pre-commit "${ARGS[@]}"' in text and f"elif [ -x {Path(uvx).as_posix()} ]" in text
     assert "# ID: 138fd403232d2ddd5efb44317e38bf03" in text                         # still pre-commit's own hook
-    assert nexus_cli._commit_hook_state(repo) == ("ok", "through uvx")
+    if sys.platform != "win32":                                                    # the fake uvx is a shell script
+        assert nexus_cli._commit_hook_state(repo) == ("ok", "through uvx")
 
 
 @POSIX_ONLY
