@@ -8,8 +8,15 @@ public/ itself is not changed.
 
 --host is where the page's own downloads (the CareSlot zips) are fetched from, --ref the GitHub branch the
 example links open. Before launch they must stay on a host and branch that have the files, or the
-commands on the page fail. Prints every line still saying "nexus4", "preview" or "4.0.0a" for review.
-Standard library only.
+commands on the page fail. The CareSlot zips in the copy get the same wording in their READMEs.
+Prints every line still saying "nexus4", "preview" or "4.0.0a" for review.
+
+    .venv/bin/python scripts/launch_pages.py --repo --date YYYY-MM-DD   # in the release commit, after the version bump
+
+writes the launch wording into the repo itself: README.md (the PyPI page), the example READMEs and the zips built from
+them, every page in public/ (so a later deploy of public/ keeps it) and changelog.html's template; adds the [4.0.0]
+entry to CHANGELOG.md from scripts/release-notes-4.0.0.md, then runs build_example.py and build_changelog.py.
+Standard library only, except that --repo runs build_example.py, which needs the repo's Python.
 """
 import argparse
 import re
@@ -71,6 +78,96 @@ NOW_ON_3 = ('<p>On nexus 3 already? <code>nexus update --sync</code> moves the C
 
 def sub(text: str, pattern: str, repl: str, flags: int = 0) -> str:
     return re.sub(pattern, repl, text, flags=flags)
+
+
+GIT_UVX = "uvx --from 'git+https://github.com/rcdelacruz/nexus-dev-toolkit@v4-preview' nexus"
+
+
+def launch_md(text: str, host: str, ref: str) -> str:
+    """The launch wording for the README, the example READMEs and the README files in the CareSlot zips."""
+    # the install line in a code block: the preview alias becomes the PyPI install
+    text = sub(text, r"^alias nexus4=\"uvx --refresh --from 'git\+https://github\.com/rcdelacruz/nexus-dev-toolkit@v4-preview' nexus\"[^\n]*$",
+               INSTALL + "                  # on nexus 3: nexus update --sync", re.M)
+    text = text.replace(f"{GIT_UVX} uninstall", "uvx --from nexus-dev-toolkit nexus uninstall")
+    text = sub(text, r"\n *- The `nexus4` alias line in your shell profile\.", "")
+    # "nexus4 init …   # comment": keep the comment column when nexus4 loses a letter
+    text = sub(text, r"^nexus4( [^\n#]*? {2,})#", r"nexus\1 #", re.M)
+    text = sub(text, r"\bnexus4\b", "nexus")
+    text = text.replace(PREVIEW_HOST + "/docs.html#", PREVIEW_HOST + "/docs#")
+    text = text.replace(PREVIEW_HOST, host.rstrip("/"))
+    text = text.replace("github.com/rcdelacruz/nexus-dev-toolkit/blob/v4-preview/", f"github.com/rcdelacruz/nexus-dev-toolkit/blob/{ref}/")
+    text = text.replace("github.com/rcdelacruz/nexus-dev-toolkit/tree/v4-preview/", f"github.com/rcdelacruz/nexus-dev-toolkit/tree/{ref}/")
+    return text
+
+
+def _preview_left(text: str) -> list[str]:
+    return [l for l in text.splitlines() if re.search(r"nexus4|v4-preview|4\.0\.0a\d", l)]
+
+
+def launch_zip(path: Path, host: str, ref: str) -> list[str]:
+    """Rewrites the text files in a CareSlot zip that say nexus4 or link the preview site; entry order,
+    timestamps and modes stay, so the zip stays reproducible. Returns the lines still saying preview."""
+    import io
+    import zipfile
+    src = zipfile.ZipFile(path)
+    buf = io.BytesIO()
+    left = []
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for info in src.infolist():
+            data = src.read(info)
+            try:
+                text = data.decode("utf-8")
+            except UnicodeDecodeError:
+                text = None
+            if text is not None and ("nexus4" in text or PREVIEW_HOST in text):
+                text = launch_md(text, host, ref)
+                data = text.encode("utf-8")
+            if text is not None:
+                left += [f"{path.name}:{info.filename}: {l.strip()[:160]}" for l in _preview_left(text)]
+            z.writestr(info, data)
+    src.close()
+    path.write_bytes(buf.getvalue())
+    return left
+
+
+def launch_repo(version: str, date: str) -> None:
+    """At the release commit: the README (the PyPI page), the example READMEs and the CareSlot zips say
+    nexus and link nexus.coderstudio.co and GitHub main; CHANGELOG.md gets the [4.0.0] entry."""
+    import subprocess
+    import sys
+    host, ref = "https://nexus.coderstudio.co", "main"
+    files = [ROOT / "README.md"] + sorted((ROOT / "examples").rglob("README.md"))
+    for f in files:
+        t = f.read_text(encoding="utf-8")
+        n = launch_md(t, host, ref)
+        if n != t:
+            f.write_text(n, encoding="utf-8")
+            print(f"rewrote {f.relative_to(ROOT)}")
+    log = ROOT / "CHANGELOG.md"
+    t = log.read_text(encoding="utf-8")
+    if "## [4.0.0]" not in t.replace("## [4.0.0a", ""):
+        notes = NOTES.read_text(encoding="utf-8").strip().replace("## [4.0.0]", f"## [4.0.0] - {date}", 1)
+        i = t.index("\n## [") + 1
+        log.write_text(t[:i] + notes + "\n\n" + t[i:], encoding="utf-8")
+        print("CHANGELOG.md: [4.0.0] entry added")
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "build_example.py")], check=True, cwd=ROOT)
+    print("rebuilt the CareSlot zips (scripts/build_example.py)")
+    left = []
+    for f in files:
+        left += [f"{f.relative_to(ROOT)}: {l.strip()[:160]}" for l in _preview_left(f.read_text(encoding="utf-8"))]
+    # the pages: public/ becomes the launch copy, so a later deploy of public/ keeps the launch wording
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        site = Path(tmp) / "site"
+        left += build_site(site, version, host, ref, date)
+        for f in sorted(site.glob("*.html")):
+            if f.name != "changelog.html":   # rendered by build_changelog below, from CHANGELOG.md
+                shutil.copyfile(f, ROOT / "public" / f.name)
+    tpl = ROOT / "scripts" / "changelog_template.html"
+    tpl.write_text(launch_changelog_chrome(tpl.read_text(encoding="utf-8"), version), encoding="utf-8")
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "build_changelog.py")], check=True, cwd=ROOT)
+    print("public/: launch pages written; changelog.html and docs What's new rebuilt (scripts/build_changelog.py)")
+    _report(left)
 
 
 def launch(text: str, name: str, version: str, host: str, ref: str) -> str:
@@ -313,41 +410,41 @@ def launch_landing(text: str) -> str:
     return text.replace(anchor, UPGRADE_BOX + anchor, 1)
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--out", required=True, type=Path)
-    ap.add_argument("--version", default="4.0.0")
-    ap.add_argument("--host", default="https://nexus.coderstudio.co")
-    ap.add_argument("--ref", default="main")
-    ap.add_argument("--date", default="", help="the launch date shown with the 4.0.0 notes (YYYY-MM-DD)")
-    a = ap.parse_args()
+def launch_changelog_chrome(t: str, version: str) -> str:
+    """changelog.html's own wording at launch (also its template, which build_changelog renders from)."""
+    t = t.replace('<a href="/docs#v4">nexus v4 (preview)</a>', '<a href="/docs#v4">nexus v4</a>')
+    t = t.replace('onclick="showTab(\'v4\')">v4 preview</a>', 'onclick="showTab(\'v4\')">4.0 pre-releases</a>')
+    t = t.replace('<a href="/docs#v4">nexus v4</a>', '<a href="/docs#v4">roles</a>')
+    t = t.replace('onclick="showTab(\'v4\')">v4 preview</button>', 'onclick="showTab(\'v4\')">4.0 pre-releases</button>')
+    # the pre-releases tab: its "until they are on PyPI, run nexus4" callout is over at launch
+    t, n = re.subn(r'<div class="callout warn">nexus 4\.0 will ship as pre-releases.*?</div>',
+                   f'<div class="callout">The pre-releases that led to {version}. On nexus 3? '
+                   '<a href="/docs#upgrade">Upgrade from nexus 3</a></div>', t, count=1)
+    assert n == 1, "changelog: the v4 preview callout was not found"
+    return t
+
+
+def build_site(out: Path, version: str, host: str, ref: str, date: str) -> list[str]:
+    """Writes the launch copy of public/ to out; returns the lines still saying nexus4 / preview / 4.0.0aN."""
     src = ROOT / "public"
-    if a.out.resolve() == src.resolve():
+    if out.resolve() == src.resolve():
         raise SystemExit("--out must not be public/ itself")
-    if a.out.exists():
-        shutil.rmtree(a.out)
-    shutil.copytree(src, a.out)
-    whats_new, release, release_nav = release_notes(a.version, a.date)
+    if out.exists():
+        shutil.rmtree(out)
+    shutil.copytree(src, out)
+    whats_new, release, release_nav = release_notes(version, date)
     left = []
-    for f in sorted(a.out.glob("*.html")):
+    for f in sorted(out.glob("*.html")):
         if f.name == "changelog.html":   # release notes stay as written; the 4.0.0 entry comes from CHANGELOG.md
             t = f.read_text(encoding="utf-8")
-            t = sub(t, r'<div class="nav-version">v[0-9.]+</div>', f'<div class="nav-version">v{a.version}</div>')
-            t = t.replace('<a href="/docs#v4">nexus v4 (preview)</a>', '<a href="/docs#v4">nexus v4</a>')
-            t = t.replace('onclick="showTab(\'v4\')">v4 preview</a>', 'onclick="showTab(\'v4\')">4.0 pre-releases</a>')
-            t = t.replace('<a href="/docs#v4">nexus v4</a>', '<a href="/docs#v4">roles</a>')
+            t = sub(t, r'<div class="nav-version">v[0-9.]+</div>', f'<div class="nav-version">v{version}</div>')
+            t = launch_changelog_chrome(t, version)
             t = t.replace("<!-- changelog:nexus:start -->\n", "<!-- changelog:nexus:start -->\n" + release + "\n\n", 1)
             t = t.replace("""onclick="showTab('nexus')">nexus-dev-toolkit</a>\n""",
                           """onclick="showTab('nexus')">nexus-dev-toolkit</a>\n""" + release_nav + "\n", 1)
-            t = t.replace('onclick="showTab(\'v4\')">v4 preview</button>', 'onclick="showTab(\'v4\')">4.0 pre-releases</button>')
-            # the pre-releases tab: its "until they are on PyPI, run nexus4" callout is over at launch
-            t, n = re.subn(r'<div class="callout warn">nexus 4\.0 will ship as pre-releases.*?</div>',
-                           f'<div class="callout">The pre-releases that led to {a.version}. On nexus 3? '
-                           '<a href="/docs#upgrade">Upgrade from nexus 3</a></div>', t, count=1)
-            assert n == 1, "changelog: the v4 preview callout was not found"
             f.write_text(t, encoding="utf-8")
             continue
-        new = launch(f.read_text(encoding="utf-8"), f.name, a.version, a.host, a.ref)
+        new = launch(f.read_text(encoding="utf-8"), f.name, version, host, ref)
         if f.name == "index.html":
             new = launch_landing(new)
         if f.name == "docs.html":
@@ -357,10 +454,38 @@ def main() -> None:
         for i, line in enumerate(new.splitlines(), 1):
             if re.search(r"nexus4|[Pp]review\b|4\.0\.0a\d", line):
                 left.append(f"{f.name}:{i}: {re.sub(r'<[^>]+>', '', line).strip()[:160]}")
-    print(f"wrote {a.out} (v{a.version}, downloads from {a.host}, example links on {a.ref})")
+    for z in sorted(out.glob("*.zip")):   # the CareSlot downloads: their READMEs say what to run next
+        left += launch_zip(z, host, ref)
+    return left
+
+
+def _report(left: list[str]) -> None:
     print(f"{len(left)} lines still mention nexus4 / preview / 4.0.0aN:" if left else "no preview wording left")
     for line in left:
         print("  " + line)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", type=Path)
+    ap.add_argument("--version", default="4.0.0")
+    ap.add_argument("--host", default="https://nexus.coderstudio.co")
+    ap.add_argument("--ref", default="main")
+    ap.add_argument("--date", default="", help="the launch date shown with the 4.0.0 notes (YYYY-MM-DD)")
+    ap.add_argument("--repo", action="store_true",
+                    help="in the release commit, after the version bump: the launch wording in public/, README.md, "
+                         "the example READMEs and zips, and the [4.0.0] entry in CHANGELOG.md")
+    a = ap.parse_args()
+    if a.repo:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", a.date):
+            raise SystemExit("--repo needs --date YYYY-MM-DD (the release date in CHANGELOG.md)")
+        launch_repo(a.version, a.date)
+        return
+    if a.out is None:
+        raise SystemExit("--out is required (or --repo)")
+    left = build_site(a.out, a.version, a.host, a.ref, a.date)
+    print(f"wrote {a.out} (v{a.version}, downloads from {a.host}, example links on {a.ref})")
+    _report(left)
 
 
 if __name__ == "__main__":

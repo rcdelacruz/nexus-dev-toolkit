@@ -1276,6 +1276,20 @@ def test_channel_stable_removes_the_real_v4_commands_on_every_tool(monkeypatch, 
     assert "evaluate.md" in cmds                                              # 3.x skills stay
 
 
+def test_channel_stable_after_launch_keeps_v4_commands(monkeypatch, tmp_project):
+    # from 4.0.0 on, stable has every v4 command: nothing is pruned, the MCP server still goes to PyPI
+    monkeypatch.setattr(nexus_cli, "_VERSION", "4.0.0")
+    monkeypatch.setattr(nexus_cli, "_direct_url", lambda: _git_info("a" * 40))
+    runner.invoke(app, ["init", str(tmp_project), "--graph-backend", "none"])
+    monkeypatch.setattr("nexus_cli.subprocess.run", lambda *a, **k: type("R", (), {"returncode": 0})())
+    monkeypatch.setattr("nexus_cli.shutil.which", lambda name: f"/usr/bin/{name}")
+    r = runner.invoke(app, ["channel", "stable", "--project", str(tmp_project)])
+    assert r.exit_code == 0, r.output
+    assert (tmp_project / ".claude" / "commands" / "design.md").exists()
+    args = json.loads((tmp_project / ".mcp.json").read_text())["mcpServers"]["nexus"]["args"]
+    assert args[args.index("--from") + 1] == "nexus-dev-toolkit"
+
+
 def test_product_role_gets_brd_prd_and_templates(tmp_project):
     r = runner.invoke(app, ["init", str(tmp_project), "--role", "product"])
     assert r.exit_code == 0, r.output
@@ -1366,7 +1380,9 @@ def test_update_on_a_git_install_reinstalls_the_branch_not_pypi(monkeypatch):
     assert "aaaaaaa → bbbbbbb" in out and "nexus sync" in out
 
 
-def test_sync_moves_a_git_mcp_entry_to_the_installed_commit(tmp_project, monkeypatch):
+@pytest.mark.parametrize("version", ["4.0.0a1", "4.0.0"])   # before and after launch
+def test_sync_moves_a_git_mcp_entry_to_the_installed_commit(tmp_project, monkeypatch, version):
+    monkeypatch.setattr(nexus_cli, "_VERSION", version)
     monkeypatch.delenv("NEXUS_MCP_FROM", raising=False)
     monkeypatch.setattr(nexus_cli, "_direct_url", lambda: _git_info("a" * 40))
     runner.invoke(app, ["init", str(tmp_project), "--graph-backend", "none"])
@@ -1397,7 +1413,9 @@ def test_update_through_the_nexus4_alias_installs_nothing(tmp_project, monkeypat
     assert "nothing to install" in out and "nexus4 sync" in out
 
 
-def test_channel_through_the_nexus4_alias_switches_the_project_only(tmp_project, monkeypatch):
+@pytest.mark.parametrize("version", ["4.0.0a1", "4.0.0"])   # before and after launch
+def test_channel_through_the_nexus4_alias_switches_the_project_only(tmp_project, monkeypatch, version):
+    monkeypatch.setattr(nexus_cli, "_VERSION", version)
     monkeypatch.delenv("NEXUS_MCP_FROM", raising=False)
     monkeypatch.setattr(nexus_cli, "_direct_url", lambda: _git_info("a" * 40))
     runner.invoke(app, ["init", str(tmp_project), "--graph-backend", "none"])

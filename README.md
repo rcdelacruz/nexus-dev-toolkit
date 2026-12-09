@@ -151,7 +151,7 @@ nexus sync --add-missing   # once per project: the three guides, BRD/PRD templat
 nexus doctor
 ```
 
-Installed with pip instead of uv? `pip install --upgrade nexus-dev-toolkit`, then `nexus sync`. Teammates in other roles run `nexus init . --role <role>` in their own clone.
+Installed with pip instead of uv? `pip install --upgrade nexus-dev-toolkit`, then `nexus sync`. Don't use `nexus update` there: when uv is also installed, nexus 3 tries `uv tool upgrade`, which fails, and still prints "Done" — `nexus --version` stays 3.x. Teammates in other roles run `nexus init . --role <role>` in their own clone.
 
 What it changes in a project:
 - **Built-in commands and agents** are replaced. The previous copies are saved in `.nexus/backup/<time>/` — nexus 3 kept no record of which ones you edited, so all are saved; `git diff` shows your edits.

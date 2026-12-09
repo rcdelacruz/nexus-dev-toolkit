@@ -841,7 +841,8 @@ docs/ knowledge/ .github/ .pre-commit-config.yaml .gitignore .nexus/   <span cla
         <pre style="margin-top:0.5rem"><code><span class="prompt">$</span> <span class="cmd">cd</span> my-project
 <span class="prompt">$</span> <span class="cmd">nexus</span> update --sync   <span class="comment"># installs nexus 4, then updates this project</span></code><button class="copy-btn" onclick="copy(this, 'nexus update --sync')">copy</button></pre>
         <div class="step-desc">Installed with pip instead of uv? <code>pip install --upgrade nexus-dev-toolkit</code>, then
-          <code>nexus sync</code>.</div>
+          <code>nexus sync</code>. Don't use <code>nexus update</code> there: when uv is also installed, nexus 3 tries
+          <code>uv tool upgrade</code>, which fails, and still prints "Done" — <code>nexus --version</code> stays 3.x.</div>
       </div></div>
       <div class="step"><div class="step-num">2</div><div class="step-content">
         <div class="step-title">Update every other project</div>

@@ -1486,8 +1486,8 @@ def channel_cmd(
         console.print(f"  [red]✗[/red]  Unknown channel '{target}'. Use: stable | v4")
         raise typer.Exit(1)
 
-    if target == "stable" and channel.is_prerelease(_VERSION):
-        # Undo what only this version wrote, before handing the project to the stable CLI.
+    if target == "stable" and channel.is_prerelease(_VERSION) and _VERSION.startswith("4.0.0"):
+        # Before 4.0.0, stable is nexus 3: undo what only v4 wrote before handing the project to it.
         old = channel.load_manifest(root)
         stems = {Path(n).stem for n in _ADDED_IN_V4}
         # .claude/commands/design.md, .agents/skills/design/SKILL.md, …/design/agents/openai.yaml
@@ -1497,14 +1497,16 @@ def channel_cmd(
             console.print(f"  [cyan]·[/cyan]  removed {rel} (v4 only)")
         for rel in kept:
             console.print(f"  [yellow]⚠[/yellow]  kept {rel} — v4 only, but you edited it")
-        # 3.x's sync never rewrites MCP configs, so point them back at stable now — otherwise the
-        # project's MCP server would keep running the pre-release under a 3.x CLI.
+        channel.save_manifest(root, old.nexus_version or _VERSION,
+                              {r: h for r, h in old.files.items() if r not in removed})
+    if target == "stable":
+        # Point the project's MCP server at the PyPI package now: 3.x's sync never rewrites MCP configs,
+        # and through the alias (uvx) nothing else runs here — otherwise it keeps running a pre-release
+        # or a git build.
         mcp_table = Table(show_header=False)
         _refresh_mcp_configs(root, mcp_table, want=channel.PACKAGE)
         if mcp_table.row_count:
             console.print(mcp_table)
-        channel.save_manifest(root, old.nexus_version or _VERSION,
-                              {r: h for r, h in old.files.items() if r not in removed})
 
     if _via_uvx():  # the alias: switch the project only — never replace the installed nexus
         if target == "v4":
