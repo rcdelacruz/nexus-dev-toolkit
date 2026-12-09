@@ -120,16 +120,16 @@ def test_every_example_task_names_a_file_it_changes():
 
 
 def test_developer_skills_use_the_board_and_the_checks():
-    ev, ap, va = [(SKILLS / n).read_text() for n in ("evaluate.md", "apply.md", "validate.md")]
+    ev, ap, va = [(SKILLS / n).read_text(encoding="utf-8") for n in ("evaluate.md", "apply.md", "validate.md")]
     assert "next_task" in ev and "Never pick for the user" in ev
     assert 'status="In Progress"' in ap
     assert "## Commands" in va and "not run" in va and 'status="Done"' in va
     assert va.index("Run the project's checks") < va.index("Check against acceptance criteria")
-    assert "files" in (SKILLS / "dev-tasks-planner.md").read_text() and "names at least one file or folder" in (SKILLS / "dev-tasks-planner.md").read_text()
+    assert "files" in (SKILLS / "dev-tasks-planner.md").read_text(encoding="utf-8") and "names at least one file or folder" in (SKILLS / "dev-tasks-planner.md").read_text(encoding="utf-8")
 
 
 def test_scaffold_has_docker_safe_ci_and_unique_check_numbers():
-    s = (SKILLS / "scaffold.md").read_text()
+    s = (SKILLS / "scaffold.md").read_text(encoding="utf-8")
     assert "`Dockerfile`" in s and "`docker-compose.yml`" in s and "`.dockerignore`" in s
     assert "lint, typecheck, test, db push" not in s and "never runs migrations or `db push` against a real database" in s
     assert "## Commands" in s
@@ -141,18 +141,18 @@ def test_scaffold_has_docker_safe_ci_and_unique_check_numbers():
 def test_reviewers_get_context_and_graphify_and_are_read_only():
     for skill, agent_name in (("code-review", "code-reviewer"), ("database-review", "database-reviewer"), ("deployment-review", "deployment-reviewer"),
                               ("performance-review", "performance-reviewer"), ("monitoring-review", "monitoring-reviewer")):
-        text = (SKILLS / f"{skill}.md").read_text()
+        text = (SKILLS / f"{skill}.md").read_text(encoding="utf-8")
         assert "Gather the project's context" in text and "graphify query" in text, skill
         assert f'subagent_type: "{agent_name}"' in text, skill
     names = {}
     for f in AGENTS.glob("*.md"):
-        front = f.read_text().split("---")[1]
+        front = f.read_text(encoding="utf-8").split("---")[1]
         names[re.search(r"^name: (.+)$", front, re.M).group(1)] = f
         assert "Write" not in re.search(r"^tools: (.+)$", front, re.M).group(1), f.name
         if "reviewer" in f.name:
-            assert "graphify" in f.read_text(), f.name
+            assert "graphify" in f.read_text(encoding="utf-8"), f.name
     assert all(names[n].stem == n for n in names), "agent name must equal its file name — OpenCode names agents by file"
-    cr = (AGENTS / "code-reviewer.md").read_text()
+    cr = (AGENTS / "code-reviewer.md").read_text(encoding="utf-8")
     assert "Design tokens" in cr and "Accessibility" in cr and "Acceptance criteria" in cr
 
 
@@ -174,11 +174,11 @@ def test_status_is_set_even_when_the_file_has_no_assignee_column(tmp_path, monke
     monkeypatch.chdir(tmp_path)
     f = tmp_path / "docs" / "dev-tasks" / "m" / "x-tasks.csv"
     f.parent.mkdir(parents=True)
-    f.write_text("TASK_ID,USER_STORY,DESCRIPTION,ACCEPTANCE_CRITERIA,STATUS\nX-1,As a user,Do it,Works,To Do\n")
+    f.write_text("TASK_ID,USER_STORY,DESCRIPTION,ACCEPTANCE_CRITERIA,STATUS\nX-1,As a user,Do it,Works,To Do\n", encoding="utf-8")
     r = _status_tool()(task_id="X-1", status="In Progress", assignee="Ana")
     assert r["status"] == "updated" and r["new"] == {"status": "In Progress"}
     assert "has no ASSIGNEE column" in r["assignee_not_written"]
-    assert f.read_text().endswith("X-1,As a user,Do it,Works,In Progress\n")
+    assert f.read_text(encoding="utf-8").endswith("X-1,As a user,Do it,Works,In Progress\n")
 
 
 def test_status_refuses_a_file_that_repeats_the_id(tmp_path, monkeypatch):
@@ -186,9 +186,9 @@ def test_status_refuses_a_file_that_repeats_the_id(tmp_path, monkeypatch):
     f = tmp_path / "docs" / "dev-tasks" / "m" / "x-tasks.csv"
     f.parent.mkdir(parents=True)
     text = "TASK_ID,USER_STORY,DESCRIPTION,ACCEPTANCE_CRITERIA,STATUS\nX-1,a,b,c,To Do\nX-1,d,e,f,To Do\n"
-    f.write_text(text)
+    f.write_text(text, encoding="utf-8")
     r = _status_tool()(task_id="X-1", status="Done")
-    assert r["status"] == "ambiguous" and "2 rows" in r["error"] and f.read_text() == text
+    assert r["status"] == "ambiguous" and "2 rows" in r["error"] and f.read_text(encoding="utf-8") == text
 
 
 def test_status_keeps_a_latin1_file_latin1(tmp_path, monkeypatch):

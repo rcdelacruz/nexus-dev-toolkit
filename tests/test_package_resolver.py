@@ -37,7 +37,7 @@ def test_lock_readers(reader, lock, names, expected):
 
 
 def test_pip_report_reader():
-    report = (LOCKS / "pip-report.json").read_text()
+    report = (LOCKS / "pip-report.json").read_text(encoding="utf-8")
     assert pr._read_pip_report(report, ["requests", "typing-extensions"]) == {"requests": "2.33.1", "typing-extensions": "4.15.0"}
 
 
@@ -230,7 +230,7 @@ resolution-markers = [
 def test_a_forked_uv_lock_gives_the_version_for_the_target_python(tmp_path, python, expected):
     """Measured 2026-12-04: one uv.lock held django 5.2.20 (< 3.12) and 6.1.4 (>= 3.12); the last one always won."""
     lock = tmp_path / "uv.lock"
-    lock.write_text(_FORKED_UV_LOCK)
+    lock.write_text(_FORKED_UV_LOCK, encoding="utf-8")
     notes = []
     assert pr._read_toml_packages(lock, ["django"], python, notes) == {"django": expected}
     assert "forked by Python version" in notes[0] and f"picked {expected} for Python {python}" in notes[0]
@@ -238,7 +238,7 @@ def test_a_forked_uv_lock_gives_the_version_for_the_target_python(tmp_path, pyth
 
 def test_a_forked_lock_without_a_target_says_so(tmp_path):
     lock = tmp_path / "uv.lock"
-    lock.write_text(_FORKED_UV_LOCK)
+    lock.write_text(_FORKED_UV_LOCK, encoding="utf-8")
     notes = []
     assert pr._read_toml_packages(lock, ["django"], "", notes) == {"django": "6.1.4"}
     assert "no target Python known" in notes[0] and "stack_hint" in notes[0]
@@ -253,15 +253,15 @@ def test_a_forked_lock_without_a_target_says_so(tmp_path):
 ])
 def test_target_python(tmp_path, hint, files, expected):
     for name, text in files.items():
-        (tmp_path / name).write_text(text)
+        (tmp_path / name).write_text(text, encoding="utf-8")
     assert pr._target_python(hint, tmp_path) == expected
 
 
 def test_the_uv_temp_project_uses_the_target_python(tmp_path):
     pr._setup_uv(tmp_path, ["django"], "==3.11.*")
-    assert 'requires-python = "==3.11.*"' in (tmp_path / "pyproject.toml").read_text()
+    assert 'requires-python = "==3.11.*"' in (tmp_path / "pyproject.toml").read_text(encoding="utf-8")
     pr._setup_uv(tmp_path, ["django"])
-    assert 'requires-python = ">=3.10"' in (tmp_path / "pyproject.toml").read_text()
+    assert 'requires-python = ">=3.10"' in (tmp_path / "pyproject.toml").read_text(encoding="utf-8")
 
 
 def test_a_python_stack_prefers_the_projects_tool_then_uv_then_pip(tmp_path, monkeypatch):
@@ -269,9 +269,9 @@ def test_a_python_stack_prefers_the_projects_tool_then_uv_then_pip(tmp_path, mon
     have = {"uv", "poetry", "pip3"}
     monkeypatch.setattr(pr.shutil, "which", lambda b: f"/bin/{b}" if b in have else None)
     assert pr._python_package_manager(tmp_path) == ("uv", "uv is installed")
-    (tmp_path / "poetry.lock").write_text("")
+    (tmp_path / "poetry.lock").write_text("", encoding="utf-8")
     assert pr._python_package_manager(tmp_path) == ("poetry", "project has poetry.lock")
-    (tmp_path / "uv.lock").write_text("")
+    (tmp_path / "uv.lock").write_text("", encoding="utf-8")
     assert pr._python_package_manager(tmp_path) == ("uv", "project has uv.lock")
     have.clear()
     assert pr._python_package_manager(tmp_path) == ("pip", "")

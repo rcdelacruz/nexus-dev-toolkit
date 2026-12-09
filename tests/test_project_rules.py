@@ -34,19 +34,19 @@ def test_a_hand_edited_coding_standards_is_kept(tmp_path, run):
     """Measured 2026-12-04: 'MY TEAM RULES' was rewritten without overwrite."""
     std = tmp_path / "knowledge" / "rules" / "coding-standards.md"
     std.parent.mkdir(parents=True)
-    std.write_text("MY TEAM RULES\n")
+    std.write_text("MY TEAM RULES\n", encoding="utf-8")
     r = run(arch_doc_path=_doc(tmp_path, DJANGO))
-    assert std.read_text() == "MY TEAM RULES\n" and "knowledge/rules/coding-standards.md" in r["files_kept"][0]
+    assert std.read_text(encoding="utf-8") == "MY TEAM RULES\n" and "knowledge/rules/coding-standards.md" in r["files_kept"][0]
     (tmp_path / "AGENTS.md").unlink()
     r = run(arch_doc_path=_doc(tmp_path, DJANGO), overwrite=True)
-    assert "MY TEAM RULES" not in std.read_text() and "knowledge/rules/coding-standards.md" in r["files_written"]
+    assert "MY TEAM RULES" not in std.read_text(encoding="utf-8") and "knowledge/rules/coding-standards.md" in r["files_written"]
 
 
 def test_a_missing_arch_doc_path_is_an_error_not_a_silent_fallback(tmp_path, run):
     """Measured 2026-12-04: a wrong path quietly used knowledge/rules/arch-summary.md instead."""
     summary = tmp_path / "knowledge" / "rules" / "arch-summary.md"
     summary.parent.mkdir(parents=True)
-    summary.write_text("Next.js 16 TypeScript\n")
+    summary.write_text("Next.js 16 TypeScript\n", encoding="utf-8")
     r = run(arch_doc_path="docs/arch-docs/NOPE.md")
     assert "arch_doc_path not found: docs/arch-docs/NOPE.md" in r["error"] and not (tmp_path / "AGENTS.md").exists()
     assert run()["source_used"] == "knowledge/rules/arch-summary.md"          # an empty path still uses it
@@ -66,16 +66,16 @@ def test_the_rules_match_the_stack(tmp_path, run, doc, has, hasnt):
     """Measured 2026-12-04: a Django project's AGENTS.md said 'No console.log in production code'."""
     run(arch_doc_path=_doc(tmp_path, doc))
     for f in ("AGENTS.md", "knowledge/rules/coding-standards.md"):
-        text = (tmp_path / f).read_text()
+        text = (tmp_path / f).read_text(encoding="utf-8")
         assert has in text and hasnt not in text, f
 
 
 def test_works_after_nexus_init_wrote_agents_md(tmp_path, run):
     """`nexus init --role devops|data` writes AGENTS.md with only ## Commands; the tool used to refuse."""
-    (tmp_path / ".pre-commit-config.yaml").write_text("repos: []\n")
+    (tmp_path / ".pre-commit-config.yaml").write_text("repos: []\n", encoding="utf-8")
     assert repo_checks.write_commands(tmp_path)[0] == "AGENTS.md (created with ## Commands)"
     r = run(arch_doc_path=_doc(tmp_path, DJANGO))
-    text = (tmp_path / "AGENTS.md").read_text()
+    text = (tmp_path / "AGENTS.md").read_text(encoding="utf-8")
     assert "error" not in r and r["files_written"][0] == "AGENTS.md (its ## Commands section kept)"
     assert "uvx pre-commit run --all-files" in text and "**Stack:** Django" in text and text.count("## Commands") == 1
     assert (tmp_path / "knowledge" / "rules" / "coding-standards.md").is_file()
@@ -83,8 +83,8 @@ def test_works_after_nexus_init_wrote_agents_md(tmp_path, run):
 
 def test_a_team_agents_md_still_needs_overwrite_and_keeps_its_commands(tmp_path, run):
     mine = "# AGENTS.md\n\n## Commands\n\n- Tests: `make test`\n\n## Our rules\n\n- be nice\n"
-    (tmp_path / "AGENTS.md").write_text(mine)
+    (tmp_path / "AGENTS.md").write_text(mine, encoding="utf-8")
     r = run(arch_doc_path=_doc(tmp_path, DJANGO))
-    assert "already exists" in r["error"] and (tmp_path / "AGENTS.md").read_text() == mine
+    assert "already exists" in r["error"] and (tmp_path / "AGENTS.md").read_text(encoding="utf-8") == mine
     r = run(arch_doc_path=_doc(tmp_path, DJANGO), overwrite=True)
-    assert "- Tests: `make test`" in (tmp_path / "AGENTS.md").read_text()
+    assert "- Tests: `make test`" in (tmp_path / "AGENTS.md").read_text(encoding="utf-8")

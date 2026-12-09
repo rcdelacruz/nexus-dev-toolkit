@@ -114,7 +114,7 @@ def _pick(versions: list[str], constraint: str) -> str | None:
 
 def _read_npm_lock(lock_path: Path, names: list[str]) -> dict[str, str]:
     try:
-        deps = json.loads(lock_path.read_text()).get("packages", {})
+        deps = json.loads(lock_path.read_text(encoding="utf-8")).get("packages", {})
     except Exception:
         return {}
     return {n: deps[f"node_modules/{n}"]["version"] for n in names if "version" in deps.get(f"node_modules/{n}", {})}
@@ -122,7 +122,7 @@ def _read_npm_lock(lock_path: Path, names: list[str]) -> dict[str, str]:
 
 def _read_pnpm_lock(lock_path: Path, names: list[str]) -> dict[str, str]:
     out: dict[str, str] = {}
-    text = lock_path.read_text()
+    text = lock_path.read_text(encoding="utf-8")
     for n in names:
         m = re.search(rf"^\s+'?{re.escape(n)}'?:\n\s+specifier: .*\n\s+version: '?([0-9][^\s('\n]*)", text, re.M)
         if m:
@@ -132,7 +132,7 @@ def _read_pnpm_lock(lock_path: Path, names: list[str]) -> dict[str, str]:
 
 def _read_yarn_lock(lock_path: Path, names: list[str]) -> dict[str, str]:
     out: dict[str, str] = {}
-    text = lock_path.read_text()
+    text = lock_path.read_text(encoding="utf-8")
     for n in names:
         m = re.search(rf'^"?{re.escape(n)}@[^\n]*:\n(?:\s+[^\n]*\n)*?\s+version:? "?([0-9][^"\s]*)', text, re.M)
         if m:
@@ -141,7 +141,7 @@ def _read_yarn_lock(lock_path: Path, names: list[str]) -> dict[str, str]:
 
 
 def _read_bun_lock(lock_path: Path, names: list[str]) -> dict[str, str]:
-    text = lock_path.read_text()
+    text = lock_path.read_text(encoding="utf-8")
     out: dict[str, str] = {}
     for n in names:
         m = re.search(rf'"{re.escape(n)}":\s*\[\s*"{re.escape(n)}@([^"]+)"', text)
@@ -155,7 +155,7 @@ def _toml_entries(lock_path: Path, names: list[str]) -> dict[str, list[tuple[str
     uv writes one block per fork when versions differ by Python (e.g. django 5.2 for < 3.12, 6.1 for >= 3.12)."""
     wanted = {_norm_py(n): n for n in names}
     out: dict[str, list[tuple[str, list[str]]]] = {}
-    for block in lock_path.read_text().split("[[package]]")[1:]:
+    for block in lock_path.read_text(encoding="utf-8").split("[[package]]")[1:]:
         name = re.search(r'^name = "([^"]+)"', block, re.M)
         ver = re.search(r'^version = "([^"]+)"', block, re.M)
         if name and ver and _norm_py(name.group(1)) in wanted:
@@ -222,7 +222,7 @@ def _read_toml_packages(lock_path: Path, names: list[str], python: str = "", not
 
 def _read_pipfile_lock(lock_path: Path, names: list[str]) -> dict[str, str]:
     try:
-        default = {_norm_py(k): v for k, v in json.loads(lock_path.read_text()).get("default", {}).items()}
+        default = {_norm_py(k): v for k, v in json.loads(lock_path.read_text(encoding="utf-8")).get("default", {}).items()}
     except Exception:
         return {}
     return {n: default[_norm_py(n)]["version"].lstrip("=") for n in names if "version" in default.get(_norm_py(n), {})}
@@ -239,20 +239,20 @@ def _read_pip_report(stdout: str, names: list[str]) -> dict[str, str]:
 
 def _read_composer_lock(lock_path: Path, names: list[str]) -> dict[str, str]:
     try:
-        pkgs = {p["name"].lower(): p["version"] for p in json.loads(lock_path.read_text()).get("packages", [])}
+        pkgs = {p["name"].lower(): p["version"] for p in json.loads(lock_path.read_text(encoding="utf-8")).get("packages", [])}
     except Exception:
         return {}
     return {n: pkgs[n.lower()].lstrip("v") for n in names if n.lower() in pkgs}
 
 
 def _read_gemfile_lock(lock_path: Path, names: list[str]) -> dict[str, str]:
-    specs = dict(re.findall(r"^    ([A-Za-z0-9_.\-]+) \(([^)\s]+)\)$", lock_path.read_text(), re.M))
+    specs = dict(re.findall(r"^    ([A-Za-z0-9_.\-]+) \(([^)\s]+)\)$", lock_path.read_text(encoding="utf-8"), re.M))
     return {n: specs[n].split("-")[0] for n in names if n in specs}
 
 
 def _read_nuget_lock(lock_path: Path, names: list[str]) -> dict[str, str]:
     try:
-        frameworks = json.loads(lock_path.read_text()).get("dependencies", {})
+        frameworks = json.loads(lock_path.read_text(encoding="utf-8")).get("dependencies", {})
     except Exception:
         return {}
     found: dict[str, str] = {}
@@ -268,7 +268,7 @@ def _swift_identity(url: str) -> str:
 
 def _read_package_resolved(lock_path: Path, names: list[str]) -> dict[str, str]:
     try:
-        data = json.loads(lock_path.read_text())
+        data = json.loads(lock_path.read_text(encoding="utf-8"))
     except Exception:
         return {}
     pins = data.get("pins") or data.get("object", {}).get("pins", [])
@@ -282,18 +282,18 @@ def _read_package_resolved(lock_path: Path, names: list[str]) -> dict[str, str]:
 
 
 def _read_mix_lock(lock_path: Path, names: list[str]) -> dict[str, str]:
-    found = dict(re.findall(r'"([a-z0-9_]+)": \{:hex, :[a-z0-9_]+, "([^"]+)"', lock_path.read_text()))
+    found = dict(re.findall(r'"([a-z0-9_]+)": \{:hex, :[a-z0-9_]+, "([^"]+)"', lock_path.read_text(encoding="utf-8")))
     return {n: found[n] for n in names if n in found}
 
 
 def _read_cabal_freeze(lock_path: Path, names: list[str]) -> dict[str, str]:
-    found = dict(re.findall(r"any\.([A-Za-z0-9\-]+) ==([0-9.]+)", lock_path.read_text()))
+    found = dict(re.findall(r"any\.([A-Za-z0-9\-]+) ==([0-9.]+)", lock_path.read_text(encoding="utf-8")))
     return {n: found[n] for n in names if n in found}
 
 
 def _read_conan_lock(lock_path: Path, names: list[str]) -> dict[str, str]:
     try:
-        requires = json.loads(lock_path.read_text()).get("requires", [])
+        requires = json.loads(lock_path.read_text(encoding="utf-8")).get("requires", [])
     except Exception:
         return {}
     found = {}
@@ -306,7 +306,7 @@ def _read_conan_lock(lock_path: Path, names: list[str]) -> dict[str, str]:
 def _read_pubspec_lock(lock_path: Path, names: list[str]) -> dict[str, str]:
     out: dict[str, str] = {}
     current = None
-    for line in lock_path.read_text().splitlines():
+    for line in lock_path.read_text(encoding="utf-8").splitlines():
         m = re.match(r"^  ([A-Za-z0-9_]+):\s*$", line)
         if m:
             current = m.group(1)
@@ -318,13 +318,13 @@ def _read_pubspec_lock(lock_path: Path, names: list[str]) -> dict[str, str]:
 
 
 def _read_go_mod(lock_path: Path, names: list[str]) -> dict[str, str]:
-    found = dict(re.findall(r"^\s*(?:require\s+)?([^\s()]+)\s+v([^\s]+)", lock_path.read_text(), re.M))
+    found = dict(re.findall(r"^\s*(?:require\s+)?([^\s()]+)\s+v([^\s]+)", lock_path.read_text(encoding="utf-8"), re.M))
     return {n: found[n] for n in names if n in found}
 
 
 def _read_cargo_lock(lock_path: Path, names: list[str]) -> dict[str, str]:
     out: dict[str, str] = {}
-    for block in lock_path.read_text().split("[[package]]")[1:]:
+    for block in lock_path.read_text(encoding="utf-8").split("[[package]]")[1:]:
         name = re.search(r'^name = "([^"]+)"', block, re.M)
         ver = re.search(r'^version = "([^"]+)"', block, re.M)
         if name and ver and name.group(1) in names and name.group(1) not in out:
@@ -362,7 +362,7 @@ def _setup_bundler(tmp: Path, pkgs: list[str]) -> None:
 
 
 def _setup_dotnet(tmp: Path, pkgs: list[str]) -> None:
-    sdk = subprocess.run(["dotnet", "--version"], capture_output=True, text=True, timeout=30).stdout.strip()
+    sdk = subprocess.run(["dotnet", "--version"], capture_output=True, text=True, timeout=30, encoding="utf-8", errors="replace").stdout.strip()
     tfm = f"net{sdk.split('.')[0]}.0" if sdk[:1].isdigit() else "net8.0"
     refs = []
     for p in pkgs:
@@ -825,12 +825,12 @@ def _resolve_with(pm: str, packages: list[str], python: str = "", requires_pytho
         env = {**os.environ, **cfg["env"]} if cfg.get("env") else None
         commands = cfg["commands"](packages, python, binary) if pm == "pip" else cfg["commands"](packages)
         for cmd in commands:
-            result = subprocess.run(cmd, cwd=tmp, capture_output=True, text=True, timeout=_TIMEOUT, env=env)
+            result = subprocess.run(cmd, cwd=tmp, capture_output=True, text=True, timeout=_TIMEOUT, env=env, encoding="utf-8", errors="replace")
             if result.returncode != 0 and pm == "pip" and python:
                 # No wheel for that Python (pip can't build sdists for another one): resolve for pip's own
                 # Python instead, and say so.
                 retry = cfg["commands"](packages, "", binary)[0]
-                again = subprocess.run(retry, cwd=tmp, capture_output=True, text=True, timeout=_TIMEOUT, env=env)
+                again = subprocess.run(retry, cwd=tmp, capture_output=True, text=True, timeout=_TIMEOUT, env=env, encoding="utf-8", errors="replace")
                 if again.returncode == 0:
                     notes.append(f"pip found no wheels for Python {python}; resolved for pip's own Python instead — "
                                  "check these versions support Python " + python)

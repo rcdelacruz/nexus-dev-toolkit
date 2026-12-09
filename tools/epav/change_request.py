@@ -48,7 +48,7 @@ def _git_message(text: str) -> str:
 
 def _git(args: list[str]) -> str:
     try:
-        r = subprocess.run(["git", *args], capture_output=True, text=True, timeout=60)
+        r = subprocess.run(["git", *args], capture_output=True, text=True, timeout=60, encoding="utf-8", errors="replace")
     except FileNotFoundError:
         raise GitError("git is not installed")
     except subprocess.TimeoutExpired:
@@ -61,7 +61,7 @@ def _git(args: list[str]) -> str:
 def _require_repo() -> None:
     """Outside a repository `git diff` falls back to --no-index and prints its usage text."""
     try:
-        r = subprocess.run(["git", "rev-parse", "--is-inside-work-tree"], capture_output=True, text=True, timeout=60)
+        r = subprocess.run(["git", "rev-parse", "--is-inside-work-tree"], capture_output=True, text=True, timeout=60, encoding="utf-8", errors="replace")
     except FileNotFoundError:
         raise GitError("git is not installed")
     except subprocess.TimeoutExpired:

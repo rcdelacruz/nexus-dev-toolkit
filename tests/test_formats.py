@@ -40,7 +40,7 @@ def test_unknown_columns_are_kept_not_dropped():
 
 def test_missing_required_column_is_reported(tmp_path):
     f = tmp_path / "t.csv"
-    f.write_text("TASK_ID,SUMMARY\nTASK-1,x\n")
+    f.write_text("TASK_ID,SUMMARY\nTASK-1,x\n", encoding="utf-8")
     assert tasks.read_tasks(f).missing_required == ["user_story", "description", "acceptance_criteria"]
 
 
@@ -56,7 +56,7 @@ def test_tasks_round_trip(tmp_path):
     back = tasks.read_tasks(out)
     # the writer always emits every documented column (e.g. TRACE_IDS); nothing else may change
     assert back.rows == [{c: r.get(c, "") for c in tasks.COLUMNS} | {c: r[c] for c in src.extra_columns} for r in src.rows]
-    assert out.read_text().splitlines()[0].startswith("TASK_ID,ISSUE_TYPE,SUMMARY")
+    assert out.read_text(encoding="utf-8").splitlines()[0].startswith("TASK_ID,ISSUE_TYPE,SUMMARY")
     assert not list(tmp_path.glob("*.tmp"))
 
 

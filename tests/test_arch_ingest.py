@@ -62,7 +62,7 @@ def test_project_guide_overrides_section_names(project):
     g = guides.default_guide("architecture")
     g.required_sections = ["Tech Stack", "Authentication"]
     g.stack_section = "Tech Stack"
-    (project / "docs" / "arch-docs" / "ARCHITECTURE-GUIDE.md").write_text("# Our guide\n\n" + g.to_block())
+    (project / "docs" / "arch-docs" / "ARCHITECTURE-GUIDE.md").write_text("# Our guide\n\n" + g.to_block(), encoding="utf-8")
     r = _ingest(module="legacy", save_summary=False)
     assert r["status"] == "ok" and r["guide"]["problems"] == []
     assert r["documents"][0]["required_sections_found"] == {"Tech Stack": "tech stack", "Authentication": "authentication"} \
@@ -70,7 +70,7 @@ def test_project_guide_overrides_section_names(project):
 
 
 def test_broken_guide_is_reported_not_fatal(project):
-    (project / "docs" / "arch-docs" / "ARCHITECTURE-GUIDE.md").write_text("```nexus-guide\n{oops\n```")
+    (project / "docs" / "arch-docs" / "ARCHITECTURE-GUIDE.md").write_text("```nexus-guide\n{oops\n```", encoding="utf-8")
     r = _ingest(module="core", save_summary=False)
     assert r["status"] == "ok"
     assert "not valid JSON" in r["guide"]["problems"][0]
@@ -78,11 +78,11 @@ def test_broken_guide_is_reported_not_fatal(project):
 
 def test_summary_labels_only_real_choices_as_choices(project):
     _ingest(module="core", save_summary=True)
-    text = (project / "knowledge" / "rules" / "arch-summary.md").read_text()
+    text = (project / "knowledge" / "rules" / "arch-summary.md").read_text(encoding="utf-8")
     assert "- **Choice**: Next.js" in text
     assert project_rules._infer_stack(text).startswith("Next.js")
     _ingest(module="legacy", save_summary=True)
-    text = (project / "knowledge" / "rules" / "arch-summary.md").read_text()
+    text = (project / "knowledge" / "rules" / "arch-summary.md").read_text(encoding="utf-8")
     stack_part = text.split("## Stack")[1].split("\n## ")[0]
     assert "NOT confirmed" in stack_part and "- **Choice**:" not in stack_part
     from tools.epav import stack_catalog
@@ -99,9 +99,9 @@ def test_epics_come_from_the_adr_files(tmp_path, monkeypatch):
     d = tmp_path / "docs" / "arch-docs" / "shop"
     d.mkdir(parents=True)
     (d / "ADR-ACME-E001-Checkout-v1.0.md").write_text(
-        "Epic: E001 — Checkout\nCovers: US-001, US-002, FR-PAY-001\n\n## ADR-ACME-E001-001: Use Stripe\nSee US-009 for context.\n")
-    (d / "ADR-ACME-E002-Catalogue-v1.0.md").write_text("## ADR-ACME-E002-001: Search with Postgres FTS\nUS-003, FR-CAT-001\n")
-    (d / "ADR-ACME-E002-Catalogue-v2.0.md").write_text("## ADR-ACME-E002-001: Search with OpenSearch\nUS-003, US-004\n")
+        "Epic: E001 — Checkout\nCovers: US-001, US-002, FR-PAY-001\n\n## ADR-ACME-E001-001: Use Stripe\nSee US-009 for context.\n", encoding="utf-8")
+    (d / "ADR-ACME-E002-Catalogue-v1.0.md").write_text("## ADR-ACME-E002-001: Search with Postgres FTS\nUS-003, FR-CAT-001\n", encoding="utf-8")
+    (d / "ADR-ACME-E002-Catalogue-v2.0.md").write_text("## ADR-ACME-E002-001: Search with OpenSearch\nUS-003, US-004\n", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
     epics = {e["id"]: e for e in _ingest(module="shop", save_summary=False)["epics"]}
     assert list(epics) == ["E001", "E002"]
@@ -115,9 +115,9 @@ def test_only_the_newest_version_of_a_doc_is_read(tmp_path, monkeypatch):
     """v1 and v2 of the same ARCH doc used to be merged: the stack held both React (v1) and Vue (v2)."""
     d = tmp_path / "docs" / "arch-docs" / "shop"
     d.mkdir(parents=True)
-    (d / "ARCH-SHOP-v1.0.md").write_text("# Architecture\n## Tech Stack\n- **Choice**: React\n")
-    (d / "ARCH-SHOP-v2.0.md").write_text("# Architecture\n## Tech Stack\n- **Choice**: Vue\n")
-    (d / "ARCH-SHOP-v1.10.md").write_text("# Architecture\n## Tech Stack\n- **Choice**: Svelte\n")   # 1.10 < 2.0
+    (d / "ARCH-SHOP-v1.0.md").write_text("# Architecture\n## Tech Stack\n- **Choice**: React\n", encoding="utf-8")
+    (d / "ARCH-SHOP-v2.0.md").write_text("# Architecture\n## Tech Stack\n- **Choice**: Vue\n", encoding="utf-8")
+    (d / "ARCH-SHOP-v1.10.md").write_text("# Architecture\n## Tech Stack\n- **Choice**: Svelte\n", encoding="utf-8")   # 1.10 < 2.0
     monkeypatch.chdir(tmp_path)
     r = _ingest(module="shop", save_summary=False)
     assert [Path(f).name for f in r["files_read"]] == ["ARCH-SHOP-v2.0.md"], r
@@ -139,8 +139,8 @@ def test_two_adr_files_declaring_one_epic_are_reported_not_dropped(tmp_path, mon
     """Before: the second file replaced the first in `epics` with no warning (Booking and its 8 IDs vanished)."""
     d = tmp_path / "docs" / "arch-docs" / "shop"
     d.mkdir(parents=True)
-    (d / "ADR-ACME-E001-Booking-v1.0.md").write_text("Epic: E001 — Booking\nCovers: US-001, US-002\n")
-    (d / "ADR-ACME-E001-Payments-v1.0.md").write_text("Epic: E001 — Payments\nCovers: US-011\n")
+    (d / "ADR-ACME-E001-Booking-v1.0.md").write_text("Epic: E001 — Booking\nCovers: US-001, US-002\n", encoding="utf-8")
+    (d / "ADR-ACME-E001-Payments-v1.0.md").write_text("Epic: E001 — Payments\nCovers: US-011\n", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
     r = _ingest(module="shop")
     assert r["status"] == "partial"
@@ -151,6 +151,6 @@ def test_two_adr_files_declaring_one_epic_are_reported_not_dropped(tmp_path, mon
 def test_the_guide_passed_as_doc_path_is_refused(project):
     """Before: the guide was read as an architecture doc (status partial, stack taken from its examples)."""
     guide = project / "docs" / "arch-docs" / "ARCHITECTURE-GUIDE.md"
-    guide.write_text("# Architecture Guide\n- **Choice**: GitLab CI (example)\n")
+    guide.write_text("# Architecture Guide\n- **Choice**: GitLab CI (example)\n", encoding="utf-8")
     r = _ingest(doc_path=str(guide.relative_to(project)))
     assert r["status"] == "not_an_arch_doc" and "architecture guide" in r["error"]

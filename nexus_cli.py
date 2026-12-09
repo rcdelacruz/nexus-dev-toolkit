@@ -213,7 +213,7 @@ def _merge_ignore(path: Path, lines: list[str], template: str = "") -> list[str]
 def _tracked_in_git(root: Path, folder: str) -> bool:
     try:   # Popen, not run: a read-only probe that the update tests' stubbed subprocess.run doesn't record
         with subprocess.Popen(["git", "-C", str(root), "ls-files", "--", folder.rstrip("/")],
-                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True) as p:
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace") as p:
             out, _ = p.communicate(timeout=30)
     except (OSError, subprocess.SubprocessError):
         return False
@@ -263,7 +263,7 @@ def _install_commit_hook(root: Path) -> str | None:
         return "uvx not found — install uv, then run nexus sync"
     try:
         r = subprocess.run([uvx, "pre-commit", "install", "--hook-type", "pre-commit", "--hook-type", "commit-msg"],
-                           cwd=root, capture_output=True, text=True, timeout=300)
+                           cwd=root, capture_output=True, text=True, timeout=300, encoding="utf-8", errors="replace")
     except (OSError, subprocess.TimeoutExpired) as e:
         return type(e).__name__
     if r.returncode != 0:
@@ -285,7 +285,7 @@ def _hook_paths(root: Path) -> list[Path] | None:
     for name in ("pre-commit", "commit-msg"):
         try:
             rel = subprocess.run(["git", "rev-parse", "--git-path", f"hooks/{name}"], cwd=root,
-                                 capture_output=True, text=True, timeout=10).stdout.strip()
+                                 capture_output=True, text=True, timeout=10, encoding="utf-8", errors="replace").stdout.strip()
         except (OSError, subprocess.TimeoutExpired):
             return None
         if not rel:
@@ -316,7 +316,7 @@ def _harden_hooks(root: Path) -> list[str]:
 
 def _runs(cmd: list[str], timeout: int = 120) -> bool:
     try:
-        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).returncode == 0
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, encoding="utf-8", errors="replace").returncode == 0
     except (OSError, subprocess.TimeoutExpired):
         return False
 
@@ -334,7 +334,7 @@ def _commit_hook_state(root: Path, run_hook: bool = False) -> tuple[str, str]:
         msg = Path(tmp) / "COMMIT_EDITMSG"
         msg.write_text("chore: nexus doctor check\n", encoding="utf-8")
         try:
-            r = subprocess.run([str(hook), str(msg)], cwd=root, capture_output=True, text=True, timeout=300)
+            r = subprocess.run([str(hook), str(msg)], cwd=root, capture_output=True, text=True, timeout=300, encoding="utf-8", errors="replace")
         except (OSError, subprocess.TimeoutExpired) as e:
             return "broken", f"the commit-msg hook didn't finish ({type(e).__name__})"
     if r.returncode != 0:
@@ -723,12 +723,12 @@ def _opencode_asks_first(cfg: dict) -> bool:
 def _write_opencode_ask_rules(project_dir: Path) -> bool:
     path = project_dir / "opencode.json"
     try:
-        cfg = json.loads(path.read_text()) if path.is_file() else None
+        cfg = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
     except Exception:
         return False                                       # unreadable: leave the user's file alone
     if cfg is None or not _add_opencode_ask_rules(cfg):
         return False
-    path.write_text(json.dumps(cfg, indent=2) + "\n")
+    path.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
     return True
 
 
@@ -762,7 +762,7 @@ def _write_claude_settings(project_dir: Path, graphify_hook: bool) -> bool:
     """Merge nexus's keys into .claude/settings.json without touching anything else in it. True if changed."""
     path = project_dir / ".claude" / "settings.json"
     try:
-        data = json.loads(path.read_text()) if path.is_file() else {}
+        data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
     except Exception:
         return False                                       # unreadable: leave the user's file alone
     before = json.dumps(data, sort_keys=True)
@@ -779,7 +779,7 @@ def _write_claude_settings(project_dir: Path, graphify_hook: bool) -> bool:
     if json.dumps(data, sort_keys=True) == before:
         return False
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2) + "\n")
+    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     return True
 
 
@@ -857,7 +857,7 @@ def _opencode_major() -> int | None:
     if not binary:
         return None
     try:
-        out = subprocess.run([binary, "--version"], capture_output=True, text=True, timeout=5).stdout
+        out = subprocess.run([binary, "--version"], capture_output=True, text=True, timeout=5, encoding="utf-8", errors="replace").stdout
     except Exception:
         return None
     found = re.search(r"(\d+)\.\d+\.\d+", out)
@@ -897,7 +897,7 @@ def _init_opencode(project_dir: Path, backend: str = "graphify", role: str = "de
         src = _AGENTS_SRC / agent_name
         dest = agents_dir / agent_name
         if src.exists() and not dest.exists():
-            dest.write_text(_strip_claude_frontmatter(src.read_text()), encoding="utf-8")
+            dest.write_text(_strip_claude_frontmatter(src.read_text(encoding="utf-8")), encoding="utf-8")
             created.append(f".opencode/agents/{agent_name}")
 
     # graphify plugin — v1: .opencode/plugins/graphify.js, v2: .opencode/plugins/graphify/index.ts
@@ -916,7 +916,7 @@ def _init_opencode(project_dir: Path, backend: str = "graphify", role: str = "de
     existing: dict = {}
     if opencode_json.exists():
         try:
-            existing = json.loads(opencode_json.read_text())
+            existing = json.loads(opencode_json.read_text(encoding="utf-8"))
         except Exception:
             pass
     mcp_map = existing.setdefault("mcp", {})
@@ -927,7 +927,7 @@ def _init_opencode(project_dir: Path, backend: str = "graphify", role: str = "de
     existing.setdefault("$schema", "https://opencode.ai/config.json")
     target.update(_opencode_mcp_block())
     _add_opencode_ask_rules(existing)                     # OpenCode asks before git commit / push / gh pr create
-    opencode_json.write_text(json.dumps(existing, indent=2) + "\n")
+    opencode_json.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf-8")
     if not already_has_mcp:
         created.append("opencode.json")
 
@@ -1015,13 +1015,13 @@ def _write_codex_hooks(project_dir: Path) -> bool:
     existing: dict = {}
     if hooks_path.exists():
         try:
-            existing = json.loads(hooks_path.read_text())
+            existing = json.loads(hooks_path.read_text(encoding="utf-8"))
         except Exception:
             return False  # never clobber a hooks file we can't parse
     if "graphify update" in json.dumps(existing):
         return False
     existing.setdefault("hooks", {}).setdefault("PostToolUse", []).extend(_CODEX_HOOKS["hooks"]["PostToolUse"])
-    hooks_path.write_text(json.dumps(existing, indent=2) + "\n")
+    hooks_path.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf-8")
     return True
 
 
@@ -1086,11 +1086,11 @@ def _write_mcp_config(project_dir: Path) -> str:
     existing: dict = {}
     if mcp_path.exists():
         try:
-            existing = json.loads(mcp_path.read_text())
+            existing = json.loads(mcp_path.read_text(encoding="utf-8"))
         except Exception:
             pass
     existing.setdefault("mcpServers", {}).update(_mcp_block())
-    mcp_path.write_text(json.dumps(existing, indent=2) + "\n")
+    mcp_path.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf-8")
     return ".mcp.json"
 
 
@@ -1207,7 +1207,7 @@ def _remove_graphify_hooks(root: Path) -> bool:
     for path, entry in ((root / ".claude" / "settings.json", _CLAUDE_SETTINGS["hooks"]["PostToolUse"][0]),
                         (root / ".codex" / "hooks.json", _CODEX_HOOKS["hooks"]["PostToolUse"][0])):
         try:
-            data = json.loads(path.read_text()) if path.is_file() else None
+            data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
         except Exception:
             continue
         post = (data or {}).get("hooks", {}).get("PostToolUse")
@@ -1217,7 +1217,7 @@ def _remove_graphify_hooks(root: Path) -> bool:
                 del data["hooks"]["PostToolUse"]
             if not data["hooks"]:
                 del data["hooks"]
-            path.write_text(json.dumps(data, indent=2) + "\n")
+            path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
             changed = True
     return changed
 
@@ -1325,7 +1325,7 @@ def init(
 
 def _has_mcp_entry(path: Path) -> bool:
     try:
-        return "nexus" in json.loads(path.read_text()).get("mcpServers", {})
+        return "nexus" in json.loads(path.read_text(encoding="utf-8")).get("mcpServers", {})
     except Exception:
         return False
 
@@ -1622,20 +1622,20 @@ def _refresh_mcp_configs(root: Path, table: Table, want: str | None = None) -> N
     mcp_path = root / ".mcp.json"
     if mcp_path.is_file():
         try:
-            data = json.loads(mcp_path.read_text())
+            data = json.loads(mcp_path.read_text(encoding="utf-8"))
             args = data.get("mcpServers", {}).get("nexus", {}).get("args", [])
             if "--from" in args:
                 i = args.index("--from") + 1
                 if i < len(args) and _ours(args[i]) and args[i] != want:
                     args[i] = want
-                    mcp_path.write_text(json.dumps(data, indent=2) + "\n")
+                    mcp_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
                     table.add_row(".mcp.json", f"[cyan]updated[/cyan] (MCP server: {escape(want)})")
         except Exception:
             table.add_row(".mcp.json", "[yellow]unreadable — not changed[/yellow]")
     oc = root / "opencode.json"
     if oc.is_file():
         try:
-            data = json.loads(oc.read_text())
+            data = json.loads(oc.read_text(encoding="utf-8"))
             mcp_map = data.get("mcp", {})
             servers = mcp_map.get("servers")
             target = servers if isinstance(servers, dict) and "type" not in servers else mcp_map
@@ -1644,7 +1644,7 @@ def _refresh_mcp_configs(root: Path, table: Table, want: str | None = None) -> N
                 i = cmd.index("--from") + 1
                 if i < len(cmd) and _ours(cmd[i]) and cmd[i] != want:
                     cmd[i] = want
-                    oc.write_text(json.dumps(data, indent=2) + "\n")
+                    oc.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
                     table.add_row("opencode.json", f"[cyan]updated[/cyan] (MCP server: {escape(want)})")
         except Exception:
             table.add_row("opencode.json", "[yellow]unreadable — not changed[/yellow]")
@@ -1814,7 +1814,7 @@ def doctor(
     uv_ver = ""
     if uv_path:
         try:
-            uv_ver = subprocess.run([uv_path, "--version"], capture_output=True, text=True, timeout=5).stdout.split()[1]
+            uv_ver = subprocess.run([uv_path, "--version"], capture_output=True, text=True, timeout=5, encoding="utf-8", errors="replace").stdout.split()[1]
         except Exception:
             uv_ver = "?"
     env = f"Python {sys.version.split()[0]}" + (f", uv {uv_ver}" if uv_path else ", uv not found")
@@ -1852,7 +1852,7 @@ def doctor(
             table.add_row(".mcp.json", fail("missing"))
         else:
             try:
-                mcp_data = json.loads(mcp_path.read_text())
+                mcp_data = json.loads(mcp_path.read_text(encoding="utf-8"))
                 if "nexus" in mcp_data.get("mcpServers", {}):
                     problem = _mcp_source_problem(mcp_data["mcpServers"]["nexus"].get("args", []), releases)
                     table.add_row(".mcp.json", fail(f"nexus entry present, but {problem}") if problem else ok("nexus entry present"))
@@ -1868,7 +1868,7 @@ def doctor(
             table.add_row("opencode.json", fail("missing"))
         else:
             try:
-                oc_data = json.loads(oc_json.read_text())
+                oc_data = json.loads(oc_json.read_text(encoding="utf-8"))
                 oc_mcp = oc_data.get("mcp", {})
                 oc_servers = oc_mcp.get("servers")  # v2 shape: mcp.servers; v1 shape: flat mcp
                 if "nexus-mcp" in oc_mcp or (isinstance(oc_servers, dict) and "nexus-mcp" in oc_servers):
@@ -1951,7 +1951,7 @@ def doctor(
 
         settings_path = root / ".claude" / "settings.json"
         try:
-            ask_rules = json.loads(settings_path.read_text()).get("permissions", {}).get("ask", []) if settings_path.is_file() else []
+            ask_rules = json.loads(settings_path.read_text(encoding="utf-8")).get("permissions", {}).get("ask", []) if settings_path.is_file() else []
         except Exception:
             ask_rules = []
         missing_ask = [r for r in _GIT_ASK_RULES if r not in ask_rules]

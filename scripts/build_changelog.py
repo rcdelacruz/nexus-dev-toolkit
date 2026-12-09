@@ -214,7 +214,7 @@ def _read_jev_changelog(path: str | None) -> str | None:
         return Path(path).read_text(encoding="utf-8")
     try:
         return subprocess.run(["git", "-C", str(ROOT), "show", f"{JEV_REF}:CHANGELOG.md"],
-                              capture_output=True, text=True, check=True).stdout
+                              capture_output=True, text=True, check=True, encoding="utf-8", errors="replace").stdout
     except (subprocess.CalledProcessError, FileNotFoundError):
         return None
 
@@ -222,7 +222,7 @@ def _read_jev_changelog(path: str | None) -> str | None:
 def _current_version() -> str:
     """The version the site shows: pyproject's, or — on the pre-release branch — the newest
     stable release in CHANGELOG.md (the site is deployed from main and shows stable)."""
-    m = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(), re.M)
+    m = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.M)
     v = m.group(1) if m else ""
     if _PRE.search(v):
         stable = parse((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))
@@ -239,7 +239,7 @@ def _v4_releases() -> tuple[list[dict], str]:
         return pre, "CHANGELOG.md"
     try:
         text = subprocess.run(["git", "-C", str(ROOT), "show", f"{V4_REF}:CHANGELOG.md"],
-                              capture_output=True, text=True, check=True).stdout
+                              capture_output=True, text=True, check=True, encoding="utf-8", errors="replace").stdout
     except (subprocess.CalledProcessError, FileNotFoundError):
         return [], ""
     return [r for r in parse(text, include_pre=True) if _PRE.search(r["version"])], V4_REF

@@ -18,9 +18,9 @@ from tools.epav.formats.ids import extract_ids, kind_of
 ROOT = Path(__file__).resolve().parent.parent
 EXAMPLE = ROOT / "examples" / "clinic-appointments"
 DOCS = EXAMPLE / "docs"
-PRD = (DOCS / "requirements" / "PRD.md").read_text()
-BRD = (DOCS / "requirements" / "BRD.md").read_text()
-ARCH = "\n".join(p.read_text() for p in (DOCS / "arch-docs" / "careslot").glob("*.md"))
+PRD = (DOCS / "requirements" / "PRD.md").read_text(encoding="utf-8")
+BRD = (DOCS / "requirements" / "BRD.md").read_text(encoding="utf-8")
+ARCH = "\n".join(p.read_text(encoding="utf-8") for p in (DOCS / "arch-docs" / "careslot").glob("*.md"))
 ROWS = [r for f in sorted((DOCS / "dev-tasks" / "careslot").glob("*.csv")) for r in tasks.read_tasks(f).rows]
 
 
@@ -122,7 +122,7 @@ def test_every_task_loads_and_every_requirement_has_a_task():
 
 
 def test_cr_001_records_exactly_its_changes_and_tasks():
-    record = json.loads((DOCS / "change-requests" / "CR-001.json").read_text())
+    record = json.loads((DOCS / "change-requests" / "CR-001.json").read_text(encoding="utf-8"))
     assert record["changed_ids"] == ["FR-NOTIF-001", "FR-REPORT-001", "US-005", "US-009"]   # US-009: AC-017 under it
     assert record["added_ids"] == ["AC-016", "AC-017", "FR-BOOK-004"]
     assert record["removed_ids"] == []
@@ -142,7 +142,7 @@ def test_client_pack_zip_is_what_the_team_gets_on_day_one():
     assert all(n.startswith(("docs/requirements/sources/", "docs/designs/design-system/")) for n in names)
     assert not any("later" in n for n in names)                           # the change request arrives later
     assert (pack / "later" / "cr-001-client-email.md").is_file()
-    assert (pack / "design-system" / "tokens.css").read_text() == (DOCS / "designs" / "design-system" / "tokens.css").read_text()
+    assert (pack / "design-system" / "tokens.css").read_text(encoding="utf-8") == (DOCS / "designs" / "design-system" / "tokens.css").read_text(encoding="utf-8")
 
 
 def test_developer_start_zip_is_careslot_where_developers_start():
@@ -194,7 +194,7 @@ def test_every_role_guide_has_its_training():
     pub = ROOT / "public"
     for page, anchors in {"product-guide": ["training"], "architect-guide": ["training"], "designer-guide": ["training"],
                           "devops-guide": ["training"], "data-guide": ["training-engineer", "training-analyst"]}.items():
-        html = (pub / f"{page}.html").read_text()
+        html = (pub / f"{page}.html").read_text(encoding="utf-8")
         for a in anchors:
             assert f'id="{a}"' in html, (page, a)
     for page in ("developer-guide", "techlead-guide"):
@@ -228,7 +228,7 @@ def test_every_start_zip_has_its_own_readme():
 
 def test_commit_hooks_skip_the_generated_migrations():
     """pre-commit passes files by name, and ruff then ignores extend-exclude unless --force-exclude is given."""
-    cfg = (EXAMPLE / ".pre-commit-config.yaml").read_text()
+    cfg = (EXAMPLE / ".pre-commit-config.yaml").read_text(encoding="utf-8")
     entries = re.findall(r"entry: (uv run ruff .+)", cfg)
     assert len(entries) == 2 and all("--force-exclude" in e for e in entries)
 
@@ -236,23 +236,23 @@ def test_commit_hooks_skip_the_generated_migrations():
 def test_day0_docker_and_ci_match_the_scaffold_and_platform_document():
     """scaffold.md: multi-stage, non-root, HEALTHCHECK, compose healthchecks, .dockerignore. Platform document §5:
     CI runs every AGENTS.md check and docker build. The theme CSS (build output) is built in the image."""
-    dockerfile = (EXAMPLE / "Dockerfile").read_text()
+    dockerfile = (EXAMPLE / "Dockerfile").read_text(encoding="utf-8")
     assert len(re.findall(r"(?m)^FROM ", dockerfile)) >= 2 and "npm run build:css" in dockerfile
     assert "uv.lock" in dockerfile and "--frozen" in dockerfile
     user = re.findall(r"(?m)^USER (\S+)", dockerfile)
     assert user and user[-1] not in ("root", "0") and "HEALTHCHECK" in dockerfile and "/healthz" in dockerfile
-    compose = (EXAMPLE / "docker-compose.yml").read_text()
+    compose = (EXAMPLE / "docker-compose.yml").read_text(encoding="utf-8")
     services = re.findall(r"(?m)^  (\w+):\n", compose.split("services:", 1)[1])
     assert services == ["web", "worker", "beat", "db", "redis"]
     assert compose.split("services:", 1)[1].count("healthcheck:") == len(services)
-    ignore = (EXAMPLE / ".dockerignore").read_text().split()
+    ignore = (EXAMPLE / ".dockerignore").read_text(encoding="utf-8").split()
     assert {".git", ".env", "node_modules", "graphify-out", "!.env.example"} <= set(ignore)
-    ci = (EXAMPLE / ".github" / "workflows" / "ci.yml").read_text()
-    agents = (EXAMPLE / "AGENTS.md").read_text().split("## Commands", 1)[1].split("\n## ", 1)[0]
+    ci = (EXAMPLE / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    agents = (EXAMPLE / "AGENTS.md").read_text(encoding="utf-8").split("## Commands", 1)[1].split("\n## ", 1)[0]
     commands = re.findall(r"(?m)^- [^:]+: `([^`]+)`", agents)
     assert len(commands) == 5 and all(f"- run: {c}" in ci for c in commands)
     assert "docker build" in ci
-    urls = (EXAMPLE / "careslot" / "urls.py").read_text()
+    urls = (EXAMPLE / "careslot" / "urls.py").read_text(encoding="utf-8")
     assert 'path("healthz"' in urls                                   # the HEALTHCHECK's URL exists at Day 0
 
 
@@ -268,6 +268,6 @@ def test_epic_status_follows_its_tasks():
             assert epic["STATUS"] == want, (epic["TASK_ID"], epic["STATUS"], states)
 
     for f in sorted((DOCS / "dev-tasks" / "careslot").glob("*.csv")):
-        check(list(csv.DictReader(io.StringIO(f.read_text()))))
+        check(list(csv.DictReader(io.StringIO(f.read_text(encoding="utf-8")))))
     z = zipfile.ZipFile(ROOT / "public" / "careslot-data-engineer-start.zip")
     check(list(csv.DictReader(io.StringIO(z.read("docs/dev-tasks/careslot/booking-tasks.csv").decode()))))

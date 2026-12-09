@@ -84,7 +84,7 @@ def test_init_creates_settings_json(tmp_project):
     runner.invoke(app, ["init", str(tmp_project)])
     settings = tmp_project / ".claude" / "settings.json"
     assert settings.exists()
-    data = json.loads(settings.read_text())
+    data = json.loads(settings.read_text(encoding="utf-8"))
     assert "hooks" in data
     assert "PostToolUse" in data["hooks"]
 
@@ -93,7 +93,7 @@ def test_init_creates_mcp_json(tmp_project):
     runner.invoke(app, ["init", str(tmp_project)])
     mcp = tmp_project / ".mcp.json"
     assert mcp.exists()
-    data = json.loads(mcp.read_text())
+    data = json.loads(mcp.read_text(encoding="utf-8"))
     assert "nexus" in data["mcpServers"]
     assert data["mcpServers"]["nexus"]["command"] == "uvx"
 
@@ -111,7 +111,7 @@ def test_skill_add(tmp_project):
     assert result.exit_code == 0
     skill_file = tmp_project / ".claude" / "commands" / "my-custom-skill.md"
     assert skill_file.exists()
-    assert "/my-custom-skill" in skill_file.read_text()
+    assert "/my-custom-skill" in skill_file.read_text(encoding="utf-8")
 
 
 def test_skill_add_idempotent(tmp_project):
@@ -168,7 +168,7 @@ def test_init_opencode_creates_plugin(tmp_project):
     runner.invoke(app, ["init", str(tmp_project), "--tool", "opencode"])
     plugin = tmp_project / ".opencode" / "plugins" / "graphify" / "index.ts"
     assert plugin.exists()
-    assert "execute.after" in plugin.read_text()
+    assert "execute.after" in plugin.read_text(encoding="utf-8")
     assert not (tmp_project / ".opencode" / "plugins" / "graphify.js").exists()
 
 
@@ -176,7 +176,7 @@ def test_init_opencode_creates_opencode_json(tmp_project):
     runner.invoke(app, ["init", str(tmp_project), "--tool", "opencode"])
     config = tmp_project / "opencode.json"
     assert config.exists()
-    data = json.loads(config.read_text())
+    data = json.loads(config.read_text(encoding="utf-8"))
     assert "nexus-mcp" in data["mcp"]
     assert data["mcp"]["nexus-mcp"]["type"] == "local"
     assert data["mcp"]["nexus-mcp"]["command"][0] == "uvx"
@@ -206,14 +206,14 @@ def test_init_defaults_to_graphify_hook_noninteractive(tmp_project):
 def test_init_codegraph_backend_skips_graphify_hook(tmp_project):
     result = runner.invoke(app, ["init", str(tmp_project), "--graph-backend", "codegraph"])
     assert result.exit_code == 0
-    assert "graphify" not in (tmp_project / ".claude" / "settings.json").read_text()
+    assert "graphify" not in (tmp_project / ".claude" / "settings.json").read_text(encoding="utf-8")
     assert "codegraph install && codegraph init" in result.output
 
 
 def test_init_none_backend_skips_graphify_hook(tmp_project):
     result = runner.invoke(app, ["init", str(tmp_project), "--graph-backend", "none"])
     assert result.exit_code == 0
-    assert "graphify" not in (tmp_project / ".claude" / "settings.json").read_text()
+    assert "graphify" not in (tmp_project / ".claude" / "settings.json").read_text(encoding="utf-8")
 
 
 def test_init_opencode_codegraph_backend_skips_plugin(tmp_project):
@@ -246,20 +246,20 @@ def test_sync_shows_ok_when_current(tmp_project):
 def test_sync_updates_modified_builtin(tmp_project):
     runner.invoke(app, ["init", str(tmp_project)])
     skill_file = tmp_project / ".claude" / "commands" / "scaffold.md"
-    skill_file.write_text("# stale content")
+    skill_file.write_text("# stale content", encoding="utf-8")
     result = runner.invoke(app, ["sync", str(tmp_project)])
     assert result.exit_code == 0
     assert "updated" in result.output
-    assert "stale content" not in skill_file.read_text()
+    assert "stale content" not in skill_file.read_text(encoding="utf-8")
 
 
 def test_sync_skips_custom_files(tmp_project):
     runner.invoke(app, ["init", str(tmp_project)])
     custom = tmp_project / ".claude" / "commands" / "my-custom.md"
-    custom.write_text("# custom skill")
+    custom.write_text("# custom skill", encoding="utf-8")
     runner.invoke(app, ["sync", str(tmp_project)])
     assert custom.exists()
-    assert custom.read_text() == "# custom skill"
+    assert custom.read_text(encoding="utf-8") == "# custom skill"
 
 
 def test_sync_opencode(tmp_project):
@@ -515,13 +515,13 @@ def test_update_interactive_prompt_empty_answer_defaults_no(monkeypatch, tmp_pro
 def _write_graphify_graph(project: Path) -> None:
     d = project / "graphify-out"
     d.mkdir(parents=True, exist_ok=True)
-    (d / "graph.json").write_text("{}")
+    (d / "graph.json").write_text("{}", encoding="utf-8")
 
 
 def _write_codegraph_graph(project: Path) -> None:
     d = project / ".codegraph"
     d.mkdir(parents=True, exist_ok=True)
-    (d / "codegraph.db").write_text("")
+    (d / "codegraph.db").write_text("", encoding="utf-8")
 
 
 def test_doctor_shows_codegraph_row(tmp_project):
@@ -589,7 +589,7 @@ except ModuleNotFoundError:  # Python 3.10: same API from the tomli backport
 
 _EPAV_SKILLS_WITHOUT_FRONTMATTER = [
     s for s in _BUILTIN_SKILLS
-    if not (Path(__file__).parent.parent / "tools" / "epav" / "skills" / s).read_text().startswith("---")
+    if not (Path(__file__).parent.parent / "tools" / "epav" / "skills" / s).read_text(encoding="utf-8").startswith("---")
 ]
 
 
@@ -610,7 +610,7 @@ def test_init_codex_creates_skills(tmp_project):
         stem = Path(skill).stem
         skill_md = tmp_project / ".agents" / "skills" / stem / "SKILL.md"
         assert skill_md.exists(), f"Missing skill: {stem}"
-        fields = _frontmatter(skill_md.read_text())
+        fields = _frontmatter(skill_md.read_text(encoding="utf-8"))
         assert fields.get("name") == stem
         assert fields.get("description"), f"{stem} has an empty description"
 
@@ -621,7 +621,7 @@ def test_init_codex_epav_skills_are_explicit_only(tmp_project):
     for skill in _BUILTIN_SKILLS:
         yaml_path = tmp_project / ".agents" / "skills" / Path(skill).stem / "agents" / "openai.yaml"
         if skill in _EPAV_SKILLS_WITHOUT_FRONTMATTER:
-            assert "allow_implicit_invocation: false" in yaml_path.read_text()
+            assert "allow_implicit_invocation: false" in yaml_path.read_text(encoding="utf-8")
         else:
             assert not yaml_path.exists(), f"{skill} should stay implicitly invocable"
 
@@ -631,14 +631,14 @@ def test_init_codex_creates_agent_tomls(tmp_project):
     for agent in _BUILTIN_AGENTS:
         toml_path = tmp_project / ".codex" / "agents" / f"{Path(agent).stem}.toml"
         assert toml_path.exists(), f"Missing agent: {agent}"
-        data = tomllib.loads(toml_path.read_text())
+        data = tomllib.loads(toml_path.read_text(encoding="utf-8"))
         assert data["name"] and data["description"] and data["developer_instructions"]
         assert "model" not in data and "tools" not in data
 
 
 def test_init_codex_creates_config_toml(tmp_project):
     runner.invoke(app, ["init", str(tmp_project), "--tool", "codex"])
-    data = tomllib.loads((tmp_project / ".codex" / "config.toml").read_text())
+    data = tomllib.loads((tmp_project / ".codex" / "config.toml").read_text(encoding="utf-8"))
     assert data["mcp_servers"]["nexus"]["command"] == "uvx"
     assert data["mcp_servers"]["nexus"]["args"][-1] == "nexus-mcp"
 
@@ -646,9 +646,9 @@ def test_init_codex_creates_config_toml(tmp_project):
 def test_init_codex_preserves_existing_config_toml(tmp_project):
     existing = 'model = "gpt-5"\n\n[mcp_servers.other]\ncommand = "other"'
     (tmp_project / ".codex").mkdir()
-    (tmp_project / ".codex" / "config.toml").write_text(existing)
+    (tmp_project / ".codex" / "config.toml").write_text(existing, encoding="utf-8")
     runner.invoke(app, ["init", str(tmp_project), "--tool", "codex"])
-    text = (tmp_project / ".codex" / "config.toml").read_text()
+    text = (tmp_project / ".codex" / "config.toml").read_text(encoding="utf-8")
     assert text.startswith(existing)
     data = tomllib.loads(text)
     assert set(data["mcp_servers"]) == {"other", "nexus"}
@@ -656,16 +656,16 @@ def test_init_codex_preserves_existing_config_toml(tmp_project):
 
 def test_init_codex_does_not_duplicate_nexus_mcp_entry(tmp_project):
     (tmp_project / ".codex").mkdir()
-    (tmp_project / ".codex" / "config.toml").write_text('[mcp_servers.nexus]\ncommand = "custom"\n')
+    (tmp_project / ".codex" / "config.toml").write_text('[mcp_servers.nexus]\ncommand = "custom"\n', encoding="utf-8")
     runner.invoke(app, ["init", str(tmp_project), "--tool", "codex"])
-    text = (tmp_project / ".codex" / "config.toml").read_text()
+    text = (tmp_project / ".codex" / "config.toml").read_text(encoding="utf-8")
     assert text.count("[mcp_servers.nexus]") == 1
     assert 'command = "custom"' in text
 
 
 def test_init_codex_creates_graphify_hook(tmp_project):
     runner.invoke(app, ["init", str(tmp_project), "--tool", "codex"])
-    data = json.loads((tmp_project / ".codex" / "hooks.json").read_text())
+    data = json.loads((tmp_project / ".codex" / "hooks.json").read_text(encoding="utf-8"))
     entry = data["hooks"]["PostToolUse"][0]
     assert entry["matcher"] == "Edit|Write"
     assert "graphify update" in entry["hooks"][0]["command"]
@@ -674,9 +674,9 @@ def test_init_codex_creates_graphify_hook(tmp_project):
 def test_init_codex_merges_existing_hooks(tmp_project):
     (tmp_project / ".codex").mkdir()
     mine = {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "echo done"}]}]}}
-    (tmp_project / ".codex" / "hooks.json").write_text(json.dumps(mine))
+    (tmp_project / ".codex" / "hooks.json").write_text(json.dumps(mine), encoding="utf-8")
     runner.invoke(app, ["init", str(tmp_project), "--tool", "codex"])
-    data = json.loads((tmp_project / ".codex" / "hooks.json").read_text())
+    data = json.loads((tmp_project / ".codex" / "hooks.json").read_text(encoding="utf-8"))
     assert data["hooks"]["Stop"] == mine["hooks"]["Stop"]
     assert "PostToolUse" in data["hooks"]
 
@@ -697,12 +697,12 @@ def test_init_codex_idempotent(tmp_project):
 def test_sync_codex_updates_modified_skill(tmp_project):
     runner.invoke(app, ["init", str(tmp_project), "--tool", "codex"])
     skill_md = tmp_project / ".agents" / "skills" / "evaluate" / "SKILL.md"
-    skill_md.write_text("stale")
+    skill_md.write_text("stale", encoding="utf-8")
     result = runner.invoke(app, ["sync", str(tmp_project)])
     assert result.exit_code == 0
     assert "updated" in result.output
-    assert skill_md.read_text() != "stale"
-    assert _frontmatter(skill_md.read_text())["name"] == "evaluate"
+    assert skill_md.read_text(encoding="utf-8") != "stale"
+    assert _frontmatter(skill_md.read_text(encoding="utf-8"))["name"] == "evaluate"
 
 
 def test_doctor_codex_project(tmp_project):
@@ -723,11 +723,11 @@ def test_codex_hook_counts_as_graphify_hook(tmp_project):
 
 def test_init_codex_rewrites_skill_refs_to_dollar_syntax(tmp_project):
     runner.invoke(app, ["init", str(tmp_project), "--tool", "codex"])
-    apply_md = (tmp_project / ".agents" / "skills" / "apply" / "SKILL.md").read_text()
+    apply_md = (tmp_project / ".agents" / "skills" / "apply" / "SKILL.md").read_text(encoding="utf-8")
     assert "$validate" in apply_md and "`/validate`" not in apply_md
     # Claude Code output must keep the slash syntax
     runner.invoke(app, ["init", str(tmp_project)])
-    assert "`/validate`" in (tmp_project / ".claude" / "commands" / "apply.md").read_text()
+    assert "`/validate`" in (tmp_project / ".claude" / "commands" / "apply.md").read_text(encoding="utf-8")
 
 
 # ── init: docs/ scaffold ─────────────────────────────────────────────────────
@@ -744,10 +744,10 @@ def test_init_creates_docs_dirs(tmp_project, tool):
 def test_init_preserves_existing_docs(tmp_project):
     arch = tmp_project / "docs" / "arch-docs"
     arch.mkdir(parents=True)
-    (arch / "ARCH.md").write_text("# my architecture\n")
+    (arch / "ARCH.md").write_text("# my architecture\n", encoding="utf-8")
     result = runner.invoke(app, ["init", str(tmp_project)])
     assert result.exit_code == 0
-    assert (arch / "ARCH.md").read_text() == "# my architecture\n"
+    assert (arch / "ARCH.md").read_text(encoding="utf-8") == "# my architecture\n"
     # v4: the guide is added next to existing docs (never over them); nothing else is written
     assert sorted(f.name for f in arch.iterdir()) == ["ARCH.md", "ARCHITECTURE-GUIDE.md"]
     assert "docs/arch-docs/\n" not in result.output and "docs/arch-docs/ " not in result.output
@@ -793,7 +793,7 @@ def _closed_frontmatter(text: str) -> tuple[list[str], str]:
 def test_opencode_agents_have_closed_frontmatter_and_subagent_mode(tmp_project):
     runner.invoke(app, ["init", str(tmp_project), "--tool", "opencode"])
     for agent in _BUILTIN_AGENTS:
-        fields, body = _closed_frontmatter((tmp_project / ".opencode" / "agents" / agent).read_text())
+        fields, body = _closed_frontmatter((tmp_project / ".opencode" / "agents" / agent).read_text(encoding="utf-8"))
         assert any(line.startswith("name:") for line in fields), agent
         assert "mode: subagent" in fields, agent
         assert not any(line.startswith(("tools:", "model:")) for line in fields), agent
@@ -818,7 +818,7 @@ def test_strip_claude_frontmatter_is_idempotent_and_keeps_existing_mode(monkeypa
 def test_init_opencode_v1_writes_v1_plugin(tmp_project, monkeypatch):
     monkeypatch.setattr("nexus_cli._opencode_major", lambda: 1)
     runner.invoke(app, ["init", str(tmp_project), "--tool", "opencode"])
-    assert "tool.execute.after" in (tmp_project / _PLUGIN_V1).read_text()
+    assert "tool.execute.after" in (tmp_project / _PLUGIN_V1).read_text(encoding="utf-8")
     assert not (tmp_project / _PLUGIN_V2).exists()
 
 
@@ -832,7 +832,7 @@ def test_init_opencode_undetectable_version_defaults_to_v2(tmp_project, monkeypa
 def test_v2_plugin_is_a_default_export_with_id_and_setup(tmp_project):
     """v2 rejects plugins without a default { id, setup } export; the v1 named-export shape fails."""
     runner.invoke(app, ["init", str(tmp_project), "--tool", "opencode"])
-    text = (tmp_project / _PLUGIN_V2).read_text()
+    text = (tmp_project / _PLUGIN_V2).read_text(encoding="utf-8")
     assert "export default {" in text and 'id: "nexus.graphify"' in text and "setup(ctx" in text
     assert "ctx.location.directory" in text and 'ctx.tool.hook("execute.after"' in text
     assert "execSync" not in text  # must not block the shared v2 service
@@ -866,12 +866,12 @@ def test_sync_opencode_repairs_broken_agent_frontmatter(tmp_project):
     """Pre-fix versions glued the closing --- onto the last field, so OpenCode v2 never loaded the agent."""
     runner.invoke(app, ["init", str(tmp_project), "--tool", "opencode"])
     agent = tmp_project / ".opencode" / "agents" / "code-reviewer.md"
-    agent.write_text("---\nname: code-reviewer\ndescription: Reviews code.---\n\nBroken body\n")
+    agent.write_text("---\nname: code-reviewer\ndescription: Reviews code.---\n\nBroken body\n", encoding="utf-8")
     result = runner.invoke(app, ["sync", str(tmp_project)])
     assert result.exit_code == 0
-    _closed_frontmatter(agent.read_text())
-    assert "mode: subagent" in agent.read_text()
-    assert "Broken body" not in agent.read_text()
+    _closed_frontmatter(agent.read_text(encoding="utf-8"))
+    assert "mode: subagent" in agent.read_text(encoding="utf-8")
+    assert "Broken body" not in agent.read_text(encoding="utf-8")
 
 
 def test_sync_opencode_v2_adds_v2_plugin_and_keeps_legacy(tmp_project, monkeypatch):
@@ -897,9 +897,9 @@ def test_sync_opencode_v1_does_not_create_v2_plugin(tmp_project, monkeypatch):
 def test_init_opencode_extends_existing_mcp_servers_shape(tmp_project):
     (tmp_project / "opencode.json").write_text(json.dumps(
         {"mcp": {"servers": {"other": {"type": "local", "command": ["x"]}}}}
-    ))
+    ), encoding="utf-8")
     runner.invoke(app, ["init", str(tmp_project), "--tool", "opencode"])
-    mcp = json.loads((tmp_project / "opencode.json").read_text())["mcp"]
+    mcp = json.loads((tmp_project / "opencode.json").read_text(encoding="utf-8"))["mcp"]
     assert set(mcp["servers"]) == {"other", "nexus-mcp"}
     assert "nexus-mcp" not in mcp, "must not create a mixed flat + servers shape"
 
@@ -908,9 +908,9 @@ def test_init_opencode_flat_server_named_servers_stays_flat(tmp_project):
     """A v1 server literally named 'servers' has a 'type' key — it is not a v2 servers map."""
     (tmp_project / "opencode.json").write_text(json.dumps(
         {"mcp": {"servers": {"type": "local", "command": ["x"]}}}
-    ))
+    ), encoding="utf-8")
     runner.invoke(app, ["init", str(tmp_project), "--tool", "opencode"])
-    mcp = json.loads((tmp_project / "opencode.json").read_text())["mcp"]
+    mcp = json.loads((tmp_project / "opencode.json").read_text(encoding="utf-8"))["mcp"]
     assert "nexus-mcp" in mcp
     assert mcp["servers"] == {"type": "local", "command": ["x"]}
 
@@ -919,7 +919,7 @@ def test_doctor_opencode_accepts_mcp_servers_shape(tmp_project):
     runner.invoke(app, ["init", str(tmp_project), "--tool", "opencode"])
     (tmp_project / "opencode.json").write_text(json.dumps(
         {"mcp": {"servers": {"nexus-mcp": {"type": "local", "command": ["uvx"]}}}}
-    ))
+    ), encoding="utf-8")
     out = _flat(runner.invoke(app, ["doctor", str(tmp_project)]).output)
     assert "opencode.json" in out and "nexus entry present" in out
 
@@ -989,7 +989,7 @@ from tools import channel as _channel  # noqa: E402
 
 
 def _manifest(root):
-    return json.loads((root / ".nexus" / "manifest.json").read_text())
+    return json.loads((root / ".nexus" / "manifest.json").read_text(encoding="utf-8"))
 
 
 def test_init_records_manifest_for_every_builtin(tmp_project):
@@ -999,18 +999,18 @@ def test_init_records_manifest_for_every_builtin(tmp_project):
     assert set(m["files"]) == set(nexus_cli._builtin_files(tmp_project))
     assert ".claude/commands/evaluate.md" in m["files"]
     assert ".mcp.json" not in m["files"]          # merged user configs are never "owned"
-    assert (tmp_project / ".nexus" / ".gitignore").read_text().splitlines()[-1] == "*"
+    assert (tmp_project / ".nexus" / ".gitignore").read_text(encoding="utf-8").splitlines()[-1] == "*"
 
 
 def test_sync_backs_up_an_edited_builtin_before_replacing_it(tmp_project):
     runner.invoke(app, ["init", str(tmp_project)])
     f = tmp_project / ".claude" / "commands" / "plan.md"
-    f.write_text("my team's own plan rules")
+    f.write_text("my team's own plan rules", encoding="utf-8")
     result = runner.invoke(app, ["sync", str(tmp_project)])
     assert "previous copy saved" in _flat(result.output)
     backups = list((tmp_project / ".nexus" / "backup").rglob("plan.md"))
-    assert len(backups) == 1 and backups[0].read_text() == "my team's own plan rules"
-    assert f.read_text() == (nexus_cli._SKILLS_SRC / "plan.md").read_text()
+    assert len(backups) == 1 and backups[0].read_text(encoding="utf-8") == "my team's own plan rules"
+    assert f.read_text(encoding="utf-8") == (nexus_cli._SKILLS_SRC / "plan.md").read_text(encoding="utf-8")
 
 
 def test_sync_does_not_back_up_untouched_files(tmp_project):
@@ -1023,10 +1023,10 @@ def test_sync_removes_dropped_builtin_only_if_unedited(tmp_project):
     runner.invoke(app, ["init", str(tmp_project)])
     old = _manifest(tmp_project)
     for name, text in {"retired.md": "old skill", "retired-edited.md": "old skill"}.items():
-        (tmp_project / ".claude" / "commands" / name).write_text(text)
+        (tmp_project / ".claude" / "commands" / name).write_text(text, encoding="utf-8")
         old["files"][f".claude/commands/{name}"] = _channel.sha("old skill")
-    (tmp_project / ".claude" / "commands" / "retired-edited.md").write_text("old skill + my notes")
-    (tmp_project / ".nexus" / "manifest.json").write_text(json.dumps(old))
+    (tmp_project / ".claude" / "commands" / "retired-edited.md").write_text("old skill + my notes", encoding="utf-8")
+    (tmp_project / ".nexus" / "manifest.json").write_text(json.dumps(old), encoding="utf-8")
     output = _flat(runner.invoke(app, ["sync", str(tmp_project)]).output)
     assert not (tmp_project / ".claude" / "commands" / "retired.md").exists()
     assert (tmp_project / ".claude" / "commands" / "retired-edited.md").exists()
@@ -1036,20 +1036,20 @@ def test_sync_removes_dropped_builtin_only_if_unedited(tmp_project):
 def test_sync_never_touches_files_it_did_not_write(tmp_project):
     runner.invoke(app, ["init", str(tmp_project)])
     mine = tmp_project / ".claude" / "commands" / "my-own-skill.md"
-    mine.write_text("custom")
+    mine.write_text("custom", encoding="utf-8")
     runner.invoke(app, ["sync", str(tmp_project)])
-    assert mine.read_text() == "custom"
+    assert mine.read_text(encoding="utf-8") == "custom"
 
 
 def test_sync_moves_mcp_configs_to_the_cli_channel(tmp_project, monkeypatch):
     runner.invoke(app, ["init", str(tmp_project)])                       # written as stable/plain? depends on _VERSION
     monkeypatch.setattr(nexus_cli, "_VERSION", "4.0.0a2")
     runner.invoke(app, ["sync", str(tmp_project)])
-    args = json.loads((tmp_project / ".mcp.json").read_text())["mcpServers"]["nexus"]["args"]
+    args = json.loads((tmp_project / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]["nexus"]["args"]
     assert args[args.index("--from") + 1] == "nexus-dev-toolkit>=4.0.0a0"
     monkeypatch.setattr(nexus_cli, "_VERSION", "4.0.0")
     runner.invoke(app, ["sync", str(tmp_project)])
-    args = json.loads((tmp_project / ".mcp.json").read_text())["mcpServers"]["nexus"]["args"]
+    args = json.loads((tmp_project / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]["nexus"]["args"]
     assert args[args.index("--from") + 1] == "nexus-dev-toolkit"
 
 
@@ -1058,25 +1058,25 @@ def test_sync_moves_codex_and_opencode_mcp_too(tmp_project, monkeypatch):
     runner.invoke(app, ["init", str(tmp_project), "--tool", "opencode"])
     monkeypatch.setattr(nexus_cli, "_VERSION", "4.0.0a2")
     runner.invoke(app, ["sync", str(tmp_project)])
-    assert '"nexus-dev-toolkit>=4.0.0a0"' in (tmp_project / ".codex" / "config.toml").read_text()
-    oc = json.loads((tmp_project / "opencode.json").read_text())
+    assert '"nexus-dev-toolkit>=4.0.0a0"' in (tmp_project / ".codex" / "config.toml").read_text(encoding="utf-8")
+    oc = json.loads((tmp_project / "opencode.json").read_text(encoding="utf-8"))
     cmd = (oc["mcp"].get("servers") or oc["mcp"])["nexus-mcp"]["command"]
     assert "nexus-dev-toolkit>=4.0.0a0" in cmd
 
 
 def test_sync_leaves_a_custom_mcp_command_alone(tmp_project, monkeypatch):
     runner.invoke(app, ["init", str(tmp_project)])
-    (tmp_project / ".mcp.json").write_text(json.dumps({"mcpServers": {"nexus": {"command": "/opt/nexus-mcp", "args": []}}}))
+    (tmp_project / ".mcp.json").write_text(json.dumps({"mcpServers": {"nexus": {"command": "/opt/nexus-mcp", "args": []}}}), encoding="utf-8")
     monkeypatch.setattr(nexus_cli, "_VERSION", "4.0.0a2")
     runner.invoke(app, ["sync", str(tmp_project)])
-    assert json.loads((tmp_project / ".mcp.json").read_text())["mcpServers"]["nexus"] == {"command": "/opt/nexus-mcp", "args": []}
+    assert json.loads((tmp_project / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]["nexus"] == {"command": "/opt/nexus-mcp", "args": []}
 
 
 def test_doctor_warns_when_this_checkout_was_synced_by_a_newer_nexus(tmp_project, monkeypatch):
     runner.invoke(app, ["init", str(tmp_project)])
     m = _manifest(tmp_project)
     m["nexus_version"] = "4.0.0b1"
-    (tmp_project / ".nexus" / "manifest.json").write_text(json.dumps(m))
+    (tmp_project / ".nexus" / "manifest.json").write_text(json.dumps(m), encoding="utf-8")
     monkeypatch.setattr(nexus_cli, "_VERSION", "3.2.0")
     output = _flat(runner.invoke(app, ["doctor", str(tmp_project)]).output)
     assert "newer than the nexus you are running (v3.2.0)" in output and "nexus channel v4" in output
@@ -1131,7 +1131,7 @@ def test_channel_stable_removes_v4_only_files_and_resets_mcp(monkeypatch, tmp_pr
     result = runner.invoke(app, ["channel", "stable", "--project", str(tmp_project)])
     assert result.exit_code == 0, result.output
     assert not (tmp_project / ".claude" / "commands" / "plan.md").exists()
-    args = json.loads((tmp_project / ".mcp.json").read_text())["mcpServers"]["nexus"]["args"]
+    args = json.loads((tmp_project / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]["nexus"]["args"]
     assert args[args.index("--from") + 1] == "nexus-dev-toolkit"
     assert calls[0] == ["uv", "tool", "install", "--reinstall", "nexus-dev-toolkit"]
     assert calls[1] == ["/usr/bin/nexus", "sync", str(tmp_project.resolve())]
@@ -1157,10 +1157,10 @@ def test_first_v4_sync_of_a_3x_project_keeps_edited_builtins(tmp_project):
     import shutil as _sh
     _sh.rmtree(tmp_project / ".nexus")                                   # as if synced by 3.x
     f = tmp_project / ".claude" / "commands" / "evaluate.md"
-    f.write_text("team-specific evaluate steps")
+    f.write_text("team-specific evaluate steps", encoding="utf-8")
     runner.invoke(app, ["sync", str(tmp_project)])
     backups = list((tmp_project / ".nexus" / "backup").rglob("evaluate.md"))
-    assert len(backups) == 1 and backups[0].read_text() == "team-specific evaluate steps"
+    assert len(backups) == 1 and backups[0].read_text(encoding="utf-8") == "team-specific evaluate steps"
 
 
 # ── v4: roles and guides ─────────────────────────────────────────────────────
@@ -1171,7 +1171,7 @@ def test_architect_role_gets_only_its_commands(tmp_project):
     cmds = sorted(f.name for f in (tmp_project / ".claude" / "commands").iterdir())
     assert cmds == ["architect.md", "change-request.md", "commit.md", "create-pr.md"]   # docs/requirements/ is the product owner's
     assert not (tmp_project / ".claude" / "agents").exists() or not any((tmp_project / ".claude" / "agents").iterdir())
-    assert "graphify" not in (tmp_project / ".claude" / "settings.json").read_text()   # no graphify hook — no code
+    assert "graphify" not in (tmp_project / ".claude" / "settings.json").read_text(encoding="utf-8")   # no graphify hook — no code
     assert (tmp_project / ".mcp.json").exists()                              # role commands use the MCP tools
     assert _manifest(tmp_project)["role"] == "architect"
 
@@ -1204,11 +1204,11 @@ def test_unknown_role(tmp_project):
 def test_guides_are_written_once_and_never_overwritten(tmp_project):
     runner.invoke(app, ["init", str(tmp_project)])
     for rel in ("docs/requirements/REQUIREMENTS-GUIDE.md", "docs/arch-docs/ARCHITECTURE-GUIDE.md", "docs/designs/DESIGN-GUIDE.md"):
-        assert "```nexus-guide" in (tmp_project / rel).read_text()
+        assert "```nexus-guide" in (tmp_project / rel).read_text(encoding="utf-8")
     g = tmp_project / "docs" / "arch-docs" / "ARCHITECTURE-GUIDE.md"
-    g.write_text("our own rules")
+    g.write_text("our own rules", encoding="utf-8")
     runner.invoke(app, ["sync", str(tmp_project)])
-    assert g.read_text() == "our own rules"
+    assert g.read_text(encoding="utf-8") == "our own rules"
     assert "docs/arch-docs/ARCHITECTURE-GUIDE.md" not in _manifest(tmp_project)["files"]
 
 
@@ -1224,7 +1224,7 @@ def test_codeowners_template_has_an_owner_for_every_role():
     team = {"developer": "developers", "product": "product", "architect": "architects",
             "designer": "designers", "devops": "devops", "data": "data"}
     assert set(team) == set(_ROLES), "a new role needs a team in this test and a line in the template"
-    lines = [ln.split() for ln in (Path(__file__).parent.parent / "tools" / "templates" / "CODEOWNERS").read_text().splitlines()
+    lines = [ln.split() for ln in (Path(__file__).parent.parent / "tools" / "templates" / "CODEOWNERS").read_text(encoding="utf-8").splitlines()
              if ln.strip() and not ln.startswith("#")]
     assert lines[0][0] == "*"
     owners = {o for ln in lines for o in ln[1:]}
@@ -1234,7 +1234,7 @@ def test_codeowners_template_has_an_owner_for_every_role():
 
 def test_existing_codeowners_means_no_template(tmp_project):
     (tmp_project / ".github").mkdir()
-    (tmp_project / ".github" / "CODEOWNERS").write_text("* @me\n")
+    (tmp_project / ".github" / "CODEOWNERS").write_text("* @me\n", encoding="utf-8")
     runner.invoke(app, ["init", str(tmp_project)])
     assert not (tmp_project / ".github" / "CODEOWNERS.nexus-template").exists()
 
@@ -1265,7 +1265,7 @@ def test_channel_stable_removes_the_real_v4_commands_on_every_tool(monkeypatch, 
     monkeypatch.setattr(nexus_cli, "_VERSION", "4.0.0b1")
     runner.invoke(app, ["init", str(tmp_project)])
     runner.invoke(app, ["init", str(tmp_project), "--tool", "codex"])
-    (tmp_project / ".claude" / "commands" / "architect.md").write_text("our edits")   # edited → kept
+    (tmp_project / ".claude" / "commands" / "architect.md").write_text("our edits", encoding="utf-8")   # edited → kept
     monkeypatch.setattr("nexus_cli.subprocess.run", lambda *a, **k: None)
     monkeypatch.setattr("nexus_cli.shutil.which", lambda name: f"/usr/bin/{name}")
     out = _flat(runner.invoke(app, ["channel", "stable", "--project", str(tmp_project)]).output)
@@ -1286,7 +1286,7 @@ def test_channel_stable_after_launch_keeps_v4_commands(monkeypatch, tmp_project)
     r = runner.invoke(app, ["channel", "stable", "--project", str(tmp_project)])
     assert r.exit_code == 0, r.output
     assert (tmp_project / ".claude" / "commands" / "design.md").exists()
-    args = json.loads((tmp_project / ".mcp.json").read_text())["mcpServers"]["nexus"]["args"]
+    args = json.loads((tmp_project / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]["nexus"]["args"]
     assert args[args.index("--from") + 1] == "nexus-dev-toolkit"
 
 
@@ -1309,41 +1309,41 @@ def test_brd_and_prd_are_explicit_only_on_codex(tmp_project):
 def test_nexus_mcp_from_points_configs_at_a_local_build(tmp_project, monkeypatch):
     monkeypatch.setenv("NEXUS_MCP_FROM", str(tmp_project / "checkout"))
     runner.invoke(app, ["init", str(tmp_project)])
-    args = json.loads((tmp_project / ".mcp.json").read_text())["mcpServers"]["nexus"]["args"]
+    args = json.loads((tmp_project / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]["nexus"]["args"]
     assert args[args.index("--from") + 1] == str((tmp_project / "checkout").resolve())
     monkeypatch.delenv("NEXUS_MCP_FROM")
     runner.invoke(app, ["sync", str(tmp_project)])          # sync leaves a local source alone
-    args = json.loads((tmp_project / ".mcp.json").read_text())["mcpServers"]["nexus"]["args"]
+    args = json.loads((tmp_project / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]["nexus"]["args"]
     assert args[args.index("--from") + 1] == str((tmp_project / "checkout").resolve())
 
 
 @pytest.mark.parametrize("role", ["developer", "product", "architect", "designer"])
 def test_init_approves_the_nexus_mcp_server_for_every_role(tmp_project, role):
     runner.invoke(app, ["init", str(tmp_project), "--role", role, "--graph-backend", "none"])
-    s = json.loads((tmp_project / ".claude" / "settings.json").read_text())
+    s = json.loads((tmp_project / ".claude" / "settings.json").read_text(encoding="utf-8"))
     assert s["enabledMcpjsonServers"] == ["nexus"] and "mcp__nexus__*" in s["permissions"]["allow"]
 
 
 def test_settings_merge_keeps_the_users_keys(tmp_project):
     (tmp_project / ".claude").mkdir()
     (tmp_project / ".claude" / "settings.json").write_text(json.dumps(
-        {"model": "opus", "permissions": {"allow": ["Bash(npm test)"]}, "enabledMcpjsonServers": ["db"]}))
+        {"model": "opus", "permissions": {"allow": ["Bash(npm test)"]}, "enabledMcpjsonServers": ["db"]}), encoding="utf-8")
     runner.invoke(app, ["init", str(tmp_project), "--graph-backend", "graphify"])
-    s = json.loads((tmp_project / ".claude" / "settings.json").read_text())
+    s = json.loads((tmp_project / ".claude" / "settings.json").read_text(encoding="utf-8"))
     assert s["model"] == "opus" and s["enabledMcpjsonServers"] == ["db", "nexus"]
     assert s["permissions"]["allow"] == ["Bash(npm test)", "mcp__nexus__*"]
     assert "graphify update" in json.dumps(s["hooks"])
     runner.invoke(app, ["sync", str(tmp_project)])                         # idempotent
-    assert json.loads((tmp_project / ".claude" / "settings.json").read_text()) == s
+    assert json.loads((tmp_project / ".claude" / "settings.json").read_text(encoding="utf-8")) == s
 
 
 def test_mcp_config_runs_a_locally_installed_build(tmp_project, monkeypatch, tmp_path):
     wheel = tmp_path / "nexus_dev_toolkit-4.0.0a1-py3-none-any.whl"
-    wheel.write_text("x")
+    wheel.write_text("x", encoding="utf-8")
     monkeypatch.setattr(nexus_cli, "_local_build", lambda: str(wheel))
     monkeypatch.delenv("NEXUS_MCP_FROM", raising=False)
     runner.invoke(app, ["init", str(tmp_project), "--graph-backend", "none"])
-    args = json.loads((tmp_project / ".mcp.json").read_text())["mcpServers"]["nexus"]["args"]
+    args = json.loads((tmp_project / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]["nexus"]["args"]
     assert args[args.index("--from") + 1] == str(wheel)
 
 
@@ -1387,7 +1387,7 @@ def test_sync_moves_a_git_mcp_entry_to_the_installed_commit(tmp_project, monkeyp
     monkeypatch.setattr(nexus_cli, "_direct_url", lambda: _git_info("a" * 40))
     runner.invoke(app, ["init", str(tmp_project), "--graph-backend", "none"])
     frm = lambda: (lambda a: a[a.index("--from") + 1])(  # noqa: E731
-        json.loads((tmp_project / ".mcp.json").read_text())["mcpServers"]["nexus"]["args"])
+        json.loads((tmp_project / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]["nexus"]["args"])
     assert frm() == f"git+{_GIT}@{'a' * 40}"
     monkeypatch.setattr(nexus_cli, "_direct_url", lambda: _git_info("b" * 40))   # after nexus update
     runner.invoke(app, ["sync", str(tmp_project)])
@@ -1423,7 +1423,7 @@ def test_channel_through_the_nexus4_alias_switches_the_project_only(tmp_project,
     monkeypatch.setattr(nexus_cli, "_install", _no_install)
     r = runner.invoke(app, ["channel", "stable", "--project", str(tmp_project)])
     assert r.exit_code == 0 and "installed nexus is unchanged" in _flat(r.output)
-    args = json.loads((tmp_project / ".mcp.json").read_text())["mcpServers"]["nexus"]["args"]
+    args = json.loads((tmp_project / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]["nexus"]["args"]
     assert args[args.index("--from") + 1] == "nexus-dev-toolkit"
 
 
@@ -1438,7 +1438,7 @@ def test_via_uvx_reads_uvs_cache_layout(monkeypatch):
 # ── .gitignore / .graphifyignore ─────────────────────────────────────────────
 
 def _lines(p: Path) -> list[str]:
-    return [l for l in p.read_text().splitlines() if l.strip() and not l.startswith("#")]
+    return [l for l in p.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")]
 
 
 def test_init_writes_both_ignore_files(tmp_project):
@@ -1450,18 +1450,18 @@ def test_init_writes_both_ignore_files(tmp_project):
 
 
 def test_ignore_files_only_ever_gain_missing_lines(tmp_project):
-    (tmp_project / ".gitignore").write_text("# ours\n.env\n/graphify-out\nnode_modules/")   # no trailing newline
-    (tmp_project / ".graphifyignore").write_text("docs/legacy/\n*.min.js\n")
+    (tmp_project / ".gitignore").write_text("# ours\n.env\n/graphify-out\nnode_modules/", encoding="utf-8")   # no trailing newline
+    (tmp_project / ".graphifyignore").write_text("docs/legacy/\n*.min.js\n", encoding="utf-8")
     runner.invoke(app, ["init", str(tmp_project), "--graph-backend", "graphify"])
-    git = (tmp_project / ".gitignore").read_text()
+    git = (tmp_project / ".gitignore").read_text(encoding="utf-8")
     assert git.startswith("# ours\n.env\n/graphify-out\nnode_modules/\n")       # untouched, in order
     assert _lines(tmp_project / ".gitignore").count(".claude/") == 1 and "graphify-out/" not in git  # /graphify-out counts
     graph = _lines(tmp_project / ".graphifyignore")
     assert graph[:2] == ["docs/legacy/", "*.min.js"] and graph.count("*.min.js") == 1 and ".nexus/" in graph
-    before = (git, (tmp_project / ".graphifyignore").read_text())
+    before = (git, (tmp_project / ".graphifyignore").read_text(encoding="utf-8"))
     runner.invoke(app, ["init", str(tmp_project), "--graph-backend", "graphify"])
     runner.invoke(app, ["sync", str(tmp_project)])
-    assert before == ((tmp_project / ".gitignore").read_text(), (tmp_project / ".graphifyignore").read_text())
+    assert before == ((tmp_project / ".gitignore").read_text(encoding="utf-8"), (tmp_project / ".graphifyignore").read_text(encoding="utf-8"))
 
 
 def test_roles_without_a_graph_get_no_graphifyignore(tmp_project):
@@ -1479,7 +1479,7 @@ def test_codex_ignores_its_own_folders(tmp_project):
 def test_sync_brings_an_older_project_up_to_date(tmp_project):
     runner.invoke(app, ["init", str(tmp_project), "--graph-backend", "graphify"])
     (tmp_project / ".gitignore").unlink()
-    (tmp_project / ".graphifyignore").write_text("vendor/\n")
+    (tmp_project / ".graphifyignore").write_text("vendor/\n", encoding="utf-8")
     runner.invoke(app, ["sync", str(tmp_project)])
     assert ".claude/" in _lines(tmp_project / ".gitignore")
     assert _lines(tmp_project / ".graphifyignore")[0] == "vendor/" and ".nexus/" in _lines(tmp_project / ".graphifyignore")
@@ -1489,10 +1489,10 @@ def test_a_3x_team_that_commits_claude_keeps_it_in_git(tmp_project):
     """Measured in a real 3.2.1 → 4.0.0 upgrade: sync added .claude/ to .gitignore while the team's
     21 committed commands stayed tracked — the old ones in git, every new one (and settings.json) out."""
     import subprocess
-    g = lambda *a: subprocess.run(["git", "-C", str(tmp_project), *a], capture_output=True, text=True, check=True)
+    g = lambda *a: subprocess.run(["git", "-C", str(tmp_project), *a], capture_output=True, text=True, check=True, encoding="utf-8", errors="replace")
     g("init", "-q")
     (tmp_project / ".claude" / "commands").mkdir(parents=True)
-    (tmp_project / ".claude" / "commands" / "evaluate.md").write_text("# v3\n")
+    (tmp_project / ".claude" / "commands" / "evaluate.md").write_text("# v3\n", encoding="utf-8")
     g("add", "-A")
     result = runner.invoke(app, ["sync", str(tmp_project)], env={"COLUMNS": "400"})
     assert ".claude/" not in _lines(tmp_project / ".gitignore") and "graphify-out/" in _lines(tmp_project / ".gitignore")
@@ -1518,7 +1518,7 @@ def test_sync_recreates_a_missing_mcp_json(tmp_project):
     runner.invoke(app, ["init", str(tmp_project)])
     (tmp_project / ".mcp.json").unlink()
     out = _flat(runner.invoke(app, ["sync", str(tmp_project)]).output)
-    assert "nexus" in json.loads((tmp_project / ".mcp.json").read_text())["mcpServers"] and "it was missing" in out
+    assert "nexus" in json.loads((tmp_project / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"] and "it was missing" in out
 
 
 def test_codex_agents_say_read_only():
@@ -1536,7 +1536,7 @@ def test_init_puts_back_a_deleted_mcp_json(tmp_project):
     (tmp_project / ".mcp.json").unlink()
     r = runner.invoke(app, ["init", str(tmp_project), "--role", "architect"])
     assert ".mcp.json (it was missing" in r.output and "nothing to do" not in r.output
-    assert "nexus" in json.loads((tmp_project / ".mcp.json").read_text())["mcpServers"]
+    assert "nexus" in json.loads((tmp_project / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]
 
 
 def test_init_with_another_role_switches_it_and_says_so(tmp_project):
@@ -1544,7 +1544,7 @@ def test_init_with_another_role_switches_it_and_says_so(tmp_project):
     and init printed `Already initialized — nothing to do`."""
     runner.invoke(app, ["init", str(tmp_project), "--graph-backend", "graphify"])
     edited = tmp_project / ".claude" / "commands" / "apply.md"
-    edited.write_text(edited.read_text() + "\n# mine\n")
+    edited.write_text(edited.read_text(encoding="utf-8") + "\n# mine\n", encoding="utf-8")
     r = runner.invoke(app, ["init", str(tmp_project), "--role", "product"])
     flat = " ".join(r.output.split())
     assert "role developer → product: removed 20 developer-only files" in flat and "nothing to do" not in flat
@@ -1553,8 +1553,8 @@ def test_init_with_another_role_switches_it_and_says_so(tmp_project):
         nexus_cli._ROLE_SKILLS["product"] + ["apply.md"])
     agents = tmp_project / ".claude" / "agents"
     assert not agents.exists() or not any(agents.iterdir())
-    assert "graphify update" not in (tmp_project / ".claude" / "settings.json").read_text()
-    m = json.loads((tmp_project / ".nexus" / "manifest.json").read_text())
+    assert "graphify update" not in (tmp_project / ".claude" / "settings.json").read_text(encoding="utf-8")
+    m = json.loads((tmp_project / ".nexus" / "manifest.json").read_text(encoding="utf-8"))
     assert m["role"] == "product" and len(m["files"]) == len(nexus_cli._ROLE_SKILLS["product"])
 
 
@@ -1563,7 +1563,7 @@ def test_plain_init_keeps_the_checkouts_role(tmp_project):
     runner.invoke(app, ["init", str(tmp_project), "--role", "product"])
     r = runner.invoke(app, ["init", str(tmp_project)])
     assert "nothing to do" in r.output
-    assert json.loads((tmp_project / ".nexus" / "manifest.json").read_text())["role"] == "product"
+    assert json.loads((tmp_project / ".nexus" / "manifest.json").read_text(encoding="utf-8"))["role"] == "product"
     assert not (tmp_project / ".claude" / "commands" / "scaffold.md").exists()
 
 
@@ -1586,11 +1586,11 @@ def test_json_configs_end_with_a_newline(tmp_project, monkeypatch):
     runner.invoke(app, ["init", str(tmp_project), "--tool", "opencode", "--graph-backend", "graphify"])
     runner.invoke(app, ["init", str(tmp_project), "--tool", "codex", "--graph-backend", "graphify"])
     for f in (".mcp.json", "opencode.json", ".codex/hooks.json", ".claude/settings.json"):
-        assert (tmp_project / f).read_text().endswith("}\n"), f
+        assert (tmp_project / f).read_text(encoding="utf-8").endswith("}\n"), f
 
 
 def test_a_developer_joining_a_built_project_is_told_evaluate_not_scaffold(tmp_project):
-    (tmp_project / "AGENTS.md").write_text((Path(__file__).resolve().parent.parent / "examples" / "clinic-appointments" / "AGENTS.md").read_text())
+    (tmp_project / "AGENTS.md").write_text((Path(__file__).resolve().parent.parent / "examples" / "clinic-appointments" / "AGENTS.md").read_text(encoding="utf-8"), encoding="utf-8")
     flat = " ".join(runner.invoke(app, ["init", str(tmp_project), "-g", "none"]).output.split())
     assert "type /evaluate with a task ID — Day 0 is already built here" in flat and "so skip /scaffold" in flat
 
@@ -1606,16 +1606,16 @@ def test_an_editable_checkout_points_mcp_at_itself(tmp_project, monkeypatch):
     checkout.mkdir()
     monkeypatch.setattr(nexus_cli, "_direct_url", lambda: {"url": checkout.as_uri(), "dir_info": {"editable": True}})
     runner.invoke(app, ["init", str(tmp_project / "p"), "--role", "product"])
-    args = json.loads((tmp_project / "p" / ".mcp.json").read_text())["mcpServers"]["nexus"]["args"]
+    args = json.loads((tmp_project / "p" / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]["nexus"]["args"]
     assert args[args.index("--from") + 1] == str(checkout)
 
 
 def test_doctor_checks_the_mcp_server_source(tmp_project, monkeypatch):
     runner.invoke(app, ["init", str(tmp_project), "--role", "product"])
     mcp = tmp_project / ".mcp.json"
-    data = json.loads(mcp.read_text())
+    data = json.loads(mcp.read_text(encoding="utf-8"))
     data["mcpServers"]["nexus"]["args"] = ["--refresh", "--from", "nexus-dev-toolkit>=4.0.0a0", "nexus-mcp"]
-    mcp.write_text(json.dumps(data))
+    mcp.write_text(json.dumps(data), encoding="utf-8")
     monkeypatch.setattr(nexus_cli, "_fetch_releases", lambda: ["3.2.0", "3.2.1"])
     out = " ".join(runner.invoke(app, ["doctor", str(tmp_project)], env={"COLUMNS": "400"}).output.split())
     assert "nexus-dev-toolkit>=4.0.0a0 has no release on PyPI (newest: 3.2.1)" in out
@@ -1623,7 +1623,7 @@ def test_doctor_checks_the_mcp_server_source(tmp_project, monkeypatch):
     out = runner.invoke(app, ["doctor", str(tmp_project)], env={"COLUMNS": "400"}).output
     assert "nexus entry present" in out and "no release on PyPI" not in out
     data["mcpServers"]["nexus"]["args"] = ["--refresh", "--from", str(tmp_project / "gone"), "nexus-mcp"]
-    mcp.write_text(json.dumps(data))
+    mcp.write_text(json.dumps(data), encoding="utf-8")
     out = " ".join(runner.invoke(app, ["doctor", str(tmp_project)], env={"COLUMNS": "400"}).output.split())
     assert "gone doesn't exist" in out
 
@@ -1639,7 +1639,7 @@ def test_uninstall_removes_what_nexus_wrote_and_keeps_the_rest(tmp_project, tool
     runner.invoke(app, ["init", str(tmp_project), "--tool", tool, "--graph-backend", "graphify"])
     own = {"claude": ".claude/commands/mine.md", "opencode": ".opencode/commands/mine.md", "codex": ".agents/skills/mine/SKILL.md"}[tool]
     (tmp_project / own).parent.mkdir(parents=True, exist_ok=True)
-    (tmp_project / own).write_text("my own command\n")
+    (tmp_project / own).write_text("my own command\n", encoding="utf-8")
     result = runner.invoke(app, ["uninstall", str(tmp_project), "--yes"])
     assert result.exit_code == 0, result.output
     left = _files(tmp_project)
@@ -1661,34 +1661,34 @@ def test_uninstall_removes_what_nexus_wrote_and_keeps_the_rest(tmp_project, tool
 def test_uninstall_keeps_an_edited_builtin_and_says_so(tmp_project):
     runner.invoke(app, ["init", str(tmp_project)])
     plan = tmp_project / ".claude" / "commands" / "plan.md"
-    plan.write_text(plan.read_text() + "\nmy edit\n")
+    plan.write_text(plan.read_text(encoding="utf-8") + "\nmy edit\n", encoding="utf-8")
     result = runner.invoke(app, ["uninstall", str(tmp_project), "--yes"])
-    assert plan.is_file() and "my edit" in plan.read_text()
+    assert plan.is_file() and "my edit" in plan.read_text(encoding="utf-8")
     assert not (tmp_project / ".claude" / "commands" / "apply.md").exists()
     assert "rm .claude/commands/plan.md" in _flat(result.output)
 
 
 def test_uninstall_keeps_other_entries_in_merged_configs(tmp_project):
     runner.invoke(app, ["init", str(tmp_project), "--graph-backend", "graphify"])
-    mcp = json.loads((tmp_project / ".mcp.json").read_text())
+    mcp = json.loads((tmp_project / ".mcp.json").read_text(encoding="utf-8"))
     mcp["mcpServers"]["other"] = {"command": "x"}
-    (tmp_project / ".mcp.json").write_text(json.dumps(mcp))
-    settings = json.loads((tmp_project / ".claude" / "settings.json").read_text())
+    (tmp_project / ".mcp.json").write_text(json.dumps(mcp), encoding="utf-8")
+    settings = json.loads((tmp_project / ".claude" / "settings.json").read_text(encoding="utf-8"))
     settings["permissions"]["allow"].append("Bash(ls *)")
     settings["permissions"]["ask"].append("Bash(rm *)")
-    (tmp_project / ".claude" / "settings.json").write_text(json.dumps(settings))
+    (tmp_project / ".claude" / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
     runner.invoke(app, ["uninstall", str(tmp_project), "--yes"])
-    assert json.loads((tmp_project / ".mcp.json").read_text()) == {"mcpServers": {"other": {"command": "x"}}}
-    assert json.loads((tmp_project / ".claude" / "settings.json").read_text()) == {
+    assert json.loads((tmp_project / ".mcp.json").read_text(encoding="utf-8")) == {"mcpServers": {"other": {"command": "x"}}}
+    assert json.loads((tmp_project / ".claude" / "settings.json").read_text(encoding="utf-8")) == {
         "permissions": {"allow": ["Bash(ls *)"], "ask": ["Bash(rm *)"]}}
 
 
 def test_uninstall_keeps_the_rest_of_codex_config(tmp_project):
     runner.invoke(app, ["init", str(tmp_project), "--tool", "codex"])
     cfg = tmp_project / ".codex" / "config.toml"
-    cfg.write_text('model = "o3"\n\n' + cfg.read_text() + '\n[profile.x]\nmodel = "o4"\n')
+    cfg.write_text('model = "o3"\n\n' + cfg.read_text(encoding="utf-8") + '\n[profile.x]\nmodel = "o4"\n', encoding="utf-8")
     runner.invoke(app, ["uninstall", str(tmp_project), "--yes"])
-    text = cfg.read_text()
+    text = cfg.read_text(encoding="utf-8")
     assert "mcp_servers.nexus" not in text and "nexus-mcp" not in text
     assert 'model = "o3"' in text and "[profile.x]" in text and 'model = "o4"' in text
 
@@ -1713,7 +1713,7 @@ def test_uninstall_keeps_backups_and_says_how_to_remove_them(tmp_project):
     runner.invoke(app, ["init", str(tmp_project)])
     backup = tmp_project / ".nexus" / "backup" / "20261201-000000" / ".claude" / "commands" / "plan.md"
     backup.parent.mkdir(parents=True)
-    backup.write_text("old copy\n")
+    backup.write_text("old copy\n", encoding="utf-8")
     result = runner.invoke(app, ["uninstall", str(tmp_project), "--yes"])
     assert backup.is_file() and not (tmp_project / ".nexus" / "manifest.json").exists()
     assert "rm -rf .nexus" in _flat(result.output)

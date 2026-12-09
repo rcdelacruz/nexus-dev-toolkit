@@ -21,7 +21,7 @@ _SKIP_DIRS = {".git", ".terraform", "node_modules", ".venv", "venv", "__pycache_
 def _files(root: Path) -> list[str]:
     """Repo-relative paths: tracked files when this is a git repo (what CI sees), else a walk without tool dirs."""
     try:   # Popen, not run: the CLI's update tests stub subprocess.run, and init/sync reach this on every project
-        proc = subprocess.Popen(["git", "ls-files"], cwd=root, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        proc = subprocess.Popen(["git", "ls-files"], cwd=root, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace")
         out, _ = proc.communicate(timeout=30)
         tracked = [line for line in out.splitlines() if line] if proc.returncode == 0 else []
         if tracked:

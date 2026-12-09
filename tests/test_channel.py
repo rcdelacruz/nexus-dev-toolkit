@@ -62,12 +62,12 @@ def test_manifest_round_trip_and_gitignore(tmp_path):
     channel.save_manifest(tmp_path, "4.0.0a1", {"a/b.md": channel.sha("x")})
     m = channel.load_manifest(tmp_path)
     assert (m.nexus_version, m.channel, m.files) == ("4.0.0a1", "pre", {"a/b.md": channel.sha("x")})
-    assert (tmp_path / ".nexus" / ".gitignore").read_text().splitlines()[-1] == "*"   # per checkout, never committed
+    assert (tmp_path / ".nexus" / ".gitignore").read_text(encoding="utf-8").splitlines()[-1] == "*"   # per checkout, never committed
 
 
 def test_broken_manifest_never_stops_sync(tmp_path):
     (tmp_path / ".nexus").mkdir()
-    (tmp_path / ".nexus" / "manifest.json").write_text("{nope")
+    (tmp_path / ".nexus" / "manifest.json").write_text("{nope", encoding="utf-8")
     m = channel.load_manifest(tmp_path)
     assert m.files == {} and "unreadable" in m.problems[0]
 
@@ -75,8 +75,8 @@ def test_broken_manifest_never_stops_sync(tmp_path):
 def test_prune_removes_only_unedited(tmp_path):
     for rel, text in {"x/old.md": "shipped", "x/edited.md": "shipped", "x/kept.md": "shipped"}.items():
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
-        (tmp_path / rel).write_text(text)
-    (tmp_path / "x/edited.md").write_text("shipped + my notes")
+        (tmp_path / rel).write_text(text, encoding="utf-8")
+    (tmp_path / "x/edited.md").write_text("shipped + my notes", encoding="utf-8")
     old = channel.Manifest(files={r: channel.sha("shipped") for r in ("x/old.md", "x/edited.md", "x/kept.md")})
     removed, kept = channel.prune(tmp_path, old, current={"x/kept.md"})
     assert removed == ["x/old.md"] and kept == ["x/edited.md"]
@@ -84,9 +84,9 @@ def test_prune_removes_only_unedited(tmp_path):
 
 
 def test_backup_keeps_a_copy(tmp_path):
-    (tmp_path / "f.md").write_text("mine")
+    (tmp_path / "f.md").write_text("mine", encoding="utf-8")
     saved = channel.backup(tmp_path, "f.md", "stamp")
-    assert saved.read_text() == "mine" and saved == tmp_path / ".nexus" / "backup" / "stamp" / "f.md"
+    assert saved.read_text(encoding="utf-8") == "mine" and saved == tmp_path / ".nexus" / "backup" / "stamp" / "f.md"
 
 
 # ── real uv against an offline local index ───────────────────────────────────
@@ -125,12 +125,12 @@ def uvenv(tmp_path):
                UV_PYTHON_DOWNLOADS="never")
 
     def uv(*args) -> str:
-        r = subprocess.run(["uv", *args], env=env, capture_output=True, text=True, timeout=120)
+        r = subprocess.run(["uv", *args], env=env, capture_output=True, text=True, timeout=120, encoding="utf-8", errors="replace")
         assert r.returncode == 0, r.stderr
         return r.stdout
 
     def installed() -> str:
-        return subprocess.run([str(tmp_path / "bin" / "nexusdummy")], capture_output=True, text=True).stdout.strip()
+        return subprocess.run([str(tmp_path / "bin" / "nexusdummy")], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.strip()
 
     def spec_for(version: str) -> str:
         return channel.install_spec(version).replace(channel.PACKAGE, DUMMY).replace(">=4.", ">=2.")

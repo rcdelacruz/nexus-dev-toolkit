@@ -33,9 +33,9 @@ def careslot(tmp_path):
 
 def _rewrite(root: Path, old: str, new: str) -> None:
     p = root / DOC
-    text = p.read_text()
+    text = p.read_text(encoding="utf-8")
     assert old in text
-    p.write_text(text.replace(old, new))
+    p.write_text(text.replace(old, new), encoding="utf-8")
 
 
 def test_careslot_platform_doc_is_complete_and_the_repo_follows_it(careslot):
@@ -67,8 +67,8 @@ HOSTING_PROD = "- **Choice**: Production: Docker containers on AWS in the clinic
 
 def _oq_section(root: Path, new: str) -> None:
     p = root / DOC
-    text = p.read_text()
-    p.write_text(text[:text.index("## 6. Open Questions")] + "## 6. Open Questions\n\n" + new)
+    text = p.read_text(encoding="utf-8")
+    p.write_text(text[:text.index("## 6. Open Questions")] + "## 6. Open Questions\n\n" + new, encoding="utf-8")
 
 
 def test_careslot_reads_wrapped_fields_whole_and_names_each_oq_once(careslot):
@@ -190,14 +190,14 @@ def test_a_ci_file_the_document_does_not_name_is_a_departure(careslot):
 
 def test_iac_files_where_the_document_says_none_are_a_departure(careslot):
     (careslot / "infra").mkdir()
-    (careslot / "infra" / "main.tf").write_text('resource "null_resource" "x" {}\n')
+    (careslot / "infra" / "main.tf").write_text('resource "null_resource" "x" {}\n', encoding="utf-8")
     r = _load(careslot)
     assert [(x["area"], x["files"]) for x in r["departures"]] == [("Infrastructure as Code", ["infra/main.tf"])]
 
 
 def test_a_gitops_tool_the_document_does_not_name_is_found_in_yaml(careslot):
     (careslot / "deploy").mkdir()
-    (careslot / "deploy" / "sync.yaml").write_text("apiVersion: kustomize.toolkit.fluxcd.io/v1\nkind: Kustomization\n")
+    (careslot / "deploy" / "sync.yaml").write_text("apiVersion: kustomize.toolkit.fluxcd.io/v1\nkind: Kustomization\n", encoding="utf-8")
     r = _load(careslot)
     assert [(x["area"], x["found"]) for x in r["departures"]] == [("Deployment Method", "Flux")]
 
@@ -247,21 +247,21 @@ def test_the_guide_template_carries_the_platform_rules():
 
 @pytest.mark.parametrize("skill", ["evaluate", "plan", "apply", "validate"])
 def test_every_epav_step_reports_blockers_and_follows_the_platform_document(skill):
-    text = (SKILLS / f"{skill}.md").read_text()
+    text = (SKILLS / f"{skill}.md").read_text(encoding="utf-8")
     assert "Blockers:" in text and "load_platform" in text
     assert "[BLOCKED]" in text or skill != "evaluate"
 
 
 def test_blockers_name_who_clears_them():
-    text = (SKILLS / "evaluate.md").read_text()
+    text = (SKILLS / "evaluate.md").read_text(encoding="utf-8")
     assert "[ROADBLOCK]" in text and "clears it" in text and "not checked" in text
 
 
 def test_architect_writes_the_platform_document_and_devops_never_redecides_it():
-    assert "ARCH-<PROJECT>-PLATFORM" in (SKILLS / "architect.md").read_text()
-    assert "never re-decides" in (SKILLS / "architect.md").read_text()
-    assert "load_platform" in (SKILLS / "scaffold.md").read_text() and "load_platform" in (SKILLS / "dev-tasks-planner.md").read_text()
-    agent = (ROOT / "tools" / "agents" / "deployment-reviewer.md").read_text()
+    assert "ARCH-<PROJECT>-PLATFORM" in (SKILLS / "architect.md").read_text(encoding="utf-8")
+    assert "never re-decides" in (SKILLS / "architect.md").read_text(encoding="utf-8")
+    assert "load_platform" in (SKILLS / "scaffold.md").read_text(encoding="utf-8") and "load_platform" in (SKILLS / "dev-tasks-planner.md").read_text(encoding="utf-8")
+    agent = (ROOT / "tools" / "agents" / "deployment-reviewer.md").read_text(encoding="utf-8")
     assert "platform-departure" in agent and "platform-gap" in agent
 
 

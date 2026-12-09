@@ -49,11 +49,11 @@ def test_colour_to_hex(value, hexv):
 
 
 def test_light_and_dark_tokens_and_compiled_css_ignored():
-    text = (DESIGNS / "web" / "tokens.css").read_text()
+    text = (DESIGNS / "web" / "tokens.css").read_text(encoding="utf-8")
     t = di.parse_css_tokens(text)
     assert t["light"]["--primary"] == "#1F9D6B" and t["dark"]["--foreground"] == "oklch(1 0 0)"
     assert t["dark"]["--primary"] == "#22c38e"                      # prefers-color-scheme: dark
-    assert di.is_compiled_css((DESIGNS / "web" / "react-export" / "src" / "index.css").read_text())
+    assert di.is_compiled_css((DESIGNS / "web" / "react-export" / "src" / "index.css").read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize("name,role", [
@@ -132,7 +132,7 @@ def test_screen_ids_stay_stable_across_reimports(project):
     first = _ingest(path="exports/web", module="web", write=True)
     assert first["files_written"] == ["docs/designs/web/design.json"] and out.is_file()
     ids = {s["name"]: s["id"] for s in first["manifest"]["screens"]}
-    (project / "exports" / "web" / "Frame - Checkout.dc.html").write_text("<html><body>Checkout</body></html>")
+    (project / "exports" / "web" / "Frame - Checkout.dc.html").write_text("<html><body>Checkout</body></html>", encoding="utf-8")
     again = _ingest(path="exports/web", module="web", write=True)
     ids2 = {s["name"]: s["id"] for s in again["manifest"]["screens"]}
     assert ids2["Login"] == ids["Login"] and ids2["Orders"] == ids["Orders"]
@@ -172,7 +172,7 @@ def test_a_rule_removed_from_the_guide_is_not_checked(project):
     g = guides.default_guide("design")
     g.rules = [x for x in g.rules if x["id"] != "D4"]
     (project / "docs" / "designs").mkdir(parents=True)
-    (project / "docs" / "designs" / "DESIGN-GUIDE.md").write_text(g.to_block())
+    (project / "docs" / "designs" / "DESIGN-GUIDE.md").write_text(g.to_block(), encoding="utf-8")
     r = _ingest(path="exports/web", module="web")
     assert not any(f["rule"] == "D4" for f in r["findings"])
 
@@ -224,7 +224,7 @@ def test_next_app_router_pages_in_js_are_screens(tmp_path, monkeypatch):
         "components/ui/Button.jsx": "export const Button = () => null",
     }.items():
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
-        (root / rel).write_text(text)
+        (root / rel).write_text(text, encoding="utf-8")
     monkeypatch.chdir(tmp_path)
     names = [s["name"] for s in _ingest(module="core")["manifest"]["screens"]]
     assert sorted(names) == ["index", "orders"]      # design-system page, layout, config and ui/ are not screens
@@ -233,10 +233,10 @@ def test_next_app_router_pages_in_js_are_screens(tmp_path, monkeypatch):
 def test_a_note_that_a_state_does_not_apply_is_not_the_state(tmp_path, monkeypatch):
     root = tmp_path / "docs" / "designs" / "app"
     root.mkdir(parents=True)
-    (root / "tokens.css").write_text(":root { --background: #ffffff; --foreground: #111111; --primary: #0f766e; }")
+    (root / "tokens.css").write_text(":root { --background: #ffffff; --foreground: #111111; --primary: #0f766e; }", encoding="utf-8")
     (root / "Frame - Book.dc.html").write_text(
         "<!-- empty: not applicable (there are always slots) · no disabled state -->"
-        "<!-- state: loading --><p>Loading…</p><!-- state: error --><p class='err'>Slot taken</p>")
+        "<!-- state: loading --><p>Loading…</p><!-- state: error --><p class='err'>Slot taken</p>", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
     screen = _ingest(module="app")["manifest"]["screens"][0]
     assert screen["states"] == ["loading", "error"]
@@ -245,7 +245,7 @@ def test_a_note_that_a_state_does_not_apply_is_not_the_state(tmp_path, monkeypat
 def _frames(root, names):
     root.mkdir(parents=True, exist_ok=True)
     for n, title in names:
-        (root / n).write_text(f"<html><head><title>{title}</title></head><body><h1>{title}</h1></body></html>")
+        (root / n).write_text(f"<html><head><title>{title}</title></head><body><h1>{title}</h1></body></html>", encoding="utf-8")
 
 
 def test_a_frame_can_declare_its_screen_id(tmp_path):

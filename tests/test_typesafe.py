@@ -41,7 +41,7 @@ def _choices(**picks):
 def _ingest(tmp_path, monkeypatch) -> dict:
     d = tmp_path / "docs" / "arch-docs" / "app"
     d.mkdir(parents=True)
-    (d / "ARCH-APP-v1.md").write_text(UNGUIDED)
+    (d / "ARCH-APP-v1.md").write_text(UNGUIDED, encoding="utf-8")
     monkeypatch.chdir(tmp_path)
     m = FastMCP("t")
     arch_ingest.register_arch_ingest_tool(m)

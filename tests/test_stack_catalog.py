@@ -7,7 +7,7 @@ from tools.epav import stack_catalog
 from tools.epav.package_resolver import _PM_REGISTRY
 from tools.epav.project_rules import _infer_stack
 
-_CATALOG = json.loads((Path(stack_catalog.__file__).parent / "stack_catalog.json").read_text())["technologies"]
+_CATALOG = json.loads((Path(stack_catalog.__file__).parent / "stack_catalog.json").read_text(encoding="utf-8"))["technologies"]
 
 
 def test_catalog_schema():
@@ -96,7 +96,7 @@ def test_infer_stack_keeps_output_format():
 # ── v4: shadowing and explicit choices (cases measured on a real project) ─────
 
 _ARCH = (Path(__file__).parent / "fixtures" / "projects" / "sample-project" / "docs" / "arch-docs" / "core"
-         / "ARCH-ACME-WIDGET-v1.0.md").read_text()
+         / "ARCH-ACME-WIDGET-v1.0.md").read_text(encoding="utf-8")
 
 
 def test_react_native_does_not_also_report_react():

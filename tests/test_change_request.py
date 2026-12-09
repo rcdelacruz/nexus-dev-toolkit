@@ -39,7 +39,7 @@ def repo(tmp_path, monkeypatch):
         pytest.skip("git not installed")
     shutil.copytree(SAMPLE / "docs", tmp_path / "docs")
     (tmp_path / "docs" / "requirements" / "core").mkdir(parents=True)
-    (tmp_path / "docs" / "requirements" / "core" / "PRD.md").write_text(PRD_V1)
+    (tmp_path / "docs" / "requirements" / "core" / "PRD.md").write_text(PRD_V1, encoding="utf-8")
     _git(tmp_path, "init", "-q")
     _git(tmp_path, "add", "-A")
     _git(tmp_path, "commit", "-q", "-m", "baseline")
@@ -54,7 +54,7 @@ def _tool(name, **kw) -> dict:
 
 
 def test_diff_classifies_changed_added_removed(repo):
-    (repo / "docs" / "requirements" / "core" / "PRD.md").write_text(PRD_V2)
+    (repo / "docs" / "requirements" / "core" / "PRD.md").write_text(PRD_V2, encoding="utf-8")
     d = crm.diff_ids("HEAD")
     assert d["changed"] == ["NFR-SEC-003"]
     assert d["added"] == ["US-003"]
@@ -63,7 +63,7 @@ def test_diff_classifies_changed_added_removed(repo):
 
 
 def test_record_lists_only_affected_rows_and_writes_after_approval(repo):
-    (repo / "docs" / "requirements" / "core" / "PRD.md").write_text(PRD_V2)
+    (repo / "docs" / "requirements" / "core" / "PRD.md").write_text(PRD_V2, encoding="utf-8")
     preview = _tool("record_change_request", cr_id="CR-004", title="Shorter sessions, sign-out")
     assert preview["status"] == "ok" and preview["files_written"] == []
     assert not (repo / "docs" / "change-requests").exists()
@@ -82,7 +82,7 @@ def test_no_doc_changes_is_said_plainly(repo):
 
 
 def test_new_requirement_file_counts(repo):
-    (repo / "docs" / "requirements" / "core" / "Addendum.md").write_text("- US-009 Export to Excel\n")
+    (repo / "docs" / "requirements" / "core" / "Addendum.md").write_text("- US-009 Export to Excel\n", encoding="utf-8")
     assert crm.diff_ids("HEAD")["added"] == ["US-009"]
 
 
@@ -154,10 +154,10 @@ PRD_SECTIONS_V2 = """# PRD
 
 def test_lines_are_judged_by_what_they_are_about(repo):
     f = repo / "docs" / "requirements" / "core" / "PRD.md"
-    f.write_text(PRD_SECTIONS_V1)
+    f.write_text(PRD_SECTIONS_V1, encoding="utf-8")
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "v1")
-    f.write_text(PRD_SECTIONS_V2)
+    f.write_text(PRD_SECTIONS_V2, encoding="utf-8")
     d = crm.diff_ids("HEAD")
     assert d["changed"] == ["FR-NOTIF-001", "US-005"]    # row edited; new AC bullet under the US-005 heading
     assert d["added"] == ["AC-015", "FR-BOOK-004"]
@@ -168,10 +168,10 @@ def test_lines_are_judged_by_what_they_are_about(repo):
 
 def test_a_new_story_with_its_criteria_is_added_not_changed(repo):
     f = repo / "docs" / "requirements" / "core" / "PRD.md"
-    f.write_text(PRD_SECTIONS_V1)
+    f.write_text(PRD_SECTIONS_V1, encoding="utf-8")
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "v1")
-    f.write_text(PRD_SECTIONS_V1.replace("## 4.", "### US-016 — Monthly count\n- AC-051 A count per reason.\n\n## 4."))
+    f.write_text(PRD_SECTIONS_V1.replace("## 4.", "### US-016 — Monthly count\n- AC-051 A count per reason.\n\n## 4."), encoding="utf-8")
     d = crm.diff_ids("HEAD")
     assert d["added"] == ["AC-051", "US-016"]
     assert d["changed"] == []
@@ -201,7 +201,7 @@ def test_an_architecture_only_change_is_recorded_and_replans_its_epic(tmp_path, 
         pytest.skip("git not installed")
     repo = _example_repo(tmp_path, monkeypatch)
     adr = next((repo / "docs" / "arch-docs" / "careslot").glob("ADR-CARESLOT-E003-*.md"))
-    adr.write_text(adr.read_text() + "\nReminders now go through a managed queue instead of Celery beat.\n")
+    adr.write_text(adr.read_text(encoding="utf-8") + "\nReminders now go through a managed queue instead of Celery beat.\n", encoding="utf-8")
     r = _tool("record_change_request", cr_id="CR-010", title="Queue for reminders", write=True)
     assert r["status"] == "ok" and "E003" in r["record"]["changed_ids"], r
     files = {Path(a["file"]).name for a in r["affected_tasks"]}
@@ -216,10 +216,10 @@ def test_a_design_only_change_replans_the_rows_that_trace_the_screen(tmp_path, m
         pytest.skip("git not installed")
     repo = _example_repo(tmp_path, monkeypatch)
     dj = repo / "docs" / "designs" / "careslot" / "design.json"
-    data = json.loads(dj.read_text())
+    data = json.loads(dj.read_text(encoding="utf-8"))
     screen = next(s for s in data["screens"] if s.get("id") == "DES-003")
     screen["name"] = screen.get("name", "") + " (redesigned)"
-    dj.write_text(json.dumps(data, indent=2))
+    dj.write_text(json.dumps(data, indent=2), encoding="utf-8")
     r = _tool("record_change_request", cr_id="CR-011", title="Redo DES-003")
     assert r["status"] == "ok" and "DES-003" in r["record"]["changed_ids"], r
     assert r["affected_tasks"] and all("DES-003" in a["ids"] for a in r["affected_tasks"])
@@ -230,8 +230,8 @@ def test_a_reexported_frame_counts_as_its_screen(tmp_path, monkeypatch):
         pytest.skip("git not installed")
     repo = _example_repo(tmp_path, monkeypatch)
     frame = repo / "docs" / "designs" / "careslot" / "Frame - My Appointments.dc.html"
-    frame.write_text(frame.read_text() + "\n<!-- cancel reason field -->\n")
-    screen = next(s["id"] for s in json.loads((frame.parent / "design.json").read_text())["screens"]
+    frame.write_text(frame.read_text(encoding="utf-8") + "\n<!-- cancel reason field -->\n", encoding="utf-8")
+    screen = next(s["id"] for s in json.loads((frame.parent / "design.json").read_text(encoding="utf-8"))["screens"]
                   if s.get("frame") == frame.name)
     assert crm.diff_ids("HEAD")["other"] == [screen]
 
@@ -241,9 +241,9 @@ def test_a_new_version_is_compared_with_the_one_it_replaces(repo, keep_v1):
     """ARCH v2 next to (or instead of) v1: only what differs counts — before, every ID in v2 was 'changed'."""
     d = repo / "docs" / "arch-docs" / "core"
     v1 = "# Architecture\n## ADR-ACME-CORE-001: Sessions\n- **Choice**: JWT, 60 min (NFR-SEC-003)\n## ADR-ACME-CORE-002: Storage\n- **Choice**: Postgres (FR-AUTH-002)\n"
-    (d / "ARCH-CORE-v1.0.md").write_text(v1)
+    (d / "ARCH-CORE-v1.0.md").write_text(v1, encoding="utf-8")
     _git(repo, "add", "-A"); _git(repo, "commit", "-q", "-m", "arch v1")
-    (d / "ARCH-CORE-v2.0.md").write_text(v1.replace("JWT, 60 min", "JWT, 15 min"))
+    (d / "ARCH-CORE-v2.0.md").write_text(v1.replace("JWT, 60 min", "JWT, 15 min"), encoding="utf-8")
     if not keep_v1:
         (d / "ARCH-CORE-v1.0.md").unlink()
     r = crm.diff_ids("HEAD")
@@ -255,17 +255,17 @@ def test_a_new_version_is_compared_with_the_one_it_replaces(repo, keep_v1):
 
 def test_a_later_part_of_the_change_is_added_to_the_record(repo):
     """The designer's screens arrive after the requirements part was recorded: same record, an update entry."""
-    (repo / "docs" / "requirements" / "core" / "PRD.md").write_text(PRD_V2)
+    (repo / "docs" / "requirements" / "core" / "PRD.md").write_text(PRD_V2, encoding="utf-8")
     first = _tool("record_change_request", cr_id="CR-004", title="Sessions", write=True)
     assert first["status"] == "ok" and "updating_existing_record" not in first
     _git(repo, "add", "-A"); _git(repo, "commit", "-q", "-m", "CR-004 requirements")
     again = _tool("record_change_request", cr_id="CR-004", title="Sessions", base="HEAD~1", write=True)
     assert again["status"] == "no_new_changes" and again["new_ids"] == []
-    rec = json.loads((repo / "docs" / "change-requests" / "CR-004.json").read_text())
-    (repo / "docs" / "requirements" / "core" / "PRD.md").write_text(PRD_V2 + "\n### US-009 — Reminders\n- AC-090 A reminder a day before.\n")
+    rec = json.loads((repo / "docs" / "change-requests" / "CR-004.json").read_text(encoding="utf-8"))
+    (repo / "docs" / "requirements" / "core" / "PRD.md").write_text(PRD_V2 + "\n### US-009 — Reminders\n- AC-090 A reminder a day before.\n", encoding="utf-8")
     later = _tool("record_change_request", cr_id="CR-004", title="ignored", base="HEAD~1", write=True)
     assert later["status"] == "ok" and later["updating_existing_record"] and "US-009" in later["new_ids"]
-    saved = json.loads((repo / "docs" / "change-requests" / "CR-004.json").read_text())
+    saved = json.loads((repo / "docs" / "change-requests" / "CR-004.json").read_text(encoding="utf-8"))
     assert saved["title"] == "Sessions" and saved["date"] == rec["date"]
     assert set(rec["changed_ids"]) <= set(saved["changed_ids"]) and "US-009" in saved["added_ids"]
     assert saved["updates"][-1]["ids"] == later["new_ids"]
@@ -278,7 +278,7 @@ def test_a_changed_success_metric_replans_the_work_that_measures_it(tmp_path, mo
         pytest.skip("git not installed")
     repo = _example_repo(tmp_path, monkeypatch)
     brd = repo / "docs" / "requirements" / "BRD.md"
-    brd.write_text(brd.read_text().replace("| ≤ 8 % three months after launch |", "| ≤ 5 % three months after launch |", 1))
+    brd.write_text(brd.read_text(encoding="utf-8").replace("| ≤ 8 % three months after launch |", "| ≤ 5 % three months after launch |", 1), encoding="utf-8")
     r = _tool("record_change_request", cr_id="CR-011", title="Lower the no-show target")
     assert r["status"] == "ok" and r["record"]["changed_ids"] == ["MET-001"], r["record"]
     assert [a["task_id"] for a in r["affected_tasks"]] == ["SCHED-004"]

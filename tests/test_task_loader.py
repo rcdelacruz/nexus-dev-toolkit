@@ -70,7 +70,7 @@ def test_unknown_task_lists_ids(project):
 
 
 def test_missing_columns_is_invalid_file(project):
-    (project / "docs" / "dev-tasks" / "core" / "bad-tasks.csv").write_text("TASK_ID,SUMMARY\nTASK-1,x\n")
+    (project / "docs" / "dev-tasks" / "core" / "bad-tasks.csv").write_text("TASK_ID,SUMMARY\nTASK-1,x\n", encoding="utf-8")
     r = _load(csv_path="core/bad")
     assert r["status"] == "invalid_file"
     assert "user_story" in r["error"]

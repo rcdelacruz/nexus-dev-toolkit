@@ -38,21 +38,21 @@ class Fail(Exception):
 
 
 def _run(cmd: list[str], cwd: Path = ROOT, timeout: int = 900) -> str:
-    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, encoding="utf-8", errors="replace")
     if r.returncode != 0:
         raise Fail(f"`{' '.join(cmd)}` failed:\n{(r.stdout + r.stderr)[-3000:]}")
     return r.stdout
 
 
 def version() -> str:
-    m = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(), re.M)
+    m = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.M)
     if not m:
         raise Fail("no version in pyproject.toml")
     return m.group(1)
 
 
 def check_versions(v: str) -> None:
-    m = re.search(r'^_VERSION = "([^"]+)"', (ROOT / "nexus_cli.py").read_text(), re.M)
+    m = re.search(r'^_VERSION = "([^"]+)"', (ROOT / "nexus_cli.py").read_text(encoding="utf-8"), re.M)
     if not m or m.group(1) != v:
         raise Fail(f"nexus_cli.py _VERSION is {m.group(1) if m else 'missing'}, pyproject is {v}")
 
@@ -66,7 +66,7 @@ def check_branch(v: str) -> str:
 
 
 def check_changelog(v: str) -> None:
-    m = re.search(r"^## \[([^\]]+)\]", (ROOT / "CHANGELOG.md").read_text(), re.M)
+    m = re.search(r"^## \[([^\]]+)\]", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), re.M)
     if not m or m.group(1) != v:
         raise Fail(f"CHANGELOG.md newest entry is {m.group(1) if m else 'missing'}, expected [{v}]")
 
@@ -74,16 +74,16 @@ def check_changelog(v: str) -> None:
 def check_site(v: str) -> None:
     if PRE.search(v):
         return  # the site is deployed from main and shows the stable release
-    shown = re.search(r'id="site-version">v([^<]+)<', (ROOT / "public/index.html").read_text())
+    shown = re.search(r'id="site-version">v([^<]+)<', (ROOT / "public/index.html").read_text(encoding="utf-8"))
     if not shown or shown.group(1) != v:
         raise Fail(f"public/index.html shows v{shown.group(1) if shown else '?'}, expected v{v}")
     for page in PAGES:
-        for label in re.findall(r'<div class="nav-version">v([^<]+)</div>', (ROOT / page).read_text()):
+        for label in re.findall(r'<div class="nav-version">v([^<]+)</div>', (ROOT / page).read_text(encoding="utf-8")):
             if label != v:
                 raise Fail(f"{page} shows v{label}, expected v{v}")
-    before = (ROOT / "public/changelog.html").read_text()
+    before = (ROOT / "public/changelog.html").read_text(encoding="utf-8")
     _run([sys.executable, "scripts/build_changelog.py"])
-    if (ROOT / "public/changelog.html").read_text() != before:
+    if (ROOT / "public/changelog.html").read_text(encoding="utf-8") != before:
         raise Fail("public/changelog.html was out of date — rebuilt it; review and commit, then re-run")
 
 
