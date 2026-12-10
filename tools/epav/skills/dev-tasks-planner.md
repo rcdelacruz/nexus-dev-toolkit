@@ -10,9 +10,15 @@ Follows the same EVALUATE → PLAN → APPLY → VALIDATE cycle as `/evaluate` `
 
 Example: `/dev-tasks-planner billing based on docs/arch-docs/billing/`
 
+`<module>` is the app folder the architecture lives in (`docs/arch-docs/<module>/`, e.g. `careslot`, or `core` / `inventory` on a multi-app product). **The epics come from the architecture, not from the requirements:** run `ingest_architecture_doc` with `module=<module>` and use its `epics` (one per epic ADR file — id, name, slug, the story/requirement IDs it covers). Each epic becomes one CSV, `docs/dev-tasks/<module>/<epic-slug>-tasks.csv`, and its rows trace to that epic's IDs. Requirements are product-wide, in `docs/requirements/`. Designs in `docs/designs/<module>/` may have no `design.json` (copied straight from Claude Design or Figma Make) — use the `ingest_design_export` preview for screen DES IDs.
+
+**Change-request mode:** `/dev-tasks-planner cr <CR-id>` — after `/change-request` has recorded `docs/change-requests/<CR-id>.json`. Run the `trace_tasks` MCP tool with `cr_id=<CR-id>`: it returns the exact rows (file + task_id) that trace to the IDs the change request changed, added or removed, and to the platform areas it changed — for the **whole record**, every update included; each row's `ids` say what pulled it in (an ID, or `platform: <area>`). If the record has `updates` and the rows for its earlier IDs were already re-planned, keep only the rows whose `ids` include one of the latest update's `ids`, or `platform: <area>` for one of its `platform_areas` (say so). A change to the **platform document** (`platform_areas` in the record) re-plans the DevOps rows built on those areas: re-read the area in `load_platform` and update what each row builds. Re-plan **only those rows** (and add rows for added IDs); every other row stays byte-for-byte as it is. The PLAN lists each affected row with the ID that pulled it in; nothing outside that list may change. Requirements that were removed turn their rows `Blocked` (citing the CR) rather than deleting them, unless the user says to delete.
+
 It can also be pointed at existing CSVs to re-evaluate/correct them (as opposed to generating new ones from a blank slate) — e.g. `/dev-tasks-planner re-evaluate docs/dev-tasks/billing/*.csv against docs/arch-docs/billing/`. The EVALUATE/PLAN/APPLY/VALIDATE shape is the same either way; APPLY edits existing rows instead of writing a new file.
 
 ## Prerequisites — MANDATORY, check before doing anything else
+
+0. Start from the team's latest work: `git fetch -q origin` (skip it when `git remote` prints nothing); if `git rev-list --count HEAD..origin/main` is above 0, say how many commits behind the user is and that they should pull `main` first (`git switch main && git pull`) — then wait for them.
 
 Both of the following must be true before this command does any real work. Verify each with an actual check (`ls`/`find`, not an assumption) — do not skip straight to EVALUATE on the assumption they're probably fine.
 
@@ -38,8 +44,14 @@ Only once both checks pass — confirmed by actually looking, not inferred from 
 
 ## EVALUATE — Read the source material and the real repo state
 
-Read the ARCH doc's own Component Breakdown section (usually §3) end to end, and every per-epic ADR file completely — not a grep for keywords. Each epic maps to one output CSV; each component in the breakdown maps to roughly one task row. Also check:
+Read the ARCH doc's own Component Breakdown section (usually §3) end to end, and every per-epic ADR file completely — not a grep for keywords. Each epic (from `ingest_architecture_doc` → `epics`) maps to one output CSV; a story or requirement no epic covers is a gap to send back to the architect, not a task to invent; each component in the breakdown maps to roughly one task row. Also check:
 
+- **The platform document** (`load_platform`) for every DevOps task: each task names the platform areas it builds and
+  uses only their choices (the CI system, registry, deployment method, secret store the document names). The
+  Environments table and the Pipeline give the platform tasks: each environment that isn't there yet, and each stage
+  that has to exist. A task that needs an area the document leaves open is `Blocked` on that `OQ-P<n>` (cited like any
+  Open Question, with its Fallback); a task for an environment that is entirely open (e.g. production `OQ-P1`) is not
+  invented — list it as a gap for the architect.
 - `knowledge/prompts/dev/` for existing "wire real X" templates (e.g. `wire-real-auth.md`) — match their acceptance-criteria style for any "Day 1: wire real X" task you write, don't invent a different shape.
 - Every sibling module's own `docs/dev-tasks/<module>/*.csv` for the closest precedent to copy conventions from — check header rows directly with `head -1` across a few files rather than assuming they all match. Column count and casing can drift between an older module's CSVs and a newer one in the same repo; prefer whichever convention is more recently updated over the oldest file you find.
 - If CSVs already exist for this module, read them in full (`csv.DictReader`, not `head`/`cat` guessing at columns) — this is the "before" state PLAN will diff against.
@@ -62,7 +74,15 @@ Epics/CSVs:   <one line per epic → output filename>
 Repo state:   <per-component: file(s) found, built/partial/absent, wired/stub/no-op — the evidence, not conclusions>
 Doc gaps:     <stale ADRs, unresolved Open Questions, contradictions found>
 Constraints:  <schema/format precedents found in sibling CSVs>
+Blockers:      none | [BLOCKED] / [ROADBLOCK] <what> — <why> — clears it: <who> — <checked | not checked>
 ```
+
+**Blockers** — every output of this command ends with them, `none` when there are none. A blocker is what only someone
+else can clear: an Open Question (`OQ-…`, `OQ-P<n>`) a task depends on, a story or requirement no epic covers (the
+architect), code another team owns that isn't there yet. A gap you can fill yourself is an issue, not a blocker.
+`[BLOCKED]` — this step can't go on until it's cleared. `[ROADBLOCK]` — the CSV can be written (the row goes `Blocked`
+with its Fallback), but the developer will stop on it. Each names what, why, who clears it and `checked` (what you read)
+or `not checked`.
 
 Do NOT plan row content or write any CSV yet. End with:
 
@@ -79,15 +99,19 @@ Using the repo-state evidence from EVALUATE, plan the exact row-by-row content. 
 One CSV per epic, one folder per module: `docs/dev-tasks/<module>/<epic-slug>-tasks.csv` (e.g. `docs/dev-tasks/billing/invoice-export-tasks.csv`). The module is the folder, not a filename prefix — don't repeat it in the filename (`docs/dev-tasks/billing/invoice-export-tasks.csv`, never `docs/dev-tasks/billing/billing-invoice-export-tasks.csv`). The header below is a common baseline — verify it against this repo's own existing CSVs with `head -1` on a few files rather than assuming it applies universally, and adopt the repo's real convention if it differs:
 
 ```
-TASK_ID,ISSUE_TYPE,SUMMARY,USER_STORY,DESCRIPTION,ACCEPTANCE_CRITERIA,PRIORITY,ESTIMATE,STORY_POINTS,ROLE,ASSIGNEE,STATUS,LABELS,EPIC_LINK,DEPENDENCIES,BE ESTIMATE,BE - ACTUAL EFFORT,FE ESTIMATE,FE - ACTUAL EFFORT,QA ESTIMATE
+TASK_ID,ISSUE_TYPE,SUMMARY,USER_STORY,DESCRIPTION,ACCEPTANCE_CRITERIA,PRIORITY,ESTIMATE,STORY_POINTS,ROLE,ASSIGNEE,STATUS,LABELS,EPIC_LINK,DEPENDENCIES,TRACE_IDS,BE ESTIMATE,BE - ACTUAL EFFORT,FE ESTIMATE,FE - ACTUAL EFFORT,QA ESTIMATE
 ```
+
+- `TRACE_IDS` (optional column; files without it keep working): the requirement / design / ADR IDs the task implements, comma-separated, in the project's own ID scheme — e.g. `US-001, FR-AUTH-003, NFR-SEC-004, DES-002`. This is what lets a change request re-plan only the right rows. For existing files, the `trace_tasks` MCP tool proposes it from the IDs each row's text already cites (`write=true` fills the column after the user approves); check its proposal rather than retyping it.
+- Header case doesn't matter to nexus (`TASK_ID`, `Task ID` and `task_id` all load), but keep the repo's existing convention.
 
 - First row: `EPIC-<NAME>`, `ISSUE_TYPE=Epic`, empty `EPIC_LINK`, summarizing the whole epic and its overall completion state (`In Progress` if any sub-task is `Done` while others aren't — don't leave the epic row `To Do` once real work exists under it).
 - One row per component/story after that, `ISSUE_TYPE=Task`, `EPIC_LINK=EPIC-<NAME>`.
-- `ROLE`: `Backend` / `Frontend` / `Fullstack`.
+- `TASK_ID` is unique across **all** of the module's CSVs, not just this file — developers start a task by its ID alone (`/evaluate BOOK-004`). Give each epic a short prefix and number within it: `BOOK-001`, `BOOK-002` in `booking-tasks.csv`, `SCHED-001` in `schedule-tasks.csv`. Never `TASK-001` in every file. Keep a repo's existing IDs when re-planning; check a new prefix isn't already used by another CSV.
+- `ROLE`: `Backend` / `Frontend` / `Fullstack` / `DevOps` (deployment, CI, monitoring, alerts) / `Data` (reports, data migrations, backups and restores) — keep a repo's own values if its CSVs use others. An epic with no user story of its own (e.g. a platform epic that covers only NFRs) still gets its own CSV, and its tasks name real files like every other task.
 - `STATUS`: exactly one of `Done` / `To Do` / `Blocked` / `In Progress` — verified as the actual allowed set by reading existing files, not assumed.
 - `LABELS`: comma-tag convention, no spaces — `backend,<epic-slug>,<module>-app[,blocked][,export][,rbac]`, `frontend,ui,<epic-slug>,<module>-app`, `testing,...`. Check an existing file's actual `LABELS` values before inventing a new tag shape.
-- `DEPENDENCIES`: `TASK-XXX` (comma-separated for multiple), referencing task IDs within the same file, or `EPIC-<NAME>` from another file for cross-epic deps.
+- `DEPENDENCIES`: task IDs (comma-separated for multiple) — any CSV of the module, since IDs are unique — or `EPIC-<NAME>` for a whole epic.
 
 ### STATUS must reflect actual repo state, not the ARCH doc in the abstract
 
@@ -135,6 +159,7 @@ Per-file row plan (for each changed/new row):
   <TASK_ID> — STATUS: <value> — <one-line reason citing the EVALUATE evidence>
 
 Constraints applied: <schema precedent, pattern citations, ADR-staleness caveats from EVALUATE>
+Blockers:      none | <[BLOCKED] / [ROADBLOCK] lines, as in EVALUATE>
 ```
 
 Output as a blueprint. No CSV writes yet. End with:
@@ -160,6 +185,7 @@ APPLY COMPLETE
 Created:   <new files>
 Modified:  <corrected files, rows touched per file>
 Skipped:   <anything intentionally deferred>
+Blockers:  none | <[BLOCKED] / [ROADBLOCK] lines>
 ```
 
 Then prompt to continue to VALIDATE.
@@ -176,6 +202,8 @@ Don't rely on eyeballing the rendered output. Write (and run, then delete) a sho
 - Every `Blocked` row contains `**Fallback:**`.
 - Every `Done` row (`ISSUE_TYPE=Task`) contains `Day 1` or `Day-1`.
 - No BOM at the start of the file.
+- Every task row (not the epic row) names at least one file or folder it changes, as a repo path in `DESCRIPTION` (`booking/views.py`, `booking/migrations/`) — and each named path exists, or its parent folder does (a new file). A developer starts from those paths; a row without one is a blank cheque.
+- Every `TASK_ID` is unique across all of the module's CSVs (`docs/dev-tasks/<module>/*.csv`), and every ID in `DEPENDENCIES` exists in one of them.
 
 Run it against **every row in the file**, not just the rows this pass touched — a prior pass may have left pre-existing rows non-compliant that this pass alone wouldn't otherwise catch. Fix anything the check finds, then re-run until clean.
 
@@ -188,9 +216,12 @@ VALIDATE COMPLETE
 ─────────────────
 Files validated:  <list>
 Rows checked:     <total>
-Checks passed:    header / column-count / STATUS-enum / Fallback / Day-1 / no-BOM
+Checks passed:    header / column-count / STATUS-enum / Fallback / Day-1 / no-BOM / unique-IDs
 Issues fixed:     <list, if any>
 Backlog items:    <retro file added, if any>
+Blockers:         none | each Blocked row → its Open Question and who clears it; gaps sent back to the architect
 ```
 
-> "Task complete."
+> "Task complete. Review the CSVs, then `/commit` and `/create-pr`."
+
+**Never commit, push or open a pull request.** When done, stop: the user reviews the changes (`git diff`) and runs `/commit` (it makes a branch when they're on `main`) and then `/create-pr`. Suggested commit message: `docs(tasks): <module> dev tasks`.

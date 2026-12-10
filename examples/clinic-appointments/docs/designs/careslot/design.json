@@ -1,0 +1,141 @@
+{
+  "module": "careslot",
+  "format_version": 1,
+  "sources": [
+    "docs/designs/careslot"
+  ],
+  "tokens": {
+    "light": {
+      "--background": "#ffffff",
+      "--foreground": "#0f1b2d",
+      "--surface": "#f3f6f5",
+      "--primary": "#0f766e",
+      "--primary-foreground": "#ffffff",
+      "--primary-soft": "#e3f2ef",
+      "--muted": "#eef2f1",
+      "--muted-foreground": "#4b5a68",
+      "--border": "#dde5e3",
+      "--destructive": "#b42318",
+      "--destructive-soft": "#fdeceb",
+      "--success": "#157f3c",
+      "--success-soft": "#e8f6ed",
+      "--warning": "#925400",
+      "--warning-soft": "#fdf3e1",
+      "--radius": "0.75rem",
+      "--radius-card": "1rem",
+      "--shadow-card": "0 1px 2px rgb(15 27 45 / 0.04), 0 8px 24px rgb(15 27 45 / 0.06)",
+      "--font-sans": "Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+    },
+    "dark": {
+      "--background": "#121a22",
+      "--foreground": "#e7edf2",
+      "--surface": "#0b1117",
+      "--primary": "#2dd4bf",
+      "--primary-foreground": "#04201c",
+      "--primary-soft": "#0f2e2b",
+      "--muted": "#1a242e",
+      "--muted-foreground": "#a3b1bf",
+      "--border": "#26323d",
+      "--destructive": "#f97066",
+      "--destructive-soft": "#3a1614",
+      "--success": "#4ade80",
+      "--success-soft": "#12301f",
+      "--warning": "#fbbf24",
+      "--warning-soft": "#33270b",
+      "--shadow-card": "0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.25)"
+    }
+  },
+  "token_sources": [
+    "react-export/src/index.css",
+    "tokens.css"
+  ],
+  "screens": [
+    {
+      "id": "DES-001",
+      "name": "Book Appointment",
+      "frame": "Frame - Book Appointment.dc.html",
+      "component": "react-export/src/components/BookAppointmentScreen.jsx",
+      "states": [
+        "empty",
+        "loading",
+        "error",
+        "disabled"
+      ],
+      "trace_ids": [
+        "US-002",
+        "US-003",
+        "FR-BOOK-001",
+        "FR-BOOK-002",
+        "FR-BOOK-003",
+        "NFR-001"
+      ]
+    },
+    {
+      "id": "DES-002",
+      "name": "Clinic Schedule",
+      "frame": "Frame - Clinic Schedule.dc.html",
+      "component": "react-export/src/components/ClinicSchedulePage.jsx",
+      "states": [
+        "empty",
+        "loading",
+        "error",
+        "disabled"
+      ],
+      "trace_ids": [
+        "US-007",
+        "US-008",
+        "FR-SCHED-001",
+        "FR-SCHED-002",
+        "US-009",
+        "FR-REPORT-001"
+      ]
+    },
+    {
+      "id": "DES-003",
+      "name": "My Appointments",
+      "frame": "Frame - My Appointments.dc.html",
+      "component": "react-export/src/components/MyAppointmentsPage.jsx",
+      "states": [
+        "empty",
+        "loading",
+        "error",
+        "disabled"
+      ],
+      "trace_ids": [
+        "US-004",
+        "US-005",
+        "US-006",
+        "FR-BOOK-004",
+        "FR-NOTIF-001"
+      ]
+    },
+    {
+      "id": "DES-004",
+      "name": "Sign In",
+      "frame": "Frame - Sign In.dc.html",
+      "component": "react-export/src/components/SignInScreen.jsx",
+      "states": [
+        "empty",
+        "loading",
+        "error",
+        "disabled"
+      ],
+      "trace_ids": [
+        "US-001",
+        "FR-AUTH-001",
+        "NFR-SEC-002"
+      ]
+    }
+  ],
+  "exports": [
+    {
+      "path": "react-export",
+      "framework": "react (vite)"
+    }
+  ],
+  "assets": [
+    "assets/careslot-logo.svg"
+  ],
+  "unmatched_colours": {},
+  "unrecognised": []
+}

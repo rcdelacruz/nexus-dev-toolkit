@@ -1,0 +1,26 @@
+name: CI
+# Every check in AGENTS.md → ## Commands, on PostgreSQL 16, then the production image (platform document §5).
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_DB: careslot, POSTGRES_USER: careslot, POSTGRES_PASSWORD: careslot}
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U careslot -d careslot"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run python manage.py check
+      - run: uv run python manage.py makemigrations --check --dry-run
+      - run: uv run pytest
+      - run: docker build -t careslot:ci .

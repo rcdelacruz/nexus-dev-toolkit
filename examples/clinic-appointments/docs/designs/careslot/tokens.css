@@ -1,0 +1,41 @@
+/* CareSlot design tokens v2 — example project for nexus v4 (made up). */
+:root {
+  --background: #ffffff;
+  --foreground: #0f1b2d;
+  --surface: #f3f6f5;
+  --primary: #0f766e;
+  --primary-foreground: #ffffff;
+  --primary-soft: #e3f2ef;
+  --muted: #eef2f1;
+  --muted-foreground: #4b5a68;
+  --border: #dde5e3;
+  --destructive: #b42318;
+  --destructive-soft: #fdeceb;
+  --success: #157f3c;
+  --success-soft: #e8f6ed;
+  --warning: #925400;
+  --warning-soft: #fdf3e1;
+  --radius: 0.75rem;
+  --radius-card: 1rem;
+  --shadow-card: 0 1px 2px rgb(15 27 45 / 0.04), 0 8px 24px rgb(15 27 45 / 0.06);
+  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.dark {
+  --background: #121a22;
+  --foreground: #e7edf2;
+  --surface: #0b1117;
+  --primary: #2dd4bf;
+  --primary-foreground: #04201c;
+  --primary-soft: #0f2e2b;
+  --muted: #1a242e;
+  --muted-foreground: #a3b1bf;
+  --border: #26323d;
+  --destructive: #f97066;
+  --destructive-soft: #3a1614;
+  --success: #4ade80;
+  --success-soft: #12301f;
+  --warning: #fbbf24;
+  --warning-soft: #33270b;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.25);
+}

@@ -37,7 +37,7 @@ def test_lock_readers(reader, lock, names, expected):
 
 
 def test_pip_report_reader():
-    report = (LOCKS / "pip-report.json").read_text()
+    report = (LOCKS / "pip-report.json").read_text(encoding="utf-8")
     assert pr._read_pip_report(report, ["requests", "typing-extensions"]) == {"requests": "2.33.1", "typing-extensions": "4.15.0"}
 
 
@@ -133,7 +133,8 @@ def test_tool_output_is_json():
     m = FastMCP("t")
     pr.register_package_resolver_tool(m)
     fn = m._tool_manager._tools["resolve_package_versions"].fn
-    assert json.loads(fn(packages=["x"], package_manager="weirdpm"))["status"] == "unsupported"
+    import asyncio
+    assert json.loads(asyncio.run(fn(packages=["x"], package_manager="weirdpm")))["status"] == "unsupported"
 
 
 # ── real runs (skipped when the tool is not installed) ──────────────────────
@@ -163,5 +164,139 @@ def test_real_resolution(binary, pkgs, name):
     if shutil.which(binary) is None:
         pytest.skip(f"{binary} not installed")
     r = pr.resolve(pkgs, _BIN_TO_PM.get(binary, binary))
-    assert r["status"] == "resolved", r
+    assert r["status"] == "resolved", (r.get("errors"), r)
     assert r["versions"][name][0].isdigit()
+
+
+def test_slow_resolve_does_not_block_other_tools(monkeypatch):
+    """Rule 7: a package manager can run for minutes; other MCP tools must keep answering."""
+    import asyncio
+    import time
+    from mcp.server.fastmcp import FastMCP
+
+    def slow_resolve(*a, **k):
+        time.sleep(1.0)
+        return {"status": "resolved", "versions": {}}
+    monkeypatch.setattr(pr, "resolve", slow_resolve)
+    m = FastMCP("t")
+    pr.register_package_resolver_tool(m)
+    tool = m._tool_manager._tools["resolve_package_versions"].fn
+
+    async def scenario():
+        done = {}
+        async def other_tool():
+            await asyncio.sleep(0.05)
+            done["other"] = time.monotonic()
+        start = time.monotonic()
+        await asyncio.gather(tool(packages=["x"], package_manager="npm"), other_tool())
+        done["resolve"] = time.monotonic()
+        return start, done
+
+    start, done = asyncio.run(scenario())
+    assert done["other"] - start < 0.5          # answered while the resolve was still running
+    assert done["resolve"] - start >= 1.0
+
+
+# ── target Python, Python package manager choice, error text ────────────────
+
+_FORKED_UV_LOCK = '''version = 1
+requires-python = ">=3.10"
+resolution-markers = [
+    "python_full_version >= '3.12'",
+    "python_full_version == '3.11.*'",
+    "python_full_version < '3.11'",
+]
+
+[[package]]
+name = "django"
+version = "5.2.20"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version == '3.11.*'",
+    "python_full_version < '3.11'",
+]
+
+[[package]]
+name = "django"
+version = "6.1.4"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version >= '3.12'",
+]
+'''
+
+
+@pytest.mark.parametrize("python,expected", [("3.10", "5.2.20"), ("3.11", "5.2.20"), ("3.12", "6.1.4"), ("3.13", "6.1.4")])
+def test_a_forked_uv_lock_gives_the_version_for_the_target_python(tmp_path, python, expected):
+    """Measured 2026-12-04: one uv.lock held django 5.2.20 (< 3.12) and 6.1.4 (>= 3.12); the last one always won."""
+    lock = tmp_path / "uv.lock"
+    lock.write_text(_FORKED_UV_LOCK, encoding="utf-8")
+    notes = []
+    assert pr._read_toml_packages(lock, ["django"], python, notes) == {"django": expected}
+    assert "forked by Python version" in notes[0] and f"picked {expected} for Python {python}" in notes[0]
+
+
+def test_a_forked_lock_without_a_target_says_so(tmp_path):
+    lock = tmp_path / "uv.lock"
+    lock.write_text(_FORKED_UV_LOCK, encoding="utf-8")
+    notes = []
+    assert pr._read_toml_packages(lock, ["django"], "", notes) == {"django": "6.1.4"}
+    assert "no target Python known" in notes[0] and "stack_hint" in notes[0]
+
+
+@pytest.mark.parametrize("hint,files,expected", [
+    ("Django 5.2 on Python 3.13", {}, ("3.13", "==3.13.*", "stack_hint")),
+    ("FastAPI, python3.11", {}, ("3.11", "==3.11.*", "stack_hint")),
+    ("Django", {".python-version": "3.12\n"}, ("3.12", "==3.12.*", ".python-version")),
+    ("Django", {"pyproject.toml": '[project]\nrequires-python = ">=3.12"\n'}, ("", ">=3.12", "pyproject.toml requires-python")),
+    ("Django", {}, ("", "", "")),
+])
+def test_target_python(tmp_path, hint, files, expected):
+    for name, text in files.items():
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    assert pr._target_python(hint, tmp_path) == expected
+
+
+def test_the_uv_temp_project_uses_the_target_python(tmp_path):
+    pr._setup_uv(tmp_path, ["django"], "==3.11.*")
+    assert 'requires-python = "==3.11.*"' in (tmp_path / "pyproject.toml").read_text(encoding="utf-8")
+    pr._setup_uv(tmp_path, ["django"])
+    assert 'requires-python = ">=3.10"' in (tmp_path / "pyproject.toml").read_text(encoding="utf-8")
+
+
+def test_a_python_stack_prefers_the_projects_tool_then_uv_then_pip(tmp_path, monkeypatch):
+    """Measured 2026-12-04: a Django stack resolved with `pip`, not on PATH, though uv and pip3 were."""
+    have = {"uv", "poetry", "pip3"}
+    monkeypatch.setattr(pr.shutil, "which", lambda b: f"/bin/{b}" if b in have else None)
+    assert pr._python_package_manager(tmp_path) == ("uv", "uv is installed")
+    (tmp_path / "poetry.lock").write_text("", encoding="utf-8")
+    assert pr._python_package_manager(tmp_path) == ("poetry", "project has poetry.lock")
+    (tmp_path / "uv.lock").write_text("", encoding="utf-8")
+    assert pr._python_package_manager(tmp_path) == ("uv", "project has uv.lock")
+    have.clear()
+    assert pr._python_package_manager(tmp_path) == ("pip", "")
+
+
+def test_pip3_is_used_when_there_is_no_pip(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(pr.shutil, "which", lambda b: "/opt/homebrew/bin/pip3" if b == "pip3" else None)
+    ran = []
+
+    class Done:
+        returncode, stderr = 0, ""
+        stdout = json.dumps({"install": [{"metadata": {"name": "Django", "version": "5.2.20"}}]})
+    monkeypatch.setattr(pr.subprocess, "run", lambda cmd, **k: ran.append(cmd) or Done())
+    r = pr.resolve(["django@5"], "pip", "Django on Python 3.11")
+    assert r["status"] == "resolved" and r["versions"] == {"django": "5.2.20"}
+    assert ran[0][0] == "/opt/homebrew/bin/pip3"   # run by its full path (on Windows, npm and others are .cmd files)
+    assert ran[0][ran[0].index("--python-version") + 1] == "3.11"
+    assert r["python"] == {"version": "3.11", "from": "stack_hint"}
+
+
+def test_long_errors_keep_the_reason_and_the_end_cut_on_lines():
+    dump = "usage: git diff --no-index [<options>] <path> <path>\n" + "\n".join(
+        f"    --opt{i}   generate the diff number {i}" for i in range(200)) + "\nfatal: not a git repository"
+    out = pr._error_excerpt(dump)
+    assert len(out) <= 1300 and out.startswith("usage: git diff") and out.endswith("fatal: not a git repository")
+    assert all(line.startswith(("usage", "    --opt", "…", "fatal")) for line in out.splitlines())   # whole lines only
+    assert pr._error_excerpt("error: short") == "error: short"

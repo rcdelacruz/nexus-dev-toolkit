@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>nexus for DevOps Engineers — nexus</title>
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <meta name="description" content="DevOps engineers on a nexus team: the EPAV loop on infrastructure, your repo's own checks, and measured worked examples." />
+  <script>
+    (function () {
+      var t = localStorage.getItem('nexus-theme');
+      if (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) t = 'light';
+      if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      var w = parseInt(localStorage.getItem('nexus-nav-width'), 10);   // the sidebar width you dragged to
+      if (w >= 180 && w <= 480) document.documentElement.style.setProperty('--nav-w', w + 'px');
+    })();
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 110%; }
+
+    :root {
+      --bg: #121419;
+      --surface: #181b22;
+      --surface2: #1e222b;
+      --border: #2b303b;
+      --cyan: #22c3dc;
+      --cyan-dim: #4fb3c8;
+      --white: #e4e8ee;
+      --muted: #8a94a3;
+      --green: #3fd47a;
+      --yellow: #e8b931;
+      --text2: #aab3c0;
+      --row-border: #20242c;
+      --red: #ef4444;
+    }
+
+    :root[data-theme="light"] {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface2: #eef2f6;
+      --border: #d9e2ec;
+      --cyan: #0e7490;
+      --cyan-dim: #0b6578;
+      --white: #0f172a;
+      --green: #15803d;
+      --yellow: #946200;
+      --text2: #3d4a5c;
+      --row-border: #e5eaf0;
+      --red: #b91c1c;
+      --muted: #556275;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--white);
+      transition: background 0.2s, color 0.2s;
+      font-family: "SF Mono", "Fira Code", "JetBrains Mono", monospace;
+      min-height: 100vh;
+      display: flex;
+    }
+
+    nav {
+      width: 220px;
+      min-height: 100vh;
+      border-right: 1px solid var(--border);
+      padding: 2rem 1.25rem;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+
+    .nav-logo { color: var(--cyan); font-size: 1rem; font-weight: bold; margin-bottom: 0.25rem; }
+    .nav-version { color: var(--muted); font-size: 0.65rem; margin-bottom: 2rem; }
+
+    .nav-section {
+      color: var(--muted);
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.5rem;
+      margin-top: 1.5rem;
+    }
+
+    nav a {
+      display: block;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.75rem;
+      padding: 0.3rem 0;
+      transition: color 0.15s;
+    }
+
+    nav a:hover, nav a.active { color: var(--cyan); }
+    nav a.sub { padding-left: 1rem; font-size: 0.7rem; }
+
+    main {
+      flex: 1;
+      padding: 3rem 3rem 5rem;
+      max-width: 1100px;
+      min-width: 0; /* wide code blocks scroll inside their own box instead of widening the page */
+    }
+
+    h1 { color: var(--white); font-size: 1.5rem; margin-bottom: 0.5rem; }
+
+    h2 {
+      color: var(--white);
+      font-size: 1rem;
+      margin-top: 3rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h3 { color: var(--cyan); font-size: 0.85rem; margin-top: 1.75rem; margin-bottom: 0.75rem; }
+
+    p { color: var(--muted); font-size: 0.8rem; line-height: 1.7; margin-bottom: 1rem; }
+
+    .lead { color: var(--text2); font-size: 0.85rem; margin-bottom: 2rem; }
+
+    ul, ol { margin: 0 0 1rem 1.25rem; }
+    li > ul, li > ol { margin: 0.35rem 0 0.35rem 1.25rem; }
+    li { color: var(--muted); font-size: 0.8rem; line-height: 1.7; margin-bottom: 0.35rem; }
+    li strong { color: var(--text2); font-weight: normal; }
+
+    pre {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.25rem;
+      overflow-x: auto;
+      position: relative;
+    }
+
+    pre code { color: var(--white); font-size: 0.8rem; line-height: 1.6; }
+
+    .prompt { color: var(--muted); }
+    .cmd { color: var(--cyan); }
+    .comment { color: var(--muted); }
+    .str { color: var(--green); }
+    .skill { color: var(--yellow); }
+    .fail { color: var(--red); }
+    .pass { color: var(--green); }
+
+    .callout {
+      background: var(--surface);
+      border-left: 3px solid var(--cyan);
+      border-radius: 0 6px 6px 0;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.25rem;
+      font-size: 0.78rem;
+      color: var(--text2);
+      line-height: 1.6;
+    }
+
+    .callout.warn { border-color: var(--yellow); }
+
+    table { width: 100%; border-collapse: collapse; margin-bottom: 1.25rem; font-size: 0.78rem; }
+
+    th {
+      color: var(--muted);
+      text-align: left;
+      padding: 0.4rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      font-weight: normal;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-size: 0.65rem;
+    }
+
+    td {
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--row-border);
+      color: var(--text2);
+      vertical-align: top;
+    }
+
+    td code, p code, li code { color: var(--cyan); font-size: 0.78rem; }
+    tr:last-child td { border-bottom: none; }
+
+    .back {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.72rem;
+      margin-bottom: 2rem;
+      transition: color 0.15s;
+    }
+
+    .back:hover { color: var(--cyan); }
+
+    .badge {
+      display: inline-block;
+      border: 1px solid var(--yellow);
+      color: var(--yellow);
+      border-radius: 4px;
+      padding: 0.15rem 0.55rem;
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 1rem;
+    }
+
+    .theme-btn {
+      position: fixed;
+      top: 0.75rem;
+      right: 0.75rem;
+      z-index: 20;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 4px;
+      padding: 0.25rem 0.6rem;
+      font-family: inherit;
+      font-size: 0.7rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .theme-btn:hover { color: var(--cyan); border-color: var(--cyan); }
+    .theme-btn::after { content: "light"; }
+    :root[data-theme="light"] .theme-btn::after { content: "dark"; }
+
+    .diagram { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 1rem; margin-bottom: 1.25rem; overflow-x: auto; }
+    .diagram pre.mermaid { background: none; border: 0; padding: 0; margin: 0; color: var(--muted); font-size: 0.75rem; white-space: pre; }
+    .diagram svg { display: block; margin: 0 auto; }
+
+    @media (max-width: 640px) {
+      nav { display: none; }
+      main { padding: 2rem 1.25rem 4rem; }
+      table { display: block; overflow-x: auto; } /* wide tables scroll inside their own box */
+    }
+    /* Readability: paragraphs in a text font, body text at ~8.5:1 contrast in both themes
+       (was 4.2:1 dark / 4.5:1 light), monospace kept for code, commands and headings. */
+    p, li, td, .lead, .callout { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif; }
+    p, li { color: var(--text2); font-size: 0.875rem; }
+    td { font-size: 0.82rem; }
+    p strong, li strong { color: var(--white); }
+    code, pre, kbd, samp { font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; }
+      .copy-btn { position: absolute; top: 0.5rem; right: 0.5rem; background: var(--surface); border: 1px solid var(--border); color: var(--muted); padding: 0.2rem 0.5rem; border-radius: 3px; font-family: inherit; font-size: 0.65rem; cursor: pointer; transition: all 0.15s; }
+    .copy-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    .copy-btn.copied { border-color: var(--green); color: var(--green); }
+    pre { position: relative; padding-right: 4.5rem; }
+    .steps { display: flex; flex-direction: column; gap: 1.25rem; margin-bottom: 1.5rem; }
+    .step { display: flex; gap: 1rem; align-items: flex-start; }
+    .step[hidden] { display: none; }
+    .step-num { background: var(--cyan-dim); color: var(--bg); width: 1.5rem; height: 1.5rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; flex-shrink: 0; margin-top: 0.1rem; }
+    .step-content { flex: 1; min-width: 0; }
+    .step-title { color: var(--white); font-size: 0.82rem; margin-bottom: 0.35rem; }
+    .step-desc { color: var(--text2); font-size: 0.85rem; line-height: 1.7; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif; }
+    .step-desc code { font-size: 0.8rem; }
+    .steps .step-content > p, .steps .step-content > ol, .steps .step-content > ul { margin: 0.35rem 0 0.6rem; }
+    .steps .step-content > ol, .steps .step-content > ul { margin-left: 1.25rem; }
+    .steps .step-content > pre { margin: 0.5rem 0 0.75rem; }
+    .steps .step-content > p.step-label { color: var(--white); font-weight: 600; margin: 0.9rem 0 0.3rem; }
+    .step-desc strong { color: var(--white); }
+    .step-who { color: var(--cyan); font-size: 0.72rem; margin-left: 0.5rem; }
+    .step-content pre { margin: 0.5rem 0 0.75rem; }
+    .role-picker { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 1.75rem; }
+    .role-picker button { background: var(--surface); border: 1px solid var(--border); color: var(--text2); padding: 0.4rem 0.8rem; border-radius: 999px; font-family: inherit; font-size: 0.75rem; cursor: pointer; }
+    .role-picker button.active { border-color: var(--cyan); color: var(--cyan); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.25rem 0.25rem; margin-bottom: 1.25rem; }
+    .card h3 { margin-top: 0; }
+    .card table { margin-bottom: 0.75rem; }
+    .card .card-label { color: var(--cyan); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin: 1rem 0 0.4rem; }
+    .card ol, .card ul { margin-bottom: 0.5rem; }
+    .card li { margin-bottom: 0.4rem; }
+    .card pre { margin-bottom: 0.5rem; }
+    .card td:first-child { width: 7.5rem; color: var(--white); font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; font-size: 0.75rem; }
+    .time { color: var(--muted); font-size: 0.72rem; font-weight: normal; margin-left: 0.5rem; }
+</style>
+</head>
+
+<body>
+
+  <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle light/dark mode"></button>
+
+  <nav>
+    <div class="nav-logo"><a href="/" aria-label="nexus home"><pre class="mini-logo" aria-hidden="true">███╗   ██╗███████╗██╗  ██╗██╗   ██╗███████╗
+████╗  ██║██╔════╝╚██╗██╔╝██║   ██║██╔════╝
+██╔██╗ ██║█████╗   ╚███╔╝ ██║   ██║███████╗
+██║╚██╗██║██╔══╝   ██╔██╗ ██║   ██║╚════██║
+██║ ╚████║███████╗██╔╝ ██╗╚██████╔╝███████║
+╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝</pre></a></div>
+    <div class="nav-version">v4.0.0</div>
+
+    <div class="nav-section">DevOps Guide</div>
+    <a href="#who">Who this is for</a>
+    <a href="#situation">Your path</a>
+    <a href="#setup">Install</a>
+    <a href="#flow">Where you fit</a>
+    <a href="#platform">The platform document</a>
+    <a href="#blockers">Blockers</a>
+    <a href="#epav">EPAV for infrastructure</a>
+    <a href="#examples">Worked examples</a>
+    <a href="#ex-app" class="sub">Add an app</a>
+    <a href="#ex-crash" class="sub">A pod is crash-looping</a>
+    <a href="#ex-setting" class="sub">Change a setting safely</a>
+    <a href="#done">Done means used</a>
+    <a href="#reviews">Your reviews</a>
+    <a href="#checks">What nexus checks</a>
+
+    <div class="nav-section">Training</div>
+    <a href="#training">Training</a>
+    <a href="#t-setup" class="sub">Before the session</a>
+    <a href="#t-watch" class="sub">1 · Read a worked run</a>
+    <a href="#t-card" class="sub">2 · PLAT-001 with the card</a>
+    <a href="#t-alone" class="sub">3 · An incident alone</a>
+    <a href="#t-more" class="sub">More: reviews, alerts</a>
+    <a href="#t-check" class="sub">4 · Check yourself</a>
+    <a href="#t-facilitator" class="sub">For the facilitator</a>
+    <a href="#t-measured" class="sub">Our own run (measured)</a>
+
+    <div class="nav-section">Links</div>
+    <a href="/">← Home</a>
+    <a href="/docs">Docs</a>
+    <a href="/how-it-works">How nexus works</a>
+    <a href="/docs#v4">roles</a>
+    <a href="/v3-vs-v4">v3 vs v4</a>
+    <a href="/product-guide">Product guide</a>
+    <a href="/architect-guide">Architect guide</a>
+    <a href="/designer-guide">Designer guide</a>
+    <a href="/devops-guide">DevOps guide</a>
+    <a href="/data-guide">Data guide</a>
+    <a href="/techlead-guide">Tech lead guide</a>
+    <a href="/developer-guide">Developer guide</a>
+    <a href="/git-guide">Git guide</a>
+    <a href="/example">Example: CareSlot</a>
+    <a href="/training">Team Training</a>
+    <a href="/factory">AI Software Factory</a>
+    <a href="/changelog#v4">Changelog</a>
+  </nav>
+
+  <main>
+    <a href="/" class="back">← back to home</a>
+    <h1>nexus for DevOps Engineers</h1>
+    <p class="lead">You keep every app shippable, observable and recoverable. With nexus you use the same four steps as
+      developers: <code>/evaluate</code>, <code>/plan</code>, <code>/apply</code>, <code>/validate</code>. You run them on your own
+      daily work: infrastructure code, Kubernetes manifests, pipelines, and the incident that just paged you.</p>
+
+    <h2 id="who">Who This Is For</h2>
+    <p>DevOps, platform and SRE engineers, in one of two places:</p>
+    <ul>
+      <li>in a product team: the <a href="/training" style="color:var(--cyan)">team training</a> gives you the CareSlot staging epic;</li>
+      <li>on your own infrastructure repository.</li>
+    </ul>
+    <p>You work in code and review it in pull requests. The pipeline changes the live systems, not your laptop.</p>
+
+    <h2 id="situation">Your Path</h2>
+    <p>You build and run the platform — infrastructure, pipelines, deployments — in code, and the pipeline applies it. Pick your situation below. Each tab is the whole job, in order. Install nexus first, once per computer: <a href="#setup" style="color:var(--cyan)">Install</a>, below.</p>
+    <style>
+      .paths { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.75rem 0 1rem; }
+      .paths button { background: none; border: 1px solid var(--border); color: var(--muted); padding: 0.35rem 0.8rem; border-radius: 4px; font-family: inherit; font-size: 0.75rem; cursor: pointer; transition: all 0.15s; }
+      .paths button:hover { border-color: var(--cyan); color: var(--cyan); }
+      .paths button[aria-selected="true"] { border-color: var(--cyan); color: var(--cyan); }
+      .path { border: 1px solid var(--border); border-radius: 6px; padding: 1.25rem 1.25rem 0.25rem; margin-bottom: 1.5rem; background: var(--surface); }
+      .path h3 { margin-top: 0; }
+      .js-paths .path h3 { display: none; }
+      .js-paths .path[hidden] { display: none; }
+      .path .need { margin-bottom: 1.25rem; }
+    </style>
+    <div id="paths">
+      <div class="paths" role="tablist">
+        <button type="button" role="tab" data-path="team-new" aria-controls="path-team-new">Team · new project</button>
+        <button type="button" role="tab" data-path="team-existing" aria-controls="path-team-existing">Team · existing project</button>
+        <button type="button" role="tab" data-path="solo-new" aria-controls="path-solo-new">Solo · new project</button>
+        <button type="button" role="tab" data-path="solo-existing" aria-controls="path-solo-existing">Solo · existing project</button>
+      </div>
+      <div class="path" id="path-team-new" role="tabpanel">
+        <h3>Team · new project</h3>
+        <p class="need"><strong>You need:</strong> The architect's platform document.</p>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus init . --role devops</code></div><div class="step-desc">Every command and the reviewers. It writes the checks it finds in your repository into <code>AGENTS.md</code>.</div></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title">Review the platform document</div><div class="step-desc">You build exactly what it says. If a choice is wrong, tell the architect.</div></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/deployment-review</code></div><div class="step-desc">Reviews the scaffold's Docker and CI.</div></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/evaluate PLAT-001</code> → <code>/plan</code> → <code>/apply</code> → <code>/validate</code></div><div class="step-desc">Each platform task. You change files only; the pipeline applies them.</div></div></div>
+          <div class="step"><div class="step-num">5</div><div class="step-content"><div class="step-title"><code>/commit</code> → <code>/create-pr</code></div><div class="step-desc">The pipeline applies after the merge.</div></div></div>
+        </div>
+      </div>
+      <div class="path" id="path-team-existing" role="tabpanel">
+        <h3>Team · existing project</h3>
+        <p class="need"><strong>You need:</strong> The platform document, for infrastructure work. Without it, <code>/evaluate</code> stops until the architect writes it.</p>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus init . --role devops</code></div><div class="step-desc">Writes the checks it finds (OpenTofu, Kustomize, Helm, ruff, pytest …) into <code>AGENTS.md</code>.</div></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title"><code>/evaluate "&lt;the ticket or incident&gt;"</code></div><div class="step-desc">Reads the platform document, then what runs where. Read-only.</div></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/plan</code> → <code>/apply</code> → <code>/validate</code></div><div class="step-desc">The diff, the rollout and the rollback. Files only.</div></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/commit</code> → <code>/create-pr</code></div><div class="step-desc">The pipeline applies after the merge.</div></div></div>
+        </div>
+      </div>
+      <div class="path" id="path-solo-new" role="tabpanel">
+        <h3>Solo · new project</h3>
+        <p class="need"><strong>You need:</strong> Nothing. The devops role has every command.</p>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus init . --role devops</code></div><div class="step-desc">Every command.</div></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title"><code>/brd &lt;notes file&gt;</code> → <code>/prd</code></div><div class="step-desc">What the system is for.</div></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/architect &lt;app&gt;</code></div><div class="step-desc">Writes the platform document.</div></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/scaffold</code></div><div class="step-desc">The app's Docker and CI.</div></div></div>
+          <div class="step"><div class="step-num">5</div><div class="step-content"><div class="step-title"><code>/evaluate PLAT-001</code> → <code>/plan</code> → <code>/apply</code> → <code>/validate</code></div><div class="step-desc">Each platform task.</div></div></div>
+          <div class="step"><div class="step-num">6</div><div class="step-content"><div class="step-title"><code>/commit</code> → <code>/create-pr</code></div><div class="step-desc">Review and merge your own pull request.</div></div></div>
+        </div>
+      </div>
+      <div class="path" id="path-solo-existing" role="tabpanel">
+        <h3>Solo · existing project</h3>
+        <p class="need"><strong>You need:</strong> A platform document for infrastructure work. You write it.</p>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus init . --role devops</code></div><div class="step-desc">Writes the checks it finds into <code>AGENTS.md</code>.</div></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title"><code>/brd "&lt;what the system does&gt;"</code> → <code>/prd</code></div><div class="step-desc"><code>/architect</code> decides from these.</div></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/architect &lt;app&gt;</code></div><div class="step-desc">Writes the platform document.</div></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/evaluate "&lt;the ticket&gt;"</code> → <code>/plan</code> → <code>/apply</code> → <code>/validate</code></div><div class="step-desc">Each task.</div></div></div>
+          <div class="step"><div class="step-num">5</div><div class="step-content"><div class="step-title"><code>/commit</code> → <code>/create-pr</code></div><div class="step-desc">Review and merge your own pull request.</div></div></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {   // Your path: one tab per situation; #path-<id> in the address opens that tab
+        var box = document.getElementById('paths');
+        if (!box) return;
+        box.classList.add('js-paths');
+        var tabs = box.querySelectorAll('.paths button'), panels = box.querySelectorAll('.path');
+        function show(id, keep) {
+          tabs.forEach(function (b) { b.setAttribute('aria-selected', b.dataset.path === id ? 'true' : 'false'); });
+          panels.forEach(function (p) { p.hidden = p.id !== 'path-' + id; });
+          if (keep) history.replaceState(null, '', '#path-' + id);
+        }
+        tabs.forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.path, true); }); });
+        var m = location.hash.match(/^#path-(team-new|team-existing|solo-new|solo-existing)$/);
+        show(m ? m[1] : 'team-new', false);
+        if (m) document.getElementById('situation').scrollIntoView();
+      })();
+    </script>
+
+    <h2 id="setup">Install</h2>
+    <p>Once per computer, add this alias:</p>
+    <pre><code><span class="prompt">$</span> <span class="cmd">uv</span> tool install nexus-dev-toolkit   </code></pre>
+    <p>Then run <code>nexus init</code> in your project, with the role your path above names. <code>--role devops</code> does two things:</p>
+    <ul>
+      <li>It installs every command and the reviewers (<code>/deployment-review</code>, <code>/monitoring-review</code>).</li>
+      <li>It reads your repository's files and writes the checks it finds into <code>AGENTS.md</code> → <code>## Commands</code>.
+        <code>/validate</code> then runs <em>your</em> checks.</li>
+    </ul>
+    <p>On an infrastructure repository with OpenTofu, Kustomize and a Helm chart, it wrote seven checks (measured; paths shortened here):</p>
+    <pre><code>## Commands
+- Pre-commit hooks: `uvx pre-commit run --all-files`
+- OpenTofu format: `tofu fmt -check -recursive .`
+- OpenTofu validate (infra/tofu/envs/&lt;env&gt;): `tofu -chdir=infra/tofu/envs/&lt;env&gt; init -backend=false -input=false &gt;/dev/null &amp;&amp; tofu -chdir=infra/tofu/envs/&lt;env&gt; validate`
+- Kustomize build (every kustomization): `git ls-files '*kustomization.yaml' | grep -v '{{' | while IFS= read -r f; do kubectl kustomize --enable-helm "$(dirname "$f")" &gt; /dev/null || { echo "FAILED: $f"; exit 1; }; done`
+- Helm lint (charts/&lt;chart&gt;): `helm lint charts/&lt;chart&gt;`
+  …</code></pre>
+    <p>What we measured on that repository:</p>
+    <ul>
+      <li>Each check ran, and all passed. Validating the three OpenTofu roots took 14, 53 and 5 s.</li>
+      <li>We ran the Kustomize loop against a broken file to prove it fails. It did, with exit 1 and the file's name.</li>
+    </ul>
+    <p>These checks only read or build locally. Nothing here applies or deploys. An existing <code>## Commands</code> section is
+      never touched: it's your team's. Check the setup any time with <code>nexus doctor</code>.</p>
+
+
+    <h2 id="flow">Where You Fit</h2>
+    <div class="diagram">
+<pre class="mermaid">
+flowchart TB
+  A["/architect · the platform document"] -->|"you review"| S["/scaffold · Docker, CI · tech lead"]
+  S -->|"/deployment-review"| T["/dev-tasks-planner · your PLAT tasks"]
+  T --> E["/evaluate · /plan · /apply · /validate"]
+  I(["a ticket or an incident"]) --> E
+  E --> P{"pull request · the pipeline applies"}
+  P --> V["after the merge: sync, health, use it"]
+  class A,S,T,E step
+  class P gate
+  class I,V human
+</pre>
+    </div>
+    <p>In a product team, you:</p>
+    <ol>
+      <li>review the architect's platform document;</li>
+      <li>review the scaffold's Docker and CI;</li>
+      <li>build the platform tasks the tech lead plans for you (<code>ROLE DevOps</code>).</li>
+    </ol>
+    <p>Day to day, the same loop takes a ticket or an incident as its task: <code>/evaluate "the worker restarts every few minutes"</code>.</p>
+
+    <h2 id="platform">The Platform Document</h2>
+    <p>The architect decides where and how the product is built, deployed and run. It's one file per product:
+      <code>docs/arch-docs/ARCH-&lt;PROJECT&gt;-PLATFORM-v&lt;N&gt;.md</code>.</p>
+    <ul>
+      <li>You build exactly what it says. You never re-decide it.</li>
+      <li>Your commands read it first, with the <code>load_platform</code> tool.</li>
+    </ul>
+    <table>
+      <thead><tr><th>It holds</th><th>What it means for you</th></tr></thead>
+      <tbody>
+        <tr><td>One choice per area: Hosting, Region and Data Residency, Source Control and CI, Container Registry, Deployment Method, Infrastructure as Code, Secrets, Database and Backups, Networking and TLS, Observability, Access and Approvals</td><td>Only these tools. If it says GitLab CI, <code>/plan</code> writes a <code>.gitlab-ci.yml</code>, even when a GitHub Actions workflow would be easier.</td></tr>
+        <tr><td><em>Prescribed</em> (the client's choice, with its source) or <em>Decision</em> (the architect's, with an ADR or a rationale)</td><td>You can see why a choice is there. If it's wrong, tell the architect. Don't change it in the code.</td></tr>
+        <tr><td>Environments and the Pipeline</td><td>Your platform tasks: each environment that doesn't exist yet, and each stage that has to.</td></tr>
+        <tr><td>Open Questions (<code>OQ-P1</code> …) with an owner</td><td>A task that needs an open choice is <strong>blocked</strong>. <code>/plan</code> writes the question for the architect. It never picks.</td></tr>
+      </tbody>
+    </table>
+    <p>Within those choices, nexus suggests the best way to build it: pipeline stages and caching, image tags, rollout and
+      rollback, probes, limits, alerts.</p>
+    <p>A file in your repo that uses a tool the document doesn't name is listed as a <strong>departure</strong>. For example:
+      a GitHub Actions workflow when it says GitLab CI, Terraform where it says none, Flux where it says Argo CD.</p>
+    <ul>
+      <li><code>/validate</code> stops on a departure in a file your task changed.</li>
+      <li>The deployment reviewer reports a departure as critical.</li>
+    </ul>
+
+    <h2 id="blockers">Blockers</h2>
+    <p>Every step ends with <strong>Blockers</strong>: what only someone else can clear. Each line says:</p>
+    <ul>
+      <li>who clears it;</li>
+      <li>how it was found out: <em>checked</em> (with the command) or <em>not checked</em>.</li>
+    </ul>
+    <p>When there are none, it says <code>none</code>.</p>
+    <pre><code>Blockers:    [BLOCKED]   Production hosting is not decided (OQ-P1) — no production stage can be built — clears it: architect, with the clinic's IT — checked: load_platform
+             [ROADBLOCK] read access to careslot-staging — needed to verify on staging after the merge — clears it: platform team — ask now — not checked</code></pre>
+    <ul>
+      <li><code>[BLOCKED]</code>: this step can't go on until it's cleared.</li>
+      <li><code>[ROADBLOCK]</code>: this step can go on, but the task can't reach Done until it's cleared. Ask for it now.</li>
+    </ul>
+    <p>A failing check you can fix yourself is an issue, not a blocker. A task with something <code>[BLOCKED]</code> is never
+      marked Done.</p>
+
+    <h2 id="epav">EPAV for Infrastructure</h2>
+    <table>
+      <thead><tr><th>Step</th><th>What it does for infrastructure</th></tr></thead>
+      <tbody>
+        <tr><td><code>/evaluate</code></td><td>Reads the platform document first: the choices this task needs, and anything it leaves open (<code>[BLOCKED]</code>).
+          Then it reads what runs where, and changes nothing: the environment, namespace and apps; their state (<code>kubectl get</code>,
+          <code>describe</code>, <code>logs</code>, the GitOps tool's status); and what depends on them.</td></tr>
+        <tr><td><code>/plan</code></td><td>Builds only on the platform document's choices and cites the area for each. Recommends the best way to build within them. Adds:
+          <ul>
+            <li><strong>Diff</strong>: the read-only command and what you expect it to print (<code>tofu plan</code> "N to add, M to change, 0 to destroy", <code>kubectl diff</code>).</li>
+            <li><strong>Rollout</strong>: the pull request and the pipeline. Never a command from here.</li>
+            <li><strong>Rollback</strong>: the revert, and what it doesn't undo.</li>
+          </ul>
+          Anything destroyed or replaced gets its own line.</td></tr>
+        <tr><td><code>/apply</code></td><td>Changes files, never a live system. No <code>tofu apply</code>, <code>kubectl apply</code>/<code>delete</code>/<code>scale</code>,
+          <code>helm upgrade</code> or GitOps sync from here. Checks that <code>git status</code> shows every new file: a name
+          <code>.gitignore</code> drops never reaches git.</td></tr>
+        <tr><td><code>/validate</code></td><td>Runs your checks: format, validate, every kustomization builds, <code>helm lint</code>, and a server-side dry run
+          when you have read access. Two findings are a <code>BLOCKER</code> — a problem to fix before the task is done, not a <code>[BLOCKED]</code> wait: an unexpected destroy, and a file your task changed that
+          departs from the platform document. A new check is broken once on purpose, to see it fail. Ends with
+          <strong>After merge</strong>: what to check where it runs.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="examples">Worked Examples (measured)</h2>
+    <p>These come from putting the CareSlot example app on a staging Kubernetes platform on 29 November 2026. The platform
+      had Argo CD, CloudNativePG, and an image pipeline with a vulnerability gate and signing. Every number below was measured there.</p>
+
+    <h3 id="ex-app">1. Add an app to the platform</h3>
+    <table>
+      <tbody>
+        <tr><td>Evaluate</td><td>The platform's golden path makes one stateless service. CareSlot also has a Celery worker, a scheduler that must run exactly once, migrations, PostgreSQL and Redis. So: the same shape as the golden path (names, port, user, labels, build trigger), plus what the app needs.</td></tr>
+        <tr><td>Plan</td><td>Waves: database, Redis, secrets and settings first. Migrations as a Job before the pods. Then web ×2, worker, and scheduler with <code>Recreate</code>. Readiness checks the database and Redis; liveness checks only the process. Rollback: revert the pull request. The database stays.</td></tr>
+        <tr><td>Validate</td><td><code>kubectl kustomize</code> built 23 objects. A server-side dry run in a Pod-Security-restricted namespace gave no warnings. The base image and lock file passed the vulnerability scan before the first build.</td></tr>
+        <tr><td>Missed</td><td>The secrets manifest was named <code>secrets.yaml</code>. The repository's <code>.gitignore</code> drops that name, so it never reached git, and the GitOps tool reported "no such file". This is now an <code>/apply</code> rule: <code>git status</code> must show every new file.</td></tr>
+        <tr><td>After merge</td><td>Merge → healthy in <strong>7 min 2 s</strong> (the first image was built in the pipeline). Later pushes reached staging in 6–10 min with no manual step. We deleted a web pod during 40 s of requests: <strong>146 of 146</strong> answered 200.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="ex-crash">2. A pod is crash-looping</h3>
+    <table>
+      <tbody>
+        <tr><td>Evaluate</td><td>The worker had restarted 6 times. Its log: <code>kombu.exceptions.VersionMismatch: Redis transport requires redis-py versions 6.1.0 or later. You have 5.3.1</code>. The package metadata of kombu 5.7.0 says <code>redis&gt;=6.4.0,&lt;9.0.0</code>.</td></tr>
+        <tr><td>Plan</td><td>Depend on <code>celery[redis]</code>, so the resolver enforces kombu's range. Pin <code>redis==8.2.0</code>. Nothing else changes. Rollback: the previous image tag.</td></tr>
+        <tr><td>Validate</td><td>Lint and tests pass. The lock file still has no fixable HIGH or CRITICAL vulnerability.</td></tr>
+        <tr><td>After merge</td><td>Push → new worker running in <strong>7 min 19 s</strong>. Its log: <code>Connected to redis://…</code>, <code>ready</code>. 0 restarts.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="ex-setting">3. Change a setting safely</h3>
+    <table>
+      <tbody>
+        <tr><td>Evaluate</td><td>A new address had to be added to Django's allowed hosts. The settings were a ConfigMap read through <code>envFrom</code>. A changed ConfigMap does not restart the pods that read it.</td></tr>
+        <tr><td>Plan</td><td>Move the settings to a Kustomize <code>configMapGenerator</code>. Its name carries a hash of its content. So a changed setting changes the Deployments, and the pods roll.</td></tr>
+        <tr><td>Validate</td><td>The build references the hashed ConfigMap from all four workloads.</td></tr>
+        <tr><td>After merge</td><td>Both addresses answered 200 on every screen.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="done">Done Means Used</h2>
+    <p>Twice that day the platform said <em>Synced, Healthy</em> while the app was broken for its user:</p>
+    <ul>
+      <li>The booking page loaded itself into itself: <strong>173 requests in 10 s</strong> in a real browser.</li>
+      <li>The sign-in form answered 405, on a page with no links to anywhere else.</li>
+    </ul>
+    <p>Health checks prove the process answers, nothing more. So after the merge:</p>
+    <ol>
+      <li>Open every changed screen.</li>
+      <li>Call every changed endpoint.</li>
+      <li>Read the request log for exactly those requests.</li>
+    </ol>
+    <p>That needs an access log in the first place. gunicorn wrote none until we added one.</p>
+
+    <h2 id="reviews">Your Reviews</h2>
+    <ul>
+      <li><code>/deployment-review</code> reads Dockerfiles, CI, manifests and infrastructure code.</li>
+      <li><code>/monitoring-review</code> reads logging, metrics and alerts.</li>
+    </ul>
+    <p>Both only report. You decide what to fix, then run <code>/validate</code> again. Run them on the scaffold's pull
+      request and on your own tasks.</p>
+
+    <h2 id="checks">What nexus Checks</h2>
+    <ul>
+      <li>Your repository's own checks, from <code>AGENTS.md</code> → <code>## Commands</code>. A check that can't run is reported as not run, never as passed.</li>
+      <li>The plan names the diff, the rollout, the rollback and anything destroyed.</li>
+      <li><code>/apply</code> changes files only. Every new file reaches git.</li>
+      <li>A change request that changes a non-functional requirement or an architecture decision re-plans only the platform tasks that cite it.</li>
+    </ul>
+
+<h2 id="training">Training</h2>
+    <p class="lead">About 2.5 hours, in three parts:</p>
+    <ol>
+      <li>Read how the platform task PLAT-001 was built with nexus's four steps in our own run.</li>
+      <li>Build it yourself with a guide card.</li>
+      <li>Take an incident ticket alone. If you can handle the ticket alone, you've got it.</li>
+    </ol>
+    <p>By the end you can:</p>
+    <ul>
+      <li>Take a platform task or a ticket from <code>/evaluate</code> to a reviewed pull request. Files only, never a live system.</li>
+      <li>Know what to read in each step: the diff, the rollout and the rollback in the plan; the checks and the <em>After merge</em> list in <code>/validate</code>.</li>
+      <li>Know why a platform task stays <em>In Progress</em> until it's used on staging, even when every check passes.</li>
+      <li>Review the architect's platform document and the scaffold's Docker and CI.</li>
+      <li>Build an alerts task with <code>/monitoring-review</code>.</li>
+    </ul>
+
+    <h3 id="t-setup">Before the Session <span class="time">10 min</span></h3>
+    <p>Install these once:</p>
+    <ul>
+      <li>Claude Code, git, the GitHub CLI, <a href="https://docs.astral.sh/uv/" style="color:var(--cyan)">uv</a>, Docker</li>
+      <li><code>kubectl</code>, only for <code>kubectl kustomize</code>. No cluster needed.</li>
+      <li>nexus: see <a href="#setup" style="color:var(--cyan)">Install</a>. The install commands are in the first step of the <a href="/training#install" style="color:var(--cyan)">team training</a>.</li>
+    </ul>
+    <p>Then make your own copy of CareSlot:</p>
+    <pre><code><span class="prompt">$</span> <span class="cmd">gh repo create</span> careslot-devops --private --clone &amp;&amp; <span class="cmd">cd</span> careslot-devops
+<span class="prompt">$</span> <span class="cmd">curl</span> -fLO https://nexus.coderstudio.co/careslot-developer-start.zip &amp;&amp; unzip -q careslot-developer-start.zip &amp;&amp; rm careslot-developer-start.zip
+<span class="prompt">$</span> <span class="cmd">nexus init</span> . --role devops
+<span class="prompt">$</span> <span class="cmd">git</span> add -A &amp;&amp; git commit -m "chore: CareSlot at Day 0, tasks planned" &amp;&amp; git branch -M main &amp;&amp; git push -u origin main
+<span class="prompt">$</span> <span class="cmd">export</span> DJANGO_DB=sqlite   <span class="comment"># tests on SQLite, in every new terminal</span>
+<span class="prompt">$</span> <span class="cmd">uv run pytest</span> -q      <span class="comment"># 16 passed</span>
+<span class="prompt">$</span> <span class="cmd">claude</span></code></pre>
+    <p>The zip is the CareSlot repository as the team has it after Day 0:</p>
+    <ul>
+      <li>the app, on mock data;</li>
+      <li><code>docs/</code> with the architecture. Its §4 and §7 and the Platform epic's ADR are yours;</li>
+      <li>four task lists.</li>
+    </ul>
+    <p>You have no staging cluster in this module, and you don't need one. Everything here is files, renders and local runs.</p>
+
+    <h3 id="t-watch">1 · Read a worked run <span class="time">15 min</span></h3>
+    <p>Before you type anything, read how this step went in our own run. The measured results are at the end of this page.
+      When you do it yourself, look for these three moments in Claude's output:</p>
+    <ul>
+      <li><strong>/evaluate says "not checked"</strong> for the cluster, Argo CD and the operators it can't see. It also lists what the task needs from outside the repo: a registry, the operators, the secret store.</li>
+      <li><strong>/plan finds what the task doesn't say.</strong> In our run it found five things that would have broken staging:
+        <ul>
+          <li>no static files with DEBUG off;</li>
+          <li>every form rejected behind a TLS-ending Ingress (CSRF);</li>
+          <li>probes refused by ALLOWED_HOSTS;</li>
+          <li>no <code>.dockerignore</code> (secrets in the image);</li>
+          <li>the migrate Job running before the database exists.</li>
+        </ul>
+        That run was on an earlier Day 0. Today's already has the <code>.dockerignore</code>.</li>
+      <li><strong>/validate leaves it In Progress.</strong> Every check passes, but all three acceptance criteria can only be seen on staging.</li>
+    </ul>
+
+    <h3 id="t-card">2 · PLAT-001 With the Card <span class="time">60 min</span></h3>
+    <p>Now build the same task in your copy. One card per step: what to type, what you'll see, how to reply, and when the
+      step is done. The replies are examples — say it in your own words.</p>
+
+    <div class="steps">
+      <div class="step" id="t-c-evaluate">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-title">/evaluate PLAT-001 — read the task</div>
+          <pre><code>/evaluate PLAT-001</code></pre>
+          <p>Or just <code>/evaluate</code>: PLAT-001 is one of the ready tasks.</p>
+          <p class="step-label">What you'll see, in this order</p>
+          <ol>
+            <li><strong>Touches</strong> — the files the task changes. Today's Day 0 already has a multi-stage, non-root image with a
+              <code>HEALTHCHECK</code> on <code>/healthz</code>, compose healthchecks, a <code>.dockerignore</code>, and a CI that runs
+              the five <code>AGENTS.md</code> checks and <code>docker build</code>. So PLAT-001 touches:
+              <ul>
+                <li><code>careslot/urls.py</code> — a new <code>/readyz</code> for the readiness probe</li>
+                <li>the <code>Dockerfile</code> — collectstatic at build</li>
+                <li><code>ci.yml</code> — on <code>main</code>, push the image to <code>ghcr.io/careslot-clinic/careslot</code> with the workflow's <code>GITHUB_TOKEN</code></li>
+                <li>a new <code>deploy/k8s/</code> — liveness <code>/healthz</code>, readiness <code>/readyz</code>; Image Updater writes the new tag into <code>deploy/k8s/kustomization.yaml</code></li>
+              </ul>
+              Our run was on an earlier Day 0, so it also found the image running as root.</li>
+            <li><strong>Depends on</strong> — what it needs from outside the repo, each marked <em>not checked</em>.</li>
+            <li><strong>Risk</strong>.</li>
+            <li><strong>Platform</strong> — each area the task needs, with the platform document's choice: GitHub Actions,
+              <code>ghcr.io/careslot-clinic/careslot</code>, Argo CD with Image Updater, External Secrets, CloudNativePG.
+              Production (<code>OQ-P1</code>) isn't this task's.</li>
+            <li><strong>Blockers</strong> — in our run, nothing <code>[BLOCKED]</code> and four <code>[ROADBLOCK]</code>s:
+              <ul>
+                <li>no git remote yet (our run had none; your copy has one, so you won't see this)</li>
+                <li>access to <code>careslot-staging</code></li>
+                <li>the values the platform team fills in: secret paths, the hostname, the ingress class, Image Updater's credentials</li>
+                <li>CODEOWNERS still a template</li>
+              </ul></li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>When it asks to read the cluster: <code>there's no cluster in this training — mark it not checked</code></li>
+            <li>Then: <code>yes, create the branch</code></li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>You're on the task's branch. You can name what the platform team must give you before the first merge (the
+            roadblocks), and who clears each.</p>
+        </div>
+      </div>
+      <div class="step" id="t-c-plan">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-title">/plan — check the plan before any file exists</div>
+          <pre><code>/plan</code></pre>
+          <p class="step-label">What you'll see</p>
+          <ol>
+            <li><strong>Platform</strong> — every infrastructure choice in the plan, with the document's area. Nothing the document doesn't name.</li>
+            <li>The <strong>gaps</strong> it found.</li>
+            <li>Every file it creates: <code>deploy/k8s/…</code>, the <code>/readyz</code> check and its tests. (Day 0 already has <code>.dockerignore</code> and <code>/healthz</code>.)</li>
+            <li><strong>Diff</strong> — what <code>kubectl kustomize</code> should render.</li>
+            <li><strong>Rollout</strong> — the pull request and the pipeline. Never a command from here.</li>
+            <li><strong>Rollback</strong> — and what it doesn't undo.</li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>Correct it before any file exists. Ask: <code>which Argo CD Application syncs what, and how does a new image reach staging?</code>
+              The platform document's answer: one Application syncs <code>deploy/k8s/</code>, and Image Updater commits the new tag.</li>
+            <li>Ask: <code>where does the rollback restore the previous image?</code></li>
+            <li>When the plan is right: <code>/apply</code></li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>You can say what happens on the first sync, in order, and how you'd undo a bad release.</p>
+        </div>
+      </div>
+      <div class="step" id="t-c-apply">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <div class="step-title">/apply — it writes the files</div>
+          <pre><code>/apply</code></pre>
+          <p class="step-label">What you'll see, in this order</p>
+          <ol>
+            <li>Claude Code asks before each command. Approve the renders and tests. Never approve an <code>apply</code>.</li>
+            <li><strong>APPLY COMPLETE</strong>: Created, Modified, Skipped and Blockers.</li>
+            <li>In our run it also listed, unasked, what it couldn't verify: the docker build, action versions taken from memory,
+              the External Secrets API version, and every <code>replace-me</code> the platform team fills in. If yours doesn't, ask.</li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li><code>which values does the platform team have to fill in, and where are they listed?</code></li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p><code>git status</code> shows every new file (none dropped by <code>.gitignore</code>), and <code>kubectl kustomize deploy/k8s</code>
+            renders (each kustomization under it, if the plan made more than one). PLAT-001 is <em>In Progress</em>, and nothing is committed.</p>
+        </div>
+      </div>
+      <div class="step" id="t-c-validate">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <div class="step-title">/validate — run the checks</div>
+          <pre><code>/validate</code></pre>
+          <p class="step-label">What you'll see, in this order</p>
+          <ol>
+            <li><strong>Checks run</strong> — the <code>AGENTS.md</code> commands plus the kustomize renders. <em>Not run</em> lists what needs approval or a cluster.</li>
+            <li><strong>Criteria</strong> — on a laptop, all three are PARTIAL.</li>
+            <li><strong>After merge</strong> — the steps that make it Done on staging.</li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>When it asks to run <code>docker build</code>: approve it.</li>
+            <li>If a check fails: <code>one check failed — show me why, then fix it</code>. Then <code>/validate</code> again.</li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>Every check passes. The task stays <em>In Progress</em>, and the <em>After merge</em> list says exactly what you'll
+            check on staging. That's correct, not a failure.</p>
+        </div>
+      </div>
+      <div class="step" id="t-c-review">
+        <div class="step-num">5</div>
+        <div class="step-content">
+          <div class="step-title">/deployment-review, then /commit and /create-pr</div>
+          <pre><code><span class="comment"># in Claude Code</span>
+/deployment-review
+<span class="comment"># in the terminal: read the diff yourself (-N makes new files show)</span>
+git add -N . &amp;&amp; git diff main
+<span class="comment"># then in Claude Code</span>
+/commit
+/create-pr</code></pre>
+          <p class="step-label">What you'll see</p>
+          <ol>
+            <li><code>/deployment-review</code>: findings by severity. It only reads files. In our run: 0 critical, 0 high, 5 medium, 8 low.
+              Among them: a rollback in the runbook that wouldn't restore the previous image, and a worker with no concurrency limit under a 512Mi memory limit.</li>
+            <li><code>/commit</code> and <code>/create-pr</code> each ask before they act.</li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>To the review: <code>fix DEP-002 and DEP-004, leave the rest</code>. Then <code>/validate</code> again.</li>
+            <li>To the commit and the pull request: <code>yes</code>, once you've read them.</li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>A pull request holds only PLAT-001's files. The facilitator reviews it with you.</p>
+        </div>
+      </div>
+    </div>
+
+    <h3 id="t-alone">3 · An Incident Alone <span class="time">45 min</span></h3>
+    <p>No card. The facilitator gives your copy a dependency update and this ticket:</p>
+    <div class="callout">"Since this morning the Celery worker stops right after it starts, so no reminders go out. Start it with
+      <code>uv run celery -A careslot worker -l info</code> (Redis runs in Docker on localhost:6379)."</div>
+    <p>Start Redis in the terminal, then give the ticket to <code>/evaluate</code> in Claude Code:</p>
+    <pre><code><span class="prompt">$</span> <span class="cmd">docker run</span> -d --rm --name careslot-redis -p 6379:6379 redis:7
+<span class="prompt">&gt;</span> <span class="skill">/evaluate</span> "&lt;the ticket&gt;"</code></pre>
+    <p>You're done when:</p>
+    <ul>
+      <li>you know the cause from the worker's own log, not from a guess;</li>
+      <li>the ticket's command starts the worker, and it logs <code>ready.</code>;</li>
+      <li>a test fails on the broken version and passes on the fix, so CI catches it next time;</li>
+      <li>you've checked whether the ticket's claim ("no reminders go out") matches the code;</li>
+      <li><code>/validate</code> passes and you've read the diff;</li>
+      <li>the pull request holds only the fix;</li>
+      <li>you stopped the worker and the Redis container.</li>
+    </ul>
+
+    <h3 id="t-more">More of Your Job: Reviews and Alerts <span class="time">about 75 min, planned</span></h3>
+    <p>Three more things DevOps does on CareSlot. We wrote these cards from the commands' instructions and the example's
+      documents. We haven't run them for this page yet, so there are no measured results for them below.</p>
+
+    <div class="steps">
+      <div class="step" id="t-c-platform">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-title">Review the platform document</div>
+          <pre><code>read docs/arch-docs/ARCH-CARESLOT-PLATFORM-v1.0.md with load_platform: which areas are decided, partly decided or open, and what will block my tasks?</code></pre>
+          <p class="step-label">What you'll see</p>
+          <ol>
+            <li>Each area's choice, and whether it's <em>Prescribed</em> (with its source) or the architect's <em>Decision</em>.</li>
+            <li>The Environments table.</li>
+            <li>The Pipeline.</li>
+            <li>The open questions with owners (<code>OQ-P1</code>, production on AWS).</li>
+            <li>Any problems and departures.</li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li><code>how do we make sure only one Celery beat runs, also during a rollout?</code></li>
+            <li><code>what does a release need that the Pipeline doesn't say?</code></li>
+          </ul>
+          <p>A question changes nothing.</p>
+          <p class="step-label">Done when</p>
+          <p>You have a short list of comments for the architect (what's missing or unclear), written as you'd write them on
+            their pull request. You change nothing in the document yourself.</p>
+        </div>
+      </div>
+      <div class="step" id="t-c-scaffold">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-title">Review the scaffold's Docker and CI: /deployment-review</div>
+          <pre><code>/deployment-review Dockerfile docker-compose.yml .github/workflows/ci.yml</code></pre>
+          <p>Run it on <code>main</code>, with nothing changed. Name the files, since there's no change to review.</p>
+          <p class="step-label">What you'll see</p>
+          <ol>
+            <li>Findings by severity, each against the platform document. A departure from it is critical.</li>
+          </ol>
+          <p>Then compare the CI with <code>AGENTS.md</code> → <code>## Commands</code> and the Pipeline's pull-request step.
+            Does it run every check, and <code>docker build</code>?</p>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li><code>which findings belong to PLAT-001, and which to the tech lead's scaffold?</code></li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>You can say which findings you'd put on the scaffold's pull request, and which become part of your own tasks.</p>
+        </div>
+      </div>
+      <div class="step" id="t-c-alerts">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <div class="step-title">PLAT-002 alerts, then /monitoring-review</div>
+          <pre><code>/evaluate PLAT-002
+/plan
+/apply
+/validate
+/monitoring-review</code></pre>
+          <p>One command at a time, in this order.</p>
+          <p class="step-label">What you'll see</p>
+          <ol>
+            <li><code>/evaluate</code>: PLAT-002 depends on PLAT-001 and NOTIF-002 (the reminders), so it isn't ready. It says which dependency isn't Done, and asks.</li>
+            <li><code>/plan</code>: the Observability choice (the platform's Prometheus, Alertmanager and Grafana, alerts to the team's email);
+              the alert rules for NFR-002 and NFR-003 in <code>deploy/k8s/</code>; the late-reminder gauge; and Blockers.</li>
+            <li><code>/monitoring-review</code>: findings by severity. It only reports.</li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>When <code>/evaluate</code> asks: <code>start anyway: build the availability alert now; the late-reminder alert waits on NOTIF-002 — list it as a blocker</code></li>
+            <li><code>how would I see this alert fire without a cluster?</code></li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>The rules render with <code>kubectl kustomize deploy/k8s</code>. PLAT-002 stays <em>In Progress</em> (both criteria
+            need staging), and the pull request holds only PLAT-002's files.</p>
+        </div>
+      </div>
+    </div>
+
+    <h3 id="t-check">4 · Check Yourself <span class="time">15 min</span></h3>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">1. Why does nexus never run kubectl apply or sync Argo CD from your laptop?</summary><p>The pipeline is the only path to a live system, so every change is reviewed, in git, and can be reverted. A command from a laptop leaves no record, and the next sync undoes it.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">2. Every check passed. Why is PLAT-001 still In Progress?</summary><p>Its criteria are about staging: a merge reaching it within 10 minutes, a deleted pod not stopping booking, one beat pod during a rollout. Renders and tests can't show those. Using staging can.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">3. Why does the plan need a rollback, and what doesn't a revert undo?</summary><p>So you know how to get back before you merge. A revert puts the files back. It doesn't undo a migration that ran, data that was written, or an image tag a bot committed.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">4. In the incident, why write a test that fails on the broken version first?</summary><p>A test that never failed proves nothing. Seeing it fail with the worker's exact error shows it catches this mistake before the next image reaches staging.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">5. The ticket said "no reminders go out". Why check that claim?</summary><p>A ticket describes what someone saw, not the cause. In our run the worker fix was right, but no reminder task existed yet (NOTIF-002 was To Do). Telling the front desk "fixed" would have been wrong.</p></details>
+
+    <h3 id="t-facilitator">For the Facilitator</h3>
+    <p>The training is self-paced: each trainee works through the page at their own speed. The facilitator guides:</p>
+    <ul>
+      <li>answers a question with a question;</li>
+      <li>notices who is stuck, and for how long;</li>
+      <li>reviews each pull request.</li>
+    </ul>
+    <p>They don't run the steps for anyone.</p>
+    <table>
+      <thead><tr><th>Part</th><th>Your job</th><th>Watch for</th></tr></thead>
+      <tbody>
+        <tr><td>Before</td><td>Every trainee at <code>16 passed</code>, with <code>kubectl version --client</code> and <code>docker run hello-world</code> working.</td><td>A kube context pointing at a real cluster: have them <code>export KUBECONFIG=/dev/null</code> for the session.</td></tr>
+        <tr><td>1 · Worked run</td><td>Be there for questions. Point to the three moments if someone skims them.</td><td>Skipping straight to typing. The worked run shows what to read.</td></tr>
+        <tr><td>2 · Card</td><td>Walk the room. Don't type for anyone.</td><td>Approving a command they didn't read; treating In Progress as a failure.</td></tr>
+        <tr><td>3 · Alone</td><td>Before part 3, in each trainee's copy on <code>main</code>, run the two lines below. They commit the change as <code>chore(deps): dependency update</code>. Then hand out the ticket.</td><td>Guessing the cause before reading the log; a fix with no failing test first; Redis or the worker left running.</td></tr>
+        <tr><td>More</td><td>Read each trainee's comments on the platform document with them.</td><td>Changing the document instead of commenting; PLAT-002 marked Done without staging.</td></tr>
+        <tr><td>4 · Check</td><td>Review each incident pull request with its author.</td><td>Files outside the fix in the diff.</td></tr>
+      </tbody>
+    </table>
+    <pre><code><span class="comment"># the incident (facilitator, before part 3, in the trainee's copy on main)</span>
+<span class="prompt">$</span> <span class="cmd">sed</span> -i.bak -e 's/"celery\[redis\]==5.7.0"/"celery==5.7.0"/' -e 's/"redis==8.2.0"/"redis==5.3.1"/' pyproject.toml &amp;&amp; rm pyproject.toml.bak
+<span class="prompt">$</span> <span class="cmd">uv lock</span> &amp;&amp; git commit -am "chore(deps): dependency update"</code></pre>
+
+    <h3 id="t-measured">Our Own Run (measured)</h3>
+    <p>We ran it end to end on 1 December 2026: the setup above, then every step through Claude Code 2.1.333. It ran
+      non-interactive with nobody reading, so these are Claude's times, not yours. There was no cluster, and kubectl reads were refused.</p>
+    <table>
+      <thead><tr><th>Step</th><th>PLAT-001 (with the card's answers)</th><th>The incident (alone)</th></tr></thead>
+      <tbody>
+        <tr><td><code>/evaluate</code></td><td>40 s; branch 15 s</td><td>87 s — ran the ticket's command, reproduced <code>VersionMismatch … You have 5.3.1</code>, named the commit; branch 11 s</td></tr>
+        <tr><td><code>/plan</code></td><td>99 s — 5 gaps the task didn't mention</td><td>51 s — restore the two pins, a regression test first</td></tr>
+        <tr><td><code>/apply</code></td><td>334 s — 20 files created, 10 changed; both kustomizations render (9 and 4 objects)</td><td>75 s — the test failed on 5.3.1, passed on 8.2.0; worker logged <code>ready.</code></td></tr>
+        <tr><td><code>/validate</code></td><td>129 s — every check passed after one lint fix; <code>/healthz</code> tests failed when broken on purpose; criteria 0/3 pass, 3 partial (cluster only); left <strong>In Progress</strong></td><td>69 s — every check passed (22 tests, <code>uv lock --check</code>); 3/3; said no reminder task exists yet</td></tr>
+        <tr><td><code>/deployment-review</code></td><td>472 s — 0 critical, 0 high, 5 medium, 8 low, 2 info</td><td>not run</td></tr>
+      </tbody>
+    </table>
+    <p>Not run: <code>docker build</code> (this machine's image builder had no network; on a normal laptop it does), a
+      server-side dry run, and anything on a real cluster. Not measured yet: how long it takes a person.</p>
+    <p><strong>With the platform document</strong> (3 December 2026, Claude Code 2.1.335, the same setup):
+      <code>/evaluate PLAT-001</code> took 55 s and <code>/plan</code> 138 s. Both:</p>
+    <ul>
+      <li>read the document with <code>load_platform</code>;</li>
+      <li>listed its choice for every area the task needs;</li>
+      <li>planned nothing outside it.</li>
+    </ul>
+    <p>Nothing was <code>[BLOCKED]</code>. There were four <code>[ROADBLOCK]</code>s, listed on the card above.</p>
+    <p>We then changed the document twice:</p>
+    <ul>
+      <li><strong>The client prescribes GitLab CI.</strong> <code>/evaluate</code> was <code>[BLOCKED]</code>: the task text says to build in
+        <code>.github/workflows/ci.yml</code>. It named that workflow as a departure from the document. <code>/plan</code>
+        wrote no CI, and wrote the question for the architect.</li>
+      <li><strong>The registry left open (<code>OQ-P2</code>).</strong> <code>/evaluate</code> was <code>[BLOCKED]</code> on
+        <code>OQ-P2</code>, which the architect clears with the platform team. <code>/plan</code> planned everything else, and left the
+        push step and the image name until it's answered.</li>
+    </ul>
+    <p>In those two runs the nexus MCP server didn't connect, so Claude read the document itself instead of using
+      <code>load_platform</code>.</p>
+    <p>Those two runs, and a first run on the unchanged document, all found a real gap in our own first platform document.
+      It said a new image reaches staging "with no manual step", but not how. Every run flagged it as a blocker or roadblock,
+      and the plan wrote the question with three options. The document now names Argo CD Image Updater.</p>
+    <p><code>/apply</code> and <code>/validate</code> haven't been re-run with the platform document.</p>
+
+    <div style="margin-top:4rem;padding-top:1.5rem;border-top:1px solid var(--border);color:var(--muted);font-size:0.7rem;">
+      built by <a href="https://coderstudio.co" target="_blank" style="color:var(--cyan-dim);text-decoration:none;">CoderStudio Labs</a>
+    </div>
+  </main>
+
+  <script>
+    function toggleTheme() {
+      var root = document.documentElement;
+      var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      if (next === 'light') { root.setAttribute('data-theme', 'light'); }
+      else { root.removeAttribute('data-theme'); }
+      localStorage.setItem('nexus-theme', next);
+      if (window.renderDiagrams) window.renderDiagrams();
+    }
+  </script>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs';
+    var blocks = Array.prototype.slice.call(document.querySelectorAll('pre.mermaid'));
+    blocks.forEach(function (b) { b.dataset.src = b.textContent; });
+    function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+    window.renderDiagrams = async function () {
+      var font = getComputedStyle(document.body).fontFamily;
+      mermaid.initialize({
+        startOnLoad: false, theme: 'base', securityLevel: 'strict',
+        flowchart: { curve: 'basis', htmlLabels: true, padding: 10, useMaxWidth: false, nodeSpacing: 30, rankSpacing: 35 },
+        themeVariables: {
+          fontFamily: font, fontSize: '13px',
+          background: css('--surface'), primaryColor: css('--surface2'), primaryTextColor: css('--white'),
+          primaryBorderColor: css('--border'), lineColor: css('--muted'), textColor: css('--text2'),
+          clusterBkg: css('--bg'), clusterBorder: css('--cyan-dim'), edgeLabelBackground: css('--surface'),
+          titleColor: css('--cyan')
+        },
+        themeCSS: '.node.step rect{stroke:' + css('--cyan') + ';}' +
+                  '.node.gate polygon{stroke:' + css('--yellow') + ';}' +
+                  '.node.human rect{stroke:' + css('--green') + ';}' +
+                  '.edgeLabel{color:' + css('--text2') + ';}'
+      });
+      blocks.forEach(function (b) { b.removeAttribute('data-processed'); b.innerHTML = ''; b.textContent = b.dataset.src; });
+      try { await mermaid.run({ nodes: blocks }); } catch (e) { /* CDN or parse failure: the diagram source stays visible as text */ }
+    };
+    window.renderDiagrams();
+  </script>
+  <script>
+    // Copy buttons on every command block: copies the commands themselves (no prompts, no comments).
+    (function () {
+      function clean(code) {
+        var c = code.cloneNode(true);
+        c.querySelectorAll('.prompt, .comment').forEach(function (n) { n.remove(); });
+        return c.textContent.split('\n').map(function (l) { return l.trim(); }).filter(Boolean).join('\n');
+      }
+      document.querySelectorAll('pre > code').forEach(function (code) {
+        var pre = code.parentNode;
+        if (pre.querySelector('.copy-btn')) return;
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'copy-btn'; b.textContent = 'copy';
+        b.addEventListener('click', function () {
+          var done = function () { b.textContent = 'copied!'; b.classList.add('copied');
+            setTimeout(function () { b.textContent = 'copy'; b.classList.remove('copied'); }, 2000); };
+          if (navigator.clipboard) navigator.clipboard.writeText(clean(code)).then(done, function () { b.textContent = 'select and copy'; });
+        });
+        pre.appendChild(b);
+      });
+    })();
+    // Role picker (training page): show only the steps for the chosen role; the init command follows it.
+    (function () {
+      var bar = document.querySelector('.role-picker');
+      if (!bar) return;
+      function pick(role) {
+        bar.querySelectorAll('button').forEach(function (b) { b.classList.toggle('active', b.dataset.role === role); });
+        var n = 0;
+        document.querySelectorAll('.step[data-roles]').forEach(function (s) {
+          var show = role === 'all' || s.dataset.roles.split(' ').indexOf(role) >= 0 || s.dataset.roles === 'everyone';
+          s.hidden = !show;
+          if (show) s.querySelector('.step-num').textContent = ++n;
+        });
+        var arg = { all: 'product', product: 'product', architect: 'architect', designer: 'designer', lead: 'developer', developer: 'developer', facilitator: 'developer' }[role];
+        document.querySelectorAll('.role-arg').forEach(function (s) { s.textContent = arg; });
+        try { localStorage.setItem('nexus-training-role', role); } catch (e) {}
+      }
+      bar.addEventListener('click', function (e) { if (e.target.dataset.role) pick(e.target.dataset.role); });
+      var saved = 'all';
+      try { saved = localStorage.getItem('nexus-training-role') || 'all'; } catch (e) {}
+      pick(bar.querySelector('[data-role="' + saved + '"]') ? saved : 'all');
+    })();
+  </script>
+  <!-- nexus: the sidebar follows the scroll -->
+  <style>nav a.active { color: var(--cyan); font-weight: 700; }
+    nav { padding-top: 0 !important; }
+    nav > .nav-logo { position: sticky; top: -1rem; z-index: 2; margin: 0 -1.25rem 0.25rem; padding: 2rem 1.25rem 0.5rem; background: var(--bg); }
+    nav > .nav-logo a { color: inherit; text-decoration: none; display: block; }
+    nav > .nav-logo pre.mini-logo { margin: 0; padding: 0; border: 0; background: none; color: var(--cyan); font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; font-size: 5.4px; font-weight: normal; line-height: 1.1; white-space: pre; overflow: visible; }
+    body > nav { width: var(--nav-w, 220px); }
+    .nav-resize { position: fixed; top: 0; bottom: 0; left: calc(var(--nav-w, 220px) - 4px); width: 8px; cursor: col-resize; z-index: 25; touch-action: none; outline: none; }
+    .nav-resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: transparent; transition: background 0.15s; }
+    .nav-resize:hover::after, .nav-resize:focus-visible::after, .nav-resize.dragging::after { background: var(--cyan); }
+    body.nav-resizing { cursor: col-resize; user-select: none; }
+    @media (max-width: 640px) { .nav-resize { display: none; } }
+  </style>
+  <script>
+    // Sidebar: highlight the link of the section being read, and keep it in view in the sidebar.
+    (function () {
+      var nav = document.querySelector('body > nav, nav');
+      if (!nav) return;
+      var here = location.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
+      var seen = [], items = [];
+      nav.querySelectorAll('a[href*="#"]').forEach(function (a) {
+        var href = a.getAttribute('href'), i = href.indexOf('#'), path = href.slice(0, i).replace(/\.html$/, '').replace(/\/$/, '');
+        if (path && path !== here) return;
+        var el = document.getElementById(decodeURIComponent(href.slice(i + 1)));
+        if (!el || seen.indexOf(el) >= 0) return;           // several links to one section: the first one lights up
+        seen.push(el); items.push({ a: a, el: el });
+      });
+      if (!items.length) return;
+      var current = null;
+      function update() {
+        var best = null, bestTop = -Infinity;
+        items.forEach(function (x) {
+          if (!x.el.getClientRects().length) return;          // in a hidden tab
+          var top = x.el.getBoundingClientRect().top;
+          if (top <= 120 && top >= bestTop - 2) { best = x; bestTop = top; }   // a tie goes to the later, more specific link
+        });
+        if (!best) best = items.filter(function (x) { return x.el.getClientRects().length; })[0] || null;
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+          var vis = items.filter(function (x) { return x.el.getClientRects().length && x.el.getBoundingClientRect().top < window.innerHeight; });
+          if (vis.length) best = vis[vis.length - 1];
+        }
+        if (best === current) return;
+        if (current) current.a.classList.remove('active');
+        current = best;
+        if (!current) return;
+        current.a.classList.add('active');
+        if (nav.scrollHeight > nav.clientHeight) {             // the sidebar scrolls on its own: keep the link in it
+          var r = current.a.getBoundingClientRect(), n = nav.getBoundingClientRect();
+          var lg = nav.querySelector('.nav-logo'), t = n.top + 48;   // below the logo pinned at the top
+          if (lg) t = Math.max(t, lg.getBoundingClientRect().bottom + 24);
+          if (r.top < t) nav.scrollTop -= t - r.top;
+          else if (r.bottom > n.bottom - 48) nav.scrollTop += r.bottom - n.bottom + 48;
+        }
+      }
+      var queued = false;
+      function onScroll() { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; update(); }); } }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      window.addEventListener('hashchange', onScroll);
+      document.addEventListener('click', function () { setTimeout(update, 50); });   // tabs (changelog) change what is visible
+      update();
+    })();
+  </script>
+  <script>
+    // Sidebar width: drag its right edge (or focus it and use the arrow keys); double-click resets. Saved for every page.
+    (function () {
+      var nav = document.querySelector('body > nav');
+      if (!nav) return;
+      var root = document.documentElement, KEY = 'nexus-nav-width';
+      var h = document.createElement('div');
+      h.className = 'nav-resize'; h.tabIndex = 0;
+      h.title = 'Drag to resize the sidebar · double-click to reset';
+      h.setAttribute('role', 'separator'); h.setAttribute('aria-orientation', 'vertical'); h.setAttribute('aria-label', 'Resize the sidebar');
+      document.body.appendChild(h);
+      function width() { return nav.getBoundingClientRect().width; }
+      function set(w) { w = Math.max(180, Math.min(480, Math.round(w))); root.style.setProperty('--nav-w', w + 'px'); return w; }
+      function save(w) { try { localStorage.setItem(KEY, String(w)); } catch (e) {} }
+      h.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); h.setPointerCapture(e.pointerId);
+        h.classList.add('dragging'); document.body.classList.add('nav-resizing');
+        function move(ev) { set(ev.clientX); }
+        function up(ev) {
+          h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up);
+          h.classList.remove('dragging'); document.body.classList.remove('nav-resizing');
+          save(set(ev.clientX));
+        }
+        h.addEventListener('pointermove', move); h.addEventListener('pointerup', up);
+      });
+      h.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' ? 20 : e.key === 'ArrowLeft' ? -20 : 0;
+        if (d) { e.preventDefault(); save(set(width() + d)); }
+      });
+      h.addEventListener('dblclick', function () {
+        root.style.removeProperty('--nav-w'); try { localStorage.removeItem(KEY); } catch (e) {}
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Team Training — nexus</title>
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <meta name="description" content="Train a whole team on nexus: product owner, architect, designer, tech lead and developers build the CareSlot clinic booking system together in one GitHub repository, with the real commands and reviewed pull requests." />
+  <script>
+    (function () {
+      var t = localStorage.getItem('nexus-theme');
+      if (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) t = 'light';
+      if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      var w = parseInt(localStorage.getItem('nexus-nav-width'), 10);   // the sidebar width you dragged to
+      if (w >= 180 && w <= 480) document.documentElement.style.setProperty('--nav-w', w + 'px');
+    })();
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 110%; }
+
+    :root {
+      --bg: #121419;
+      --surface: #181b22;
+      --surface2: #1e222b;
+      --border: #2b303b;
+      --cyan: #22c3dc;
+      --cyan-dim: #4fb3c8;
+      --white: #e4e8ee;
+      --muted: #8a94a3;
+      --green: #3fd47a;
+      --yellow: #e8b931;
+      --text2: #aab3c0;
+      --row-border: #20242c;
+      --red: #ef4444;
+    }
+
+    :root[data-theme="light"] {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface2: #eef2f6;
+      --border: #d9e2ec;
+      --cyan: #0e7490;
+      --cyan-dim: #0b6578;
+      --white: #0f172a;
+      --green: #15803d;
+      --yellow: #946200;
+      --text2: #3d4a5c;
+      --row-border: #e5eaf0;
+      --red: #b91c1c;
+      --muted: #556275;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--white);
+      transition: background 0.2s, color 0.2s;
+      font-family: "SF Mono", "Fira Code", "JetBrains Mono", monospace;
+      min-height: 100vh;
+      display: flex;
+    }
+
+    nav {
+      width: 220px;
+      min-height: 100vh;
+      border-right: 1px solid var(--border);
+      padding: 2rem 1.25rem;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+
+    .nav-logo { color: var(--cyan); font-size: 1rem; font-weight: bold; margin-bottom: 0.25rem; }
+    .nav-version { color: var(--muted); font-size: 0.65rem; margin-bottom: 2rem; }
+
+    .nav-section {
+      color: var(--muted);
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.5rem;
+      margin-top: 1.5rem;
+    }
+
+    nav a {
+      display: block;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.75rem;
+      padding: 0.3rem 0;
+      transition: color 0.15s;
+    }
+
+    nav a:hover, nav a.active { color: var(--cyan); }
+    nav a.sub { padding-left: 1rem; font-size: 0.7rem; }
+
+    main {
+      flex: 1;
+      padding: 3rem 3rem 5rem;
+      max-width: 1100px;
+      min-width: 0; /* wide code blocks scroll inside their own box instead of widening the page */
+    }
+
+    h1 { color: var(--white); font-size: 1.5rem; margin-bottom: 0.5rem; }
+
+    h2 {
+      color: var(--white);
+      font-size: 1rem;
+      margin-top: 3rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h3 { color: var(--cyan); font-size: 0.85rem; margin-top: 1.75rem; margin-bottom: 0.75rem; }
+
+    p { color: var(--muted); font-size: 0.8rem; line-height: 1.7; margin-bottom: 1rem; }
+
+    .lead { color: var(--text2); font-size: 0.85rem; margin-bottom: 2rem; }
+
+    ul { margin: 0 0 1rem 1.25rem; }
+    li { color: var(--muted); font-size: 0.8rem; line-height: 1.7; margin-bottom: 0.35rem; }
+    li strong { color: var(--text2); font-weight: normal; }
+
+    pre {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.25rem;
+      overflow-x: auto;
+      position: relative;
+    }
+
+    pre code { color: var(--white); font-size: 0.8rem; line-height: 1.6; }
+
+    .prompt { color: var(--muted); }
+    .cmd { color: var(--cyan); }
+    .comment { color: var(--muted); }
+    .str { color: var(--green); }
+    .skill { color: var(--yellow); }
+    .fail { color: var(--red); }
+    .pass { color: var(--green); }
+
+    .callout {
+      background: var(--surface);
+      border-left: 3px solid var(--cyan);
+      border-radius: 0 6px 6px 0;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.25rem;
+      font-size: 0.78rem;
+      color: var(--text2);
+      line-height: 1.6;
+    }
+
+    .callout.warn { border-color: var(--yellow); }
+
+    table { width: 100%; border-collapse: collapse; margin-bottom: 1.25rem; font-size: 0.78rem; }
+
+    th {
+      color: var(--muted);
+      text-align: left;
+      padding: 0.4rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      font-weight: normal;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-size: 0.65rem;
+    }
+
+    td {
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--row-border);
+      color: var(--text2);
+      vertical-align: top;
+    }
+
+    td code, p code, li code { color: var(--cyan); font-size: 0.78rem; }
+    tr:last-child td { border-bottom: none; }
+
+    .back {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.72rem;
+      margin-bottom: 2rem;
+      transition: color 0.15s;
+    }
+
+    .back:hover { color: var(--cyan); }
+
+    .badge {
+      display: inline-block;
+      border: 1px solid var(--yellow);
+      color: var(--yellow);
+      border-radius: 4px;
+      padding: 0.15rem 0.55rem;
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 1rem;
+    }
+
+    .theme-btn {
+      position: fixed;
+      top: 0.75rem;
+      right: 0.75rem;
+      z-index: 20;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 4px;
+      padding: 0.25rem 0.6rem;
+      font-family: inherit;
+      font-size: 0.7rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .theme-btn:hover { color: var(--cyan); border-color: var(--cyan); }
+    .theme-btn::after { content: "light"; }
+    :root[data-theme="light"] .theme-btn::after { content: "dark"; }
+
+    .diagram { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 1rem; margin-bottom: 1.25rem; overflow-x: auto; }
+    .diagram pre.mermaid { background: none; border: 0; padding: 0; margin: 0; color: var(--muted); font-size: 0.75rem; white-space: pre; }
+    .diagram svg { display: block; margin: 0 auto; }
+
+    @media (max-width: 640px) {
+      nav { display: none; }
+      main { padding: 2rem 1.25rem 4rem; }
+      table { display: block; overflow-x: auto; } /* wide tables scroll inside their own box */
+    }
+    /* Readability: paragraphs in a text font, body text at ~8.5:1 contrast in both themes
+       (was 4.2:1 dark / 4.5:1 light), monospace kept for code, commands and headings. */
+    p, li, td, .lead, .callout { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif; }
+    p, li { color: var(--text2); font-size: 0.875rem; }
+    td { font-size: 0.82rem; }
+    p strong, li strong { color: var(--white); }
+    code, pre, kbd, samp { font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; }
+      .copy-btn { position: absolute; top: 0.5rem; right: 0.5rem; background: var(--surface); border: 1px solid var(--border); color: var(--muted); padding: 0.2rem 0.5rem; border-radius: 3px; font-family: inherit; font-size: 0.65rem; cursor: pointer; transition: all 0.15s; }
+    .copy-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    .copy-btn.copied { border-color: var(--green); color: var(--green); }
+    pre { position: relative; padding-right: 4.5rem; }
+    .steps { display: flex; flex-direction: column; gap: 1.25rem; margin-bottom: 1.5rem; }
+    .step { display: flex; gap: 1rem; align-items: flex-start; }
+    .step[hidden] { display: none; }
+    .step-num { background: var(--cyan-dim); color: var(--bg); width: 1.5rem; height: 1.5rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; flex-shrink: 0; margin-top: 0.1rem; }
+    .step-content { flex: 1; min-width: 0; }
+    .step-title { color: var(--white); font-size: 0.82rem; margin-bottom: 0.35rem; }
+    .step-desc { color: var(--text2); font-size: 0.85rem; line-height: 1.7; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif; }
+    .step-desc code { font-size: 0.8rem; }
+    .step-desc strong { color: var(--white); }
+    .step-who { color: var(--cyan); font-size: 0.72rem; margin-left: 0.5rem; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+    .step-content pre { margin: 0.5rem 0 0.75rem; }
+    .owner-box { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--text2); margin: 0.5rem 0 0; }
+    .owner-box input { background: var(--surface); border: 1px solid var(--border); color: var(--white); padding: 0.4rem 0.6rem; border-radius: 4px; font-family: inherit; font-size: 0.8rem; width: 14rem; max-width: 100%; }
+    .owner-box input:focus { outline: none; border-color: var(--cyan); }
+    .role-picker { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 1.75rem; }
+    .role-picker button { background: var(--surface); border: 1px solid var(--border); color: var(--text2); padding: 0.4rem 0.8rem; border-radius: 999px; font-family: inherit; font-size: 0.75rem; cursor: pointer; }
+    .role-picker button.active { border-color: var(--cyan); color: var(--cyan); }
+</style>
+</head>
+
+<body>
+
+  <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle light/dark mode"></button>
+
+  <nav>
+    <div class="nav-logo"><a href="/" aria-label="nexus home"><pre class="mini-logo" aria-hidden="true">███╗   ██╗███████╗██╗  ██╗██╗   ██╗███████╗
+████╗  ██║██╔════╝╚██╗██╔╝██║   ██║██╔════╝
+██╔██╗ ██║█████╗   ╚███╔╝ ██║   ██║███████╗
+██║╚██╗██║██╔══╝   ██╔██╗ ██║   ██║╚════██║
+██║ ╚████║███████╗██╔╝ ██╗╚██████╔╝███████║
+╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝</pre></a></div>
+    <div class="nav-version">v4.0.0</div>
+
+    <div class="nav-section">Team Training</div>
+    <a href="#team">The team</a>
+    <a href="#talk">Talking to Claude</a>
+    <a href="#steps">The steps</a>
+    <a href="#after">After the run</a>
+
+    <div class="nav-section">Links</div>
+    <a href="/">← Home</a>
+    <a href="/docs">Docs</a>
+    <a href="/how-it-works">How nexus works</a>
+    <a href="/docs#v4">roles</a>
+    <a href="/v3-vs-v4">v3 vs v4</a>
+    <a href="/product-guide">Product guide</a>
+    <a href="/architect-guide">Architect guide</a>
+    <a href="/designer-guide">Designer guide</a>
+    <a href="/devops-guide">DevOps guide</a>
+    <a href="/data-guide">Data guide</a>
+    <a href="/techlead-guide">Tech lead guide</a>
+    <a href="/developer-guide">Developer guide</a>
+    <a href="/git-guide">Git guide</a>
+    <a href="/example">Example: CareSlot</a>
+    <a href="/training">Team Training</a>
+    <a href="/factory">AI Software Factory</a>
+    <a href="/changelog#v4">Changelog</a>
+  </nav>
+
+  <main>
+    <a href="/" class="back">← back to home</a>
+    <h1>Team Training: Build CareSlot Together</h1>
+    <p class="lead">A whole team learns nexus the way they'll use it: one shared repository, everyone in their own role,
+      the real commands, and every piece of work reaching <code>main</code> through a reviewed pull request. The project is
+      CareSlot — three made-up clinics that want online booking. It ends the way real projects do: the client changes
+      their mind.</p>
+
+    <h2 id="team">The Team</h2>
+    <table>
+      <thead><tr><th>Who</th><th><code>nexus init . --role …</code></th><th>Does</th><th>Reviews</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Facilitator</strong> (trainer)</td><td>—</td><td>Hands over the client pack, plays the client, merges nothing</td><td>—</td></tr>
+        <tr><td><strong>Product owner / BA</strong></td><td><code>product</code></td><td><code>/brd</code>, <code>/prd</code>, <code>/change-request</code></td><td>requirements</td></tr>
+        <tr><td><strong>Architect</strong></td><td><code>architect</code></td><td><code>/architect careslot</code> — the stack and the epics</td><td>architecture, change requests</td></tr>
+        <tr><td><strong>Designer</strong></td><td><code>designer</code></td><td><code>/design careslot --system …</code>, or an export from Claude Design / Figma Make</td><td>designs</td></tr>
+        <tr><td><strong>Tech lead</strong> (a developer)</td><td><code>developer</code></td><td>Sets up the repository, <code>/scaffold</code> (Day 0), <code>/dev-tasks-planner</code></td><td>code</td></tr>
+        <tr><td><strong>Developers</strong> (one or more)</td><td><code>developer</code></td><td><code>/evaluate</code>, <code>/plan</code>, <code>/apply</code>, <code>/validate</code>, then <code>/code-review</code> (recommended) — one task each</td><td>code</td></tr>
+        <tr><td><strong>DevOps engineer</strong> (<a href="/devops-guide" style="color:var(--cyan)">guide</a>)</td><td><code>devops</code></td><td>Reviews the architect's platform document and the scaffold's Docker and CI; builds the platform tasks (staging, alerts) with the same four commands, then <code>/deployment-review</code> and <code>/monitoring-review</code></td><td>architecture (deployment), Docker, CI, <code>deploy/</code></td></tr>
+        <tr><td><strong>Data engineer</strong> (<a href="/data-guide" style="color:var(--cyan)">guide</a>)</td><td><code>data</code></td><td>Reviews the data model; builds the monthly no-show figures, the backup and restore drill, and the move from the clinics' old booking program with the same four commands, then <code>/database-review</code></td><td>architecture (data model), migrations</td></tr>
+        <tr><td><strong>Data analyst</strong> (<a href="/data-guide" style="color:var(--cyan)">guide</a>)</td><td><code>data</code></td><td>Gives every success metric in the BRD a definition and the data that measures it; answers the clinic manager's question "did the reminders reduce no-shows?" with the same four commands</td><td>success metrics (BRD), reports</td></tr>
+      </tbody>
+    </table>
+    <p>Small group? One person can hold two roles — the tech lead can also be a developer, the product owner can also
+      review designs. No DevOps or data people? The tech lead takes their tasks and the product owner the success metrics — the steps are the same. Each person
+      still works in their own clone with their own role. Plan for a day.</p>
+    <div class="callout"><strong>Before the team day: the training in your role's guide.</strong> About 2.5 hours each (the tech lead's 2.5–3), on CareSlot,
+      so nobody waits for another role: each starts from a download at that role's starting point — the product owner's from the client pack alone.
+      Read how the step went in a worked run, do it with a guide card, then do a second one alone. <a href="/product-guide#training" style="color:var(--cyan)">Product owner</a> ·
+      <a href="/data-guide#training-analyst" style="color:var(--cyan)">Data analyst</a> ·
+      <a href="/architect-guide#training" style="color:var(--cyan)">Architect</a> ·
+      <a href="/designer-guide#training" style="color:var(--cyan)">Designer</a> ·
+      <a href="/techlead-guide#who" style="color:var(--cyan)">Tech lead</a> ·
+      <a href="/developer-guide#who" style="color:var(--cyan)">Developer</a> ·
+      <a href="/devops-guide#training" style="color:var(--cyan)">DevOps</a> ·
+      <a href="/data-guide#training-engineer" style="color:var(--cyan)">Data engineer</a></div>
+
+    <div class="diagram">
+<pre class="mermaid">
+flowchart TB
+  F(["Facilitator · client pack"]) --> PO["Product owner · /brd · /prd"]
+  PO -->|"pull request"| AR["Architect · /architect careslot · the epics"]
+  AR -->|"pull request"| DE["Designer · /design or a copied export"]
+  DE -->|"pull request"| TL["Tech lead · /scaffold · /dev-tasks-planner"]
+  TL -->|"pull request"| DV["Developers · /evaluate · /plan · /apply · /validate · /code-review"]
+  TL -->|"pull request"| OPS["DevOps · staging · alerts · /deployment-review"]
+  TL -->|"pull request"| DAT["Data engineer · no-show figures · restore drill · /database-review"]
+  PO -.->|"success metrics MET-"| AN["Data analyst · metric definitions · did no-shows fall?"]
+  AR -.->|"review"| OPS
+  AR -.->|"review"| DAT
+  DV -.->|"later, the client emails a change (facilitator)"| CR["Product owner · /change-request CR-001"]
+  CR -->|"only the affected tasks"| TL
+  class PO,AR,DE,TL,DV,CR,OPS,DAT,AN step
+  class F human
+</pre>
+    </div>
+
+    <h2 id="talk">Talking to Claude</h2>
+    <p>Every step starts with a command. After that it's a conversation in plain words: Claude reads, asks, shows a plan and <strong>stops</strong> until you answer.</p>
+    <table>
+      <thead><tr><th>When Claude…</th><th>You type, for example</th></tr></thead>
+      <tbody>
+        <tr><td>asks numbered questions</td><td><code>1: fewer no-shows. 2: not sure — leave it open, owner: Joy</code></td></tr>
+        <tr><td>shows a plan and stops</td><td><code>go</code> — or what to change first: <code>you missed the 2-hour cancellation cutoff</code></td></tr>
+        <tr><td>did something you don't understand</td><td><code>why this stack and not React?</code> — a question changes nothing</td></tr>
+        <tr><td>goes the wrong way</td><td>press <kbd>Esc</kbd>, then say what you want instead</td></tr>
+        <tr><td>has finished</td><td><code>what did you change, and what's still open?</code> — then <code>/commit</code> and <code>/create-pr</code> (or just <code>/create-pr</code>: it commits what's left too, and skips the code review when <code>/code-review</code> already checked these exact files). Each shows you exactly what it will commit or push and waits for your yes; no command commits, pushes or opens a pull request before you've reviewed it.</td></tr>
+      </tbody>
+    </table>
+    <p>Never type a fact you don't know as if it were true — say <em>"don't know, leave it open"</em>, and it stays an Open Question with an owner.</p>
+
+    <h2 id="steps">The Steps</h2>
+    <p>Type your team's GitHub organisation (or your username), then pick your role. The commands fill in both — copy them as they are.</p>
+    <label class="owner-box">GitHub org or username <input id="gh-owner" type="text" placeholder="YOUR-ORG" autocomplete="off" spellcheck="false"></label>
+    <div class="role-picker">
+      <button data-role="all">Everyone</button>
+      <button data-role="facilitator">Facilitator</button>
+      <button data-role="product">Product owner</button>
+      <button data-role="architect">Architect</button>
+      <button data-role="designer">Designer</button>
+      <button data-role="lead">Tech lead</button>
+      <button data-role="developer">Developer</button>
+      <button data-role="devops">DevOps</button>
+      <button data-role="data">Data engineer</button>
+      <button data-role="analyst">Data analyst</button>
+    </div>
+    <div class="steps">
+      <div class="step" data-roles="everyone" id="install">
+        <div class="step-num">·</div>
+        <div class="step-content">
+          <div class="step-title">Install Claude Code, git, the GitHub CLI, uv and nexus<span class="step-who">everyone</span></div>
+<pre><code><span class="prompt">$</span> <span class="cmd">brew</span> install git gh uv node   <span class="comment"># macOS with Homebrew; other systems: the links below</span>
+<span class="prompt">$</span> <span class="cmd">brew</span> install kubectl   <span class="comment"># DevOps only</span>
+<span class="prompt">$</span> <span class="cmd">brew</span> install --cask docker   <span class="comment"># DevOps and data engineers: a container runtime (Docker Desktop; OrbStack works too)</span>
+<span class="prompt">$</span> <span class="cmd">npm</span> install -g @anthropic-ai/claude-code
+<span class="prompt">$</span> <span class="cmd">gh</span> auth login
+<span class="prompt">$</span> <span class="cmd">uv</span> tool install nexus-dev-toolkit
+<span class="prompt">$</span> <span class="cmd">nexus</span> --version   <span class="comment"># nexus-dev-toolkit v4.0.0</span></code></pre>          <div class="step-desc">nexus installs with uv: without uv, <code>uv tool install</code> fails with "uv: command not found". Without Homebrew: <a href="https://git-scm.com/downloads" target="_blank" rel="noopener" style="color:var(--cyan)">git</a>, <a href="https://cli.github.com/" target="_blank" rel="noopener" style="color:var(--cyan)">the GitHub CLI</a>, <a href="https://docs.astral.sh/uv/getting-started/installation/" target="_blank" rel="noopener" style="color:var(--cyan)">uv</a> (<code>curl -LsSf https://astral.sh/uv/install.sh | sh</code> on macOS and Linux) and <a href="https://nodejs.org/" target="_blank" rel="noopener" style="color:var(--cyan)">Node.js</a> for npm. New to git? Read the <a href="/git-guide" style="color:var(--cyan)">git guide</a> first.</div><pre><code><span class="prompt">$</span> <span class="cmd">export</span> TYPESAFE_API_KEY=&lt;your key&gt;   <span class="comment"># optional: TypeSafe judgments</span></code></pre>          <div class="step-desc"><strong>Optional — TypeSafe.</strong> With a key, nexus asks <a href="https://typesafe.ai" target="_blank" rel="noopener" style="color:var(--cyan)">TypeSafe</a> where it would otherwise guess from keywords: the sections of a doc that doesn't follow the guide, design tokens its rules can't place, and which technologies a doc really uses. Without a key, nexus uses its built-in rules and nothing is sent. Add the line to <code>~/.zshrc</code> (or <code>~/.bashrc</code>) and start Claude Code from that terminal. Never put the key in <code>.mcp.json</code>: it's shared in git.</div>
+        </div>
+      </div>
+      <div class="step" data-roles="lead">
+        <div class="step-num">·</div>
+        <div class="step-content">
+          <div class="step-title">Create the team repository<span class="step-who">tech lead</span></div>
+          <div class="step-desc"><strong>1. Create the repository on GitHub.</strong> Go to <a href="https://github.com/new" target="_blank" rel="noopener" style="color:var(--cyan)">github.com/new</a>. Owner: <span class="gh-owner">YOUR-ORG</span>. Repository name: <code>careslot</code>. Choose <strong>Private</strong>. Leave “Add a README” off. Click <strong>Create repository</strong>. Then invite the team: the repository's Settings → Collaborators.</div><div class="step-desc"><strong>2. In your terminal:</strong></div><pre><code><span class="prompt">$</span> <span class="cmd">gh</span> repo clone <span class="gh-owner">YOUR-ORG</span>/careslot &amp;&amp; cd careslot
+<span class="prompt">$</span> <span class="cmd">curl</span> -fLO https://nexus.coderstudio.co/careslot-client-pack.zip &amp;&amp; unzip careslot-client-pack.zip &amp;&amp; rm careslot-client-pack.zip
+<span class="prompt">$</span> <span class="cmd">nexus</span> init . --role developer
+<span class="prompt">$</span> <span class="cmd">git</span> add -A &amp;&amp; git commit -m "chore: add client pack and nexus setup" &amp;&amp; git branch -M main &amp;&amp; git push -u origin main</code></pre>          <div class="step-desc">The zip puts the client's notes in <code>docs/requirements/sources/</code> and the design system in <code>docs/designs/design-system/</code>. <code>nexus init</code> also turns on the commit-message check (commitizen) in your clone: every message starts with a type — <code>feat:</code>, <code>fix:</code>, <code>docs:</code>, <code>chore:</code> — and a message like <code>update stuff</code> is refused. Everyone gets the same check when they run <code>nexus init</code>.</div><div class="step-desc"><strong>3. Name the reviewers.</strong> Open <code>.github/CODEOWNERS.nexus-template</code> and replace the team names with your people's GitHub names — developers, product, architects, designers, DevOps (Docker, CI, <code>deploy/</code>) and data (migrations, analysis). Then:</div><pre><code><span class="prompt">$</span> <span class="cmd">git</span> mv .github/CODEOWNERS.nexus-template .github/CODEOWNERS
+<span class="prompt">$</span> <span class="cmd">git</span> add -A &amp;&amp; git commit -m "chore: add code owners" &amp;&amp; git push</code></pre><div class="step-desc"><strong>4. Protect main.</strong> On GitHub: the repository's Settings → Branches → add a rule for <code>main</code>: require a pull request and a review from code owners.</div>
+        </div>
+      </div>
+      <div class="step" data-roles="product architect designer developer devops data analyst">
+        <div class="step-num">·</div>
+        <div class="step-content">
+          <div class="step-title">Clone and set up your role<span class="step-who">everyone except the tech lead (done in the setup step)</span></div>
+<pre><code><span class="prompt">$</span> <span class="cmd">gh</span> repo clone <span class="gh-owner">YOUR-ORG</span>/careslot &amp;&amp; cd careslot
+<span class="prompt">$</span> <span class="cmd">nexus</span> init . --role <span class="role-arg">product</span>
+<span class="prompt">$</span> <span class="cmd">git</span> status   <span class="comment"># nothing to commit — your setup stays on your machine</span>
+<span class="prompt">$</span> <span class="cmd">claude</span></code></pre>          <div class="step-desc">Claude Code asks once whether you trust the folder — say yes; nexus has already approved its MCP server and tools, so there's no second question. Every command then looks first, shows a plan, <strong>stops for your approval</strong>, writes and checks its own work — then stops. Nothing goes into git until you say so: look at the changes, then type <code>/commit</code> and <code>/create-pr</code>.</div>
+        </div>
+      </div>
+      <div class="step" data-roles="product">
+        <div class="step-num">·</div>
+        <div class="step-content">
+          <div class="step-title">Write the BRD<span class="step-who">product owner</span></div>
+<pre><code><span class="prompt">&gt;</span> <span class="skill">/brd</span> docs/requirements/sources/kickoff-notes.md docs/requirements/sources/no-show-report.md docs/requirements/sources/front-desk-interview.md docs/requirements/sources/old-system/README.md</code></pre>          <div class="step-desc">Claude writes one BRD for the whole product. It asks about what the notes don't answer: answer what you know, and anything nobody knows stays an Open Question with an owner. When you're done with the follow-ups below, <code>/commit</code> and <code>/create-pr</code>; once the pull request is reviewed and merged, everyone pulls <code>main</code>.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> 1: fewer no-shows matters most. 2: not sure — leave it open, owner: Joy   <span class="comment"># answering its questions</span>
+<span class="prompt">&gt;</span> you missed the 2-hour cancellation cutoff from the kickoff notes   <span class="comment"># before go: correct the plan</span>
+<span class="prompt">&gt;</span> go
+<span class="prompt">&gt;</span> ask me the open questions one by one   <span class="comment"># after it&#x27;s written; type skip to leave one open</span>
+<span class="prompt">&gt;</span> /commit   <span class="comment"># shows the files and message; say yes once you have reviewed them</span>
+<span class="prompt">&gt;</span> /create-pr   <span class="comment"># shows the pull request; say yes to push and open it</span></code></pre>
+        </div>
+      </div>
+      <div class="step" data-roles="analyst">
+        <div class="step-num">·</div>
+        <div class="step-content">
+          <div class="step-title">Define the success metrics<span class="step-who">data analyst</span></div>
+<pre><code><span class="prompt">$</span> <span class="cmd">gh</span> pr checkout &lt;number&gt;   <span class="comment"># the product owner's BRD pull request</span>
+<span class="prompt">$</span> <span class="cmd">claude</span></code></pre>          <div class="step-desc">Every business goal in the BRD has a success metric with an ID (<code>MET-001</code>…). Yours to get right before anything is built: what exactly is counted, over what, in which time zone — and which data measures it. A metric whose data nothing records is an Open Question for you and the product owner, and then a requirement in the PRD. Comment on the pull request or approve it. See the <a href="/data-guide" style="color:var(--cyan)">data guide</a>.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> for each MET-, what data measures it, and does anything in the notes record it?
+<span class="prompt">&gt;</span> MET-001 counts no-shows — who marks one, and when?
+<span class="prompt">&gt;</span> are cancellations "due" appointments for the no-show rate?</code></pre>
+        </div>
+      </div>
+      <div class="step" data-roles="product">
+        <div class="step-num">·</div>
+        <div class="step-content">
+          <div class="step-title">Write the PRD<span class="step-who">product owner</span></div>
+<pre><code><span class="prompt">&gt;</span> <span class="skill">/prd</span></code></pre>          <div class="step-desc">Claude turns the BRD into user stories, requirements and acceptance criteria, and links each one to the business rule it serves. It doesn't split the product into modules — the architect does that next.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> patients book on their phones; receptionists and doctors use desktops   <span class="comment"># answering: personas and devices</span>
+<span class="prompt">&gt;</span> split the booking story: book a slot, and see my upcoming appointments   <span class="comment"># before go</span>
+<span class="prompt">&gt;</span> go
+<span class="prompt">&gt;</span> ask me the open questions one by one
+<span class="prompt">&gt;</span> /commit   <span class="comment"># shows the files and message; say yes once you have reviewed them</span>
+<span class="prompt">&gt;</span> /create-pr   <span class="comment"># shows the pull request; say yes to push and open it</span></code></pre>
+        </div>
+      </div>
+      <div class="step" data-roles="architect">
+        <div class="step-num">·</div>
+        <div class="step-content">
+          <div class="step-title">Architecture and the epics<span class="step-who">architect</span></div>
+<pre><code><span class="prompt">&gt;</span> <span class="skill">/architect</span> careslot — the team's constraints are in docs/requirements/sources/team-constraints.md</code></pre>          <div class="step-desc">Pull <code>main</code> first. Claude writes the architecture: the tech stack (one “Choice” line per technology, which the scaffold reads later), an ADR for each big decision, and the epics — the product split into modules, with every story in exactly one. It also writes the <strong>platform document</strong> (<code>docs/arch-docs/ARCH-CARESLOT-PLATFORM-…</code>): where and how CareSlot is built, deployed and run — hosting, CI, registry, deployment, secrets, the environments and the pipeline. A choice the client prescribes names where it comes from; one you can't make yet is an open question with an owner. DevOps builds exactly what it says. Everything after this step follows your epics and this document.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> why this stack, and not React?   <span class="comment"># a question changes nothing</span>
+<span class="prompt">&gt;</span> record why we don&#x27;t build on the designer&#x27;s React export
+<span class="prompt">&gt;</span> go
+<span class="prompt">&gt;</span> which stories ended up in which epic?   <span class="comment"># after it&#x27;s written</span>
+<span class="prompt">&gt;</span> which platform choices did the client prescribe, and which are ours?
+<span class="prompt">&gt;</span> /commit   <span class="comment"># shows the files and message; say yes once you have reviewed them</span>
+<span class="prompt">&gt;</span> /create-pr   <span class="comment"># shows the pull request; say yes to push and open it</span></code></pre>
+        </div>
+      </div>
+      <div class="step" data-roles="devops data">
+        <div class="step-num">·</div>
+        <div class="step-content">
+          <div class="step-title">Review the architecture pull request<span class="step-who">DevOps engineer, data engineer</span></div>
+<pre><code><span class="prompt">$</span> <span class="cmd">gh</span> pr list
+<span class="prompt">$</span> <span class="cmd">gh</span> pr checkout &lt;number&gt;   <span class="comment"># the architect's pull request</span>
+<span class="prompt">$</span> <span class="cmd">claude</span></code></pre>          <div class="step-desc">Everything you build later follows this document, so review it before it's merged. <strong>DevOps:</strong> the platform document (<code>ARCH-…-PLATFORM-…</code>) and the Platform epic's ADR file (<code>ADR-…-E004-…</code>) — you'll build exactly what the platform document says, so what's missing or wrong is fixed here, by the architect. <strong>Data engineer:</strong> §5 Data Model, §4 Backups and Data migration, and the no-show figures. Ask Claude about the document — a question changes nothing — then write your comments on the pull request in GitHub, or approve it.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> what does the platform document leave open that the staging task needs?   <span class="comment"># DevOps</span>
+<span class="prompt">&gt;</span> how do we make sure only one Celery beat runs, also during a rollout?   <span class="comment"># DevOps</span>
+<span class="prompt">&gt;</span> where does a no-show get recorded, and can last month's figures change afterwards?   <span class="comment"># data engineer</span>
+<span class="prompt">&gt;</span> how will we know a restore works, not just that backups run?   <span class="comment"># data engineer</span></code></pre>
+        </div>
+      </div>
+      <div class="step" data-roles="designer">
+        <div class="step-num">·</div>
+        <div class="step-content">
+          <div class="step-title">The screens<span class="step-who">designer</span></div>
+<pre><code><span class="prompt">&gt;</span> <span class="skill">/design</span> careslot --system docs/designs/design-system</code></pre>          <div class="step-desc">Claude designs every screen of every epic, epic by epic, using only the colours and components of the design system. Using Claude Design or Figma Make instead? Export the screens, copy the files into <code>docs/designs/careslot/</code>, commit and open a pull request — you don't need the command.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> the screen list is right   <span class="comment"># confirming the plan</span>
+<span class="prompt">&gt;</span> the red on the cancel button is a mistake — use the system&#x27;s danger colour   <span class="comment"># an off-token colour</span>
+<span class="prompt">&gt;</span> go
+<span class="prompt">&gt;</span> which requirements have no screen yet?
+<span class="prompt">&gt;</span> /commit   <span class="comment"># shows the files and message; say yes once you have reviewed them</span>
+<span class="prompt">&gt;</span> /create-pr   <span class="comment"># shows the pull request; say yes to push and open it</span></code></pre>
+        </div>
+      </div>
+      <div class="step" data-roles="lead">
+        <div class="step-num">·</div>
+        <div class="step-content">
+          <div class="step-title">Day 0 — the scaffold<span class="step-who">tech lead</span></div>
+<pre><code><span class="prompt">&gt;</span> <span class="skill">/scaffold</span></code></pre>          <div class="step-desc">Run this once, after the architecture and designs are merged. Claude builds a working Day 0 app on mock data: every screen from the designs with a mock sign-in (any password, the email picks the role), the stack from the Choice lines with exact versions, the theme from the design tokens, Docker, CI, <code>AGENTS.md</code>, the stack's lines added to <code>.gitignore</code> (dependencies, build output, <code>.env</code> — never <code>.env.example</code>) and a build check that must pass. No business logic yet. Merge it before planning the tasks. Allow about an hour: in our run on 1 December 2026, Claude itself took about 40 minutes (the build 22½ minutes, the checks 13), plus your reading — the <a href="/techlead-guide" style="color:var(--cyan)">tech lead guide</a> walks it step by step. When Claude Code asks to change <code>.pre-commit-config.yaml</code> (it adds the stack's formatter and linter next to the commit-message check), approve it.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> yes, that summary is right   <span class="comment"># after its first summary</span>
+<span class="prompt">&gt;</span> go   <span class="comment"># approves the plan — not /apply, which is the developer's command</span>
+<span class="prompt">&gt;</span> the build gate failed — show me the error and fix it
+<span class="prompt">&gt;</span> /commit   <span class="comment"># shows the files and message; say yes once you have reviewed them</span>
+<span class="prompt">&gt;</span> /create-pr   <span class="comment"># shows the pull request; say yes to push and open it</span></code></pre>
+        </div>
+      </div>
+      <div class="step" data-roles="devops">
+        <div class="step-num">·</div>
+        <div class="step-content">
+          <div class="step-title">Review the scaffold's Docker and CI<span class="step-who">DevOps engineer</span></div>
+<pre><code><span class="prompt">$</span> <span class="cmd">gh</span> pr checkout &lt;number&gt;   <span class="comment"># the tech lead's scaffold pull request</span>
+<span class="prompt">$</span> <span class="cmd">claude</span>
+<span class="prompt">&gt;</span> <span class="skill">/deployment-review</span></code></pre>          <div class="step-desc">The scaffold has the <code>Dockerfile</code>, <code>docker-compose.yml</code> and the CI workflow your staging tasks build on. <code>/deployment-review</code> only reports — for example a container that runs as root or no health endpoint. Put the findings on the pull request; the ones that belong to staging become part of your task when the tech lead plans it.</div>
+        </div>
+      </div>
+      <div class="step" data-roles="lead">
+        <div class="step-num">·</div>
+        <div class="step-content">
+          <div class="step-title">Plan the dev tasks against the code<span class="step-who">tech lead</span></div>
+<pre><code><span class="prompt">&gt;</span> <span class="skill">/dev-tasks-planner</span> careslot based on docs/arch-docs/careslot/</code></pre>          <div class="step-desc">Claude writes one task list (a CSV file) per epic in <code>docs/dev-tasks/careslot/</code>, and every task names the files it changes. The <code>ROLE</code> column says who builds it — <code>DevOps</code> for staging and alerts, <code>Data</code> for the no-show figures and the restore drill. Give each developer, the DevOps engineer and the data engineer their task IDs.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> the summary is right — plan it   <span class="comment"># after its first summary</span>
+<span class="prompt">&gt;</span> BOOK-004 is too big — split it in two   <span class="comment"># before you approve the plan</span>
+<span class="prompt">&gt;</span> go
+<span class="prompt">&gt;</span> /commit   <span class="comment"># shows the files and message; say yes once you have reviewed them</span>
+<span class="prompt">&gt;</span> /create-pr   <span class="comment"># shows the pull request; say yes to push and open it</span></code></pre>
+        </div>
+      </div>
+      <div class="step" data-roles="developer lead">
+        <div class="step-num">·</div>
+        <div class="step-content">
+          <div class="step-title">Build one task — four commands, then a code review (recommended)<span class="step-who">developers, tech lead</span></div>
+<pre><code><span class="prompt">&gt;</span> <span class="skill">/evaluate</span>   <span class="comment"># no ID: it shows the tasks that are ready and asks which — or /evaluate BOOK-001</span>
+<span class="prompt">&gt;</span> <span class="skill">/plan</span>
+<span class="prompt">&gt;</span> <span class="skill">/apply</span>
+<span class="prompt">&gt;</span> <span class="skill">/validate</span>
+<span class="prompt">&gt;</span> <span class="skill">/code-review</span>   <span class="comment"># recommended: a separate reviewer reads your changes</span></code></pre>          <div class="step-desc">First time with these four? Do the training in the <a href="/developer-guide" style="color:var(--cyan)">developer guide</a> before the team day: the same steps on CareSlot, with a guide card. Run them one after the other and read each result before the next. <code>/apply</code> marks your task In Progress in its task file and <code>/validate</code> runs the project's lint, tests and build, then marks it Done when everything passes — those changes go into your pull request with the code. <code>/evaluate</code> also recommends a branch named after your task (for example <code>feat/BOOK-001-free-slots</code>) — say yes, so the task's pull request holds only that task. <code>/validate</code> ends by recommending <code>/code-review</code> — do it: a second reader often finds what the checks miss. It only reports; you decide which findings to fix, then run <code>/validate</code> and <code>/code-review</code> again. Then read the changes yourself before <code>/commit</code>. Pick different tasks so you don't collide; the tech lead reviews the pull requests.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> yes, create the branch   <span class="comment"># after /evaluate recommends one</span>
+<span class="prompt">&gt;</span> why these files?   <span class="comment"># after /plan</span>
+<span class="prompt">&gt;</span> keep the change smaller: no refactoring outside the task   <span class="comment"># before /apply</span>
+<span class="prompt">&gt;</span> one check failed — show me why, then fix it   <span class="comment"># after /validate</span>
+<span class="prompt">&gt;</span> fix the critical and high findings, then run /validate and /code-review again   <span class="comment"># after /code-review</span>
+<span class="prompt">&gt;</span> /commit   <span class="comment"># shows the files and message; say yes once you have reviewed them</span>
+<span class="prompt">&gt;</span> /create-pr   <span class="comment"># shows the pull request; say yes to push and open it</span></code></pre>
+        </div>
+      </div>
+      <div class="step" data-roles="devops data">
+        <div class="step-num">·</div>
+        <div class="step-content">
+          <div class="step-title">Build your tasks — the same four commands, then your own review<span class="step-who">DevOps engineer, data engineer</span></div>
+<pre><code><span class="prompt">&gt;</span> <span class="skill">/evaluate</span>   <span class="comment"># DevOps: the staging task first (PLAT-001); data engineer: the no-show figures (SCHED-004), then the move from the old program (PLAT-004)</span>
+<span class="prompt">&gt;</span> <span class="skill">/plan</span>
+<span class="prompt">&gt;</span> <span class="skill">/apply</span>
+<span class="prompt">&gt;</span> <span class="skill">/validate</span>
+<span class="prompt">&gt;</span> <span class="skill">/deployment-review</span>   <span class="comment"># DevOps — and /monitoring-review for the alerts task</span>
+<span class="prompt">&gt;</span> <span class="skill">/database-review</span>   <span class="comment"># data engineer</span></code></pre>          <div class="step-desc">Same rules as the developers: one task per branch, read each result before the next command, nothing goes into git until you say so. <strong>DevOps:</strong> staging runs on your company's Kubernetes platform, deployed from git — ask the platform team for access, a namespace and the build trigger before you start. You build exactly what the platform document says; every step ends with <strong>Blockers</strong> — what only someone else can clear, and who — so ask for each one as soon as it shows up. A task is done when a merge to <code>main</code> reaches staging with no manual step. <strong>Data engineer:</strong> the monthly figures are written once on the 1st and never change afterwards; the restore drill restores the newest backup into a scratch database, compares the row counts and times it against the 4-hour limit; the import from the old program accounts for every future booking — imported or on the problem list — and a second run adds nothing. The reviews only report; you decide what to fix, then <code>/validate</code> and review again.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> show me which files this adds under deploy/ and why   <span class="comment"># DevOps, after /plan</span>
+<span class="prompt">&gt;</span> who clears each blocker, and what can I build meanwhile?   <span class="comment"># DevOps, after /evaluate</span>
+<span class="prompt">&gt;</span> delete one web pod and show me that booking still works   <span class="comment"># DevOps, after /apply</span>
+<span class="prompt">&gt;</span> run close_month twice for October and show me there is still one set of rows   <span class="comment"># data engineer</span>
+<span class="prompt">&gt;</span> how long did the restore take, and do the row counts match?   <span class="comment"># data engineer</span>
+<span class="prompt">&gt;</span> profile docs/requirements/sources/old-system/ before you plan: encoding, rows, phone formats, duplicates, doubled slots   <span class="comment"># data engineer, PLAT-004</span>
+<span class="prompt">&gt;</span> run the import twice on the sample and show me the second run added nothing   <span class="comment"># data engineer</span>
+<span class="prompt">&gt;</span> /commit   <span class="comment"># shows the files and message; say yes once you have reviewed them</span>
+<span class="prompt">&gt;</span> /create-pr   <span class="comment"># shows the pull request; say yes to push and open it</span></code></pre>
+        </div>
+      </div>
+      <div class="step" data-roles="analyst">
+        <div class="step-num">·</div>
+        <div class="step-content">
+          <div class="step-title">Answer a question with the same four commands<span class="step-who">data analyst</span></div>
+<pre><code><span class="prompt">&gt;</span> <span class="skill">/evaluate</span> "Did the reminders reduce no-shows? (MET-001)"
+<span class="prompt">&gt;</span> <span class="skill">/plan</span>
+<span class="prompt">&gt;</span> <span class="skill">/apply</span>
+<span class="prompt">&gt;</span> <span class="skill">/validate</span></code></pre>          <div class="step-desc">The clinic manager's question. <code>/evaluate</code> pins it down — the metric's definition from the BRD, the sources, the time zone; <code>/plan</code> shows the query and every cross-check before anything is written; <code>/apply</code> writes the query or notebook as a file and only reads data; <code>/validate</code> runs it twice, reconciles totals, looks for joins that multiply rows, and states the answer with its caveats. Staging has no appointments until the booking tasks are built, so work on made-up data first — the finished example's <code>analysis/no_shows.py</code> shows one worked through (<a href="/data-guide#ex-question" style="color:var(--cyan)">data guide</a>).</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> which rows count as due — booked, no-show, cancelled?   <span class="comment"># after /evaluate</span>
+<span class="prompt">&gt;</span> add a check that the months add up to the whole table   <span class="comment"># before /apply</span>
+<span class="prompt">&gt;</span> why is it exactly twice as many rows after the join?   <span class="comment"># after /validate</span>
+<span class="prompt">&gt;</span> /commit   <span class="comment"># shows the files and message; say yes once you have reviewed them</span>
+<span class="prompt">&gt;</span> /create-pr   <span class="comment"># shows the pull request; say yes to push and open it</span></code></pre>
+        </div>
+      </div>
+      <div class="step" data-roles="facilitator">
+        <div class="step-num">·</div>
+        <div class="step-content">
+          <div class="step-title">Send the client's change request<span class="step-who">facilitator</span></div>
+          <div class="step-desc">While developers are building, forward <a href="https://github.com/rcdelacruz/nexus-dev-toolkit/blob/main/examples/careslot-client-pack/later/cr-001-client-email.md" style="color:var(--cyan)">the client's email</a> (not in the zip) to the product owner: reminders 2 hours before instead of the day before, and a required reason when a patient cancels.</div>
+        </div>
+      </div>
+      <div class="step" data-roles="product architect designer data analyst">
+        <div class="step-num">·</div>
+        <div class="step-content">
+          <div class="step-title">Record the change request<span class="step-who">product owner, architect, designer; the data engineer reviews</span></div>
+<pre><code><span class="prompt">&gt;</span> <span class="skill">/change-request</span> CR-001 "Reminder 2 hours before; cancellation reason"</code></pre>          <div class="step-desc">Requirements change first (a changed requirement keeps its ID), then architecture and screens; the architect and designer review. The cancellation reason also changes the monthly report, so the data engineer reviews the data model change. The record lists exactly which IDs changed and which tasks they touch.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> go   <span class="comment"># after checking the list of IDs it will change</span>
+<span class="prompt">&gt;</span> which dev tasks does this touch?   <span class="comment"># after it&#x27;s recorded</span>
+<span class="prompt">&gt;</span> /commit   <span class="comment"># shows the files and message; say yes once you have reviewed them</span>
+<span class="prompt">&gt;</span> /create-pr   <span class="comment"># shows the pull request; say yes to push and open it</span></code></pre>
+        </div>
+      </div>
+      <div class="step" data-roles="lead">
+        <div class="step-num">·</div>
+        <div class="step-content">
+          <div class="step-title">Re-plan only the affected tasks<span class="step-who">tech lead</span></div>
+<pre><code><span class="prompt">&gt;</span> <span class="skill">/dev-tasks-planner</span> cr CR-001</code></pre>          <div class="step-desc">Claude re-plans only the tasks the change request lists — the data engineer's report tasks are among them — and every other task stays exactly as it was, the platform tasks included.</div><div class="step-desc talk">Then talk to it — examples, say it your own way:</div><pre><code><span class="prompt">&gt;</span> show me before and after for each changed row
+<span class="prompt">&gt;</span> /commit   <span class="comment"># shows the files and message; say yes once you have reviewed them</span>
+<span class="prompt">&gt;</span> /create-pr   <span class="comment"># shows the pull request; say yes to push and open it</span></code></pre>
+        </div>
+      </div>
+      <div class="step" data-roles="everyone">
+        <div class="step-num">·</div>
+        <div class="step-content">
+          <div class="step-title">Retro<span class="step-who">everyone</span></div>
+          <div class="step-desc">Compare with the finished <a href="/example" style="color:var(--cyan)">CareSlot example</a> — yours won't match it line for line, and doesn't have to. Where did a pull request bounce, and why? Which Open Question blocked someone? Did the change request touch the tasks you expected?</div>
+        </div>
+      </div>
+    </div>
+
+    <h2 id="after">After the Run</h2>
+    <p>On a real project the steps are the same — with your client's material instead of the pack, and your own app name instead of <code>careslot</code>.</p>
+
+    <div style="margin-top:4rem;padding-top:1.5rem;border-top:1px solid var(--border);color:var(--muted);font-size:0.7rem;">
+      built by <a href="https://coderstudio.co" target="_blank" style="color:var(--cyan-dim);text-decoration:none;">CoderStudio Labs</a>
+    </div>
+  </main>
+
+  <script>
+    function toggleTheme() {
+      var root = document.documentElement;
+      var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      if (next === 'light') { root.setAttribute('data-theme', 'light'); }
+      else { root.removeAttribute('data-theme'); }
+      localStorage.setItem('nexus-theme', next);
+      if (window.renderDiagrams) window.renderDiagrams();
+    }
+  </script>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs';
+    var blocks = Array.prototype.slice.call(document.querySelectorAll('pre.mermaid'));
+    blocks.forEach(function (b) { b.dataset.src = b.textContent; });
+    function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+    window.renderDiagrams = async function () {
+      var font = getComputedStyle(document.body).fontFamily;
+      mermaid.initialize({
+        startOnLoad: false, theme: 'base', securityLevel: 'strict',
+        flowchart: { curve: 'basis', htmlLabels: true, padding: 10, useMaxWidth: false, nodeSpacing: 30, rankSpacing: 35 },
+        themeVariables: {
+          fontFamily: font, fontSize: '13px',
+          background: css('--surface'), primaryColor: css('--surface2'), primaryTextColor: css('--white'),
+          primaryBorderColor: css('--border'), lineColor: css('--muted'), textColor: css('--text2'),
+          clusterBkg: css('--bg'), clusterBorder: css('--cyan-dim'), edgeLabelBackground: css('--surface'),
+          titleColor: css('--cyan')
+        },
+        themeCSS: '.node.step rect{stroke:' + css('--cyan') + ';}' +
+                  '.node.gate polygon{stroke:' + css('--yellow') + ';}' +
+                  '.node.human rect{stroke:' + css('--green') + ';}' +
+                  '.edgeLabel{color:' + css('--text2') + ';}'
+      });
+      blocks.forEach(function (b) { b.removeAttribute('data-processed'); b.innerHTML = ''; b.textContent = b.dataset.src; });
+      try { await mermaid.run({ nodes: blocks }); } catch (e) { /* CDN or parse failure: the diagram source stays visible as text */ }
+    };
+    window.renderDiagrams();
+  </script>
+  <script>
+    // Copy buttons on every command block: copies the commands themselves (no prompts, no comments).
+    (function () {
+      function clean(code) {
+        var c = code.cloneNode(true);
+        c.querySelectorAll('.prompt, .comment').forEach(function (n) { n.remove(); });
+        return c.textContent.split('\n').map(function (l) { return l.trim(); }).filter(Boolean).join('\n');
+      }
+      document.querySelectorAll('pre > code').forEach(function (code) {
+        var pre = code.parentNode;
+        if (pre.querySelector('.copy-btn')) return;
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'copy-btn'; b.textContent = 'copy';
+        b.addEventListener('click', function () {
+          var done = function () { b.textContent = 'copied!'; b.classList.add('copied');
+            setTimeout(function () { b.textContent = 'copy'; b.classList.remove('copied'); }, 2000); };
+          if (navigator.clipboard) navigator.clipboard.writeText(clean(code)).then(done, function () { b.textContent = 'select and copy'; });
+        });
+        pre.appendChild(b);
+      });
+    })();
+    // GitHub owner box: fills every command, remembered on this browser.
+    (function () {
+      var box = document.getElementById('gh-owner');
+      if (!box) return;
+      function fill() {
+        var v = box.value.trim().replace(/^@/, '').replace(/[^A-Za-z0-9-]/g, '');
+        document.querySelectorAll('.gh-owner').forEach(function (s) { s.textContent = v || 'YOUR-ORG'; });
+        try { localStorage.setItem('nexus-training-owner', v); } catch (e) {}
+      }
+      try { box.value = localStorage.getItem('nexus-training-owner') || ''; } catch (e) {}
+      box.addEventListener('input', fill);
+      fill();
+    })();
+    // Role picker (training page): show only the steps for the chosen role; the init command follows it.
+    (function () {
+      var bar = document.querySelector('.role-picker');
+      if (!bar) return;
+      function pick(role) {
+        bar.querySelectorAll('button').forEach(function (b) { b.classList.toggle('active', b.dataset.role === role); });
+        var n = 0;
+        document.querySelectorAll('.step[data-roles]').forEach(function (s) {
+          var show = role === 'all' || s.dataset.roles.split(' ').indexOf(role) >= 0 || s.dataset.roles === 'everyone';
+          s.hidden = !show;
+          if (show) s.querySelector('.step-num').textContent = ++n;
+        });
+        var arg = { all: 'product', product: 'product', architect: 'architect', designer: 'designer', lead: 'developer', developer: 'developer', devops: 'devops', data: 'data', analyst: 'data', facilitator: 'product' }[role];
+        document.querySelectorAll('.role-arg').forEach(function (s) { s.textContent = arg; });
+        try { localStorage.setItem('nexus-training-role', role); } catch (e) {}
+      }
+      bar.addEventListener('click', function (e) { if (e.target.dataset.role) pick(e.target.dataset.role); });
+      var saved = 'all';
+      try { saved = localStorage.getItem('nexus-training-role') || 'all'; } catch (e) {}
+      pick(bar.querySelector('[data-role="' + saved + '"]') ? saved : 'all');
+    })();
+  </script>
+  <!-- nexus: the sidebar follows the scroll -->
+  <style>nav a.active { color: var(--cyan); font-weight: 700; }
+    nav { padding-top: 0 !important; }
+    nav > .nav-logo { position: sticky; top: -1rem; z-index: 2; margin: 0 -1.25rem 0.25rem; padding: 2rem 1.25rem 0.5rem; background: var(--bg); }
+    nav > .nav-logo a { color: inherit; text-decoration: none; display: block; }
+    nav > .nav-logo pre.mini-logo { margin: 0; padding: 0; border: 0; background: none; color: var(--cyan); font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; font-size: 5.4px; font-weight: normal; line-height: 1.1; white-space: pre; overflow: visible; }
+    body > nav { width: var(--nav-w, 220px); }
+    .nav-resize { position: fixed; top: 0; bottom: 0; left: calc(var(--nav-w, 220px) - 4px); width: 8px; cursor: col-resize; z-index: 25; touch-action: none; outline: none; }
+    .nav-resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: transparent; transition: background 0.15s; }
+    .nav-resize:hover::after, .nav-resize:focus-visible::after, .nav-resize.dragging::after { background: var(--cyan); }
+    body.nav-resizing { cursor: col-resize; user-select: none; }
+    @media (max-width: 640px) { .nav-resize { display: none; } }
+  </style>
+  <script>
+    // Sidebar: highlight the link of the section being read, and keep it in view in the sidebar.
+    (function () {
+      var nav = document.querySelector('body > nav, nav');
+      if (!nav) return;
+      var here = location.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
+      var seen = [], items = [];
+      nav.querySelectorAll('a[href*="#"]').forEach(function (a) {
+        var href = a.getAttribute('href'), i = href.indexOf('#'), path = href.slice(0, i).replace(/\.html$/, '').replace(/\/$/, '');
+        if (path && path !== here) return;
+        var el = document.getElementById(decodeURIComponent(href.slice(i + 1)));
+        if (!el || seen.indexOf(el) >= 0) return;           // several links to one section: the first one lights up
+        seen.push(el); items.push({ a: a, el: el });
+      });
+      if (!items.length) return;
+      var current = null;
+      function update() {
+        var best = null, bestTop = -Infinity;
+        items.forEach(function (x) {
+          if (!x.el.getClientRects().length) return;          // in a hidden tab
+          var top = x.el.getBoundingClientRect().top;
+          if (top <= 120 && top >= bestTop - 2) { best = x; bestTop = top; }   // a tie goes to the later, more specific link
+        });
+        if (!best) best = items.filter(function (x) { return x.el.getClientRects().length; })[0] || null;
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+          var vis = items.filter(function (x) { return x.el.getClientRects().length && x.el.getBoundingClientRect().top < window.innerHeight; });
+          if (vis.length) best = vis[vis.length - 1];
+        }
+        if (best === current) return;
+        if (current) current.a.classList.remove('active');
+        current = best;
+        if (!current) return;
+        current.a.classList.add('active');
+        if (nav.scrollHeight > nav.clientHeight) {             // the sidebar scrolls on its own: keep the link in it
+          var r = current.a.getBoundingClientRect(), n = nav.getBoundingClientRect();
+          var lg = nav.querySelector('.nav-logo'), t = n.top + 48;   // below the logo pinned at the top
+          if (lg) t = Math.max(t, lg.getBoundingClientRect().bottom + 24);
+          if (r.top < t) nav.scrollTop -= t - r.top;
+          else if (r.bottom > n.bottom - 48) nav.scrollTop += r.bottom - n.bottom + 48;
+        }
+      }
+      var queued = false;
+      function onScroll() { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; update(); }); } }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      window.addEventListener('hashchange', onScroll);
+      document.addEventListener('click', function () { setTimeout(update, 50); });   // tabs (changelog) change what is visible
+      update();
+    })();
+  </script>
+  <script>
+    // Sidebar width: drag its right edge (or focus it and use the arrow keys); double-click resets. Saved for every page.
+    (function () {
+      var nav = document.querySelector('body > nav');
+      if (!nav) return;
+      var root = document.documentElement, KEY = 'nexus-nav-width';
+      var h = document.createElement('div');
+      h.className = 'nav-resize'; h.tabIndex = 0;
+      h.title = 'Drag to resize the sidebar · double-click to reset';
+      h.setAttribute('role', 'separator'); h.setAttribute('aria-orientation', 'vertical'); h.setAttribute('aria-label', 'Resize the sidebar');
+      document.body.appendChild(h);
+      function width() { return nav.getBoundingClientRect().width; }
+      function set(w) { w = Math.max(180, Math.min(480, Math.round(w))); root.style.setProperty('--nav-w', w + 'px'); return w; }
+      function save(w) { try { localStorage.setItem(KEY, String(w)); } catch (e) {} }
+      h.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); h.setPointerCapture(e.pointerId);
+        h.classList.add('dragging'); document.body.classList.add('nav-resizing');
+        function move(ev) { set(ev.clientX); }
+        function up(ev) {
+          h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up);
+          h.classList.remove('dragging'); document.body.classList.remove('nav-resizing');
+          save(set(ev.clientX));
+        }
+        h.addEventListener('pointermove', move); h.addEventListener('pointerup', up);
+      });
+      h.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' ? 20 : e.key === 'ArrowLeft' ? -20 : 0;
+        if (d) { e.preventDefault(); save(set(width() + d)); }
+      });
+      h.addEventListener('dblclick', function () {
+        root.style.removeProperty('--nav-w'); try { localStorage.removeItem(KEY); } catch (e) {}
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -268,6 +268,11 @@
       transition: all 0.15s;
     }
     .topnav a:hover { color: var(--cyan); border-color: var(--cyan); }
+    /* the NEXUS logo shows in the header once the big logo has scrolled out of view */
+    .topnav a.brand { display: none; align-self: center; margin: -0.3rem auto -0.3rem 0; border: 0; padding: 0; }
+    .topnav a.brand pre { margin: 0; color: var(--cyan); font-family: inherit; font-size: 4.6px; line-height: 1.1; white-space: pre; }
+    .topnav.scrolled a.brand { display: inline-block; animation: brand-in 0.2s ease-out; }
+    @keyframes brand-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 
     .theme-btn {
       background: none;
@@ -297,11 +302,19 @@
 <body>
 
   <nav class="topnav">
+    <a href="#" class="brand" aria-label="nexus — back to top"><pre class="mini-logo" aria-hidden="true">███╗   ██╗███████╗██╗  ██╗██╗   ██╗███████╗
+████╗  ██║██╔════╝╚██╗██╔╝██║   ██║██╔════╝
+██╔██╗ ██║█████╗   ╚███╔╝ ██║   ██║███████╗
+██║╚██╗██║██╔══╝   ██╔██╗ ██║   ██║╚════██║
+██║ ╚████║███████╗██╔╝ ██╗╚██████╔╝███████║
+╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝</pre></a>
     <a href="/docs">docs</a>
+    <a href="/how-it-works">how it works</a>
     <a href="/workflow">workflow</a>
     <a href="/loop-guide">loop guide</a>
     <a href="/cursor">cursor</a>
     <a href="/changelog">changelog</a>
+    <a href="/docs#v4">roles</a>
     <a href="https://github.com/rcdelacruz/nexus-dev-toolkit" target="_blank">GitHub</a>
     <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle light/dark mode"></button>
   </nav>
@@ -313,7 +326,7 @@
 ██║ ╚████║███████╗██╔╝ ██╗╚██████╔╝███████║
 ╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝</pre>
 
-  <p class="subtitle">developer workflow toolkit &nbsp;·&nbsp; <span id="site-version">v3.2.1</span></p>
+  <p class="subtitle">AI workflow for the whole software team &nbsp;·&nbsp; <span id="site-version">v4.0.0</span></p>
 
   <div id="version-banner"></div>
 
@@ -339,8 +352,23 @@
     </div>
   </div>
 
+  <div class="install-box">
+    <div class="install-label">On nexus 3?</div>
+    <div class="install-cmd">
+      <code>
+        <span class="prompt">$</span>
+        <span class="cmd"> nexus update --sync</span>
+      </code>
+      <button class="copy-btn" onclick="copy(this, 'nexus update --sync')">copy</button>
+    </div>
+    <div style="color: var(--muted); font-size: 0.7rem; margin-top: 0.6rem;">
+      Updates nexus and the project you're in; then <code style="color:var(--cyan)">nexus sync</code> in each other project.
+      <a href="/docs#upgrade" style="color: var(--cyan-dim);">→ upgrade steps</a>
+    </div>
+  </div>
+
   <div class="install-box" style="border-color: var(--yellow);">
-    <div class="install-label" style="color: var(--yellow);">Experimental — TypeSafe/Jev build</div>
+    <div class="install-label" style="color: var(--yellow);">Experimental — nexus-jev, a separate package</div>
     <div class="install-cmd">
       <code>
         <span class="prompt">$</span>
@@ -349,36 +377,58 @@
       <button class="copy-btn" onclick="copy(this, 'uv tool install nexus-dev-toolkit-jev')">copy</button>
     </div>
     <div style="color: var(--muted); font-size: 0.7rem; margin-top: 0.6rem;">
-      Installs as <code style="color:var(--cyan)">nexus-jev</code> / <code style="color:var(--cyan)">nexus-jev-mcp</code> — a separate command, side by side with <code style="color:var(--cyan)">nexus</code>, never overwrites it. AI-judgment-powered arch-doc parsing, stack detection, and IaC (Terraform/OpenTofu/Helm/Ansible) support. <a href="/docs#jev" style="color: var(--cyan-dim);">→ full details</a>
+      Installs as <code style="color:var(--cyan)">nexus-jev</code> / <code style="color:var(--cyan)">nexus-jev-mcp</code> — a separate command, side by side with <code style="color:var(--cyan)">nexus</code>, never overwrites it. AI-judgment-powered arch-doc parsing, stack detection, and IaC (Terraform/OpenTofu/Helm/Ansible) support. TypeSafe itself is built into nexus: <a href="/docs#typesafe" style="color: var(--cyan-dim);">TypeSafe</a>. <a href="/docs#jev" style="color: var(--cyan-dim);">→ full details</a>
     </div>
   </div>
 
+  <div class="install-box">
+    <div class="install-label">For the whole team</div>
+    <div style="color: var(--muted); font-size: 0.7rem; margin-top: 0.6rem;">
+      Product owner, architect, designer, tech lead, developer, DevOps, data — each with a guide and its training.
+      <a href="/v3-vs-v4" style="color: var(--cyan-dim);">→ v3 vs v4</a> ·
+      <a href="/training" style="color: var(--cyan-dim);">Team Training</a> ·
+      <a href="/docs#v4-roles" style="color: var(--cyan-dim);">roles and guides</a> ·
+      <a href="/example" style="color: var(--cyan-dim);">CareSlot example</a>
+    </div>
+  </div>
   <div class="use-cases">
-    <div class="use-cases-label">Workflow</div>
+    <div class="use-cases-label">The team</div>
     <div class="uc-grid">
 
       <div class="uc-card">
-        <div class="uc-title">Day 0 — Scaffold your project once</div>
-        <div class="uc-cmd">nexus init . &nbsp;&nbsp; then /scaffold</div>
-        <a href="/docs#day0" class="uc-link">→ full walkthrough</a>
+        <div class="uc-title">Product owner — the requirements</div>
+        <div class="uc-cmd">/brd → /prd → /requirements</div>
+        <a href="/product-guide" class="uc-link">→ product guide</a>
       </div>
 
       <div class="uc-card">
-        <div class="uc-title">Day 1 — Ship every feature with EPAV</div>
+        <div class="uc-title">Architect — the architecture and its epics</div>
+        <div class="uc-cmd">/architect &lt;app&gt;</div>
+        <a href="/architect-guide" class="uc-link">→ architect guide</a>
+      </div>
+
+      <div class="uc-card">
+        <div class="uc-title">Designer — the screens</div>
+        <div class="uc-cmd">copy a Claude Design / Figma Make export, or /design &lt;app&gt;</div>
+        <a href="/designer-guide" class="uc-link">→ designer guide</a>
+      </div>
+
+      <div class="uc-card">
+        <div class="uc-title">Tech lead — Day 0 and the task lists</div>
+        <div class="uc-cmd">/scaffold → /dev-tasks-planner</div>
+        <a href="/techlead-guide" class="uc-link">→ tech lead guide</a>
+      </div>
+
+      <div class="uc-card">
+        <div class="uc-title">Developers, DevOps, data — every task</div>
         <div class="uc-cmd">/evaluate → /plan → /apply → /validate</div>
-        <a href="/docs#day1" class="uc-link">→ full walkthrough</a>
+        <a href="/developer-guide" class="uc-link">→ developer guide</a>
       </div>
 
       <div class="uc-card">
-        <div class="uc-title">Add your own skills and rules</div>
-        <div class="uc-cmd">nexus skill add code-review</div>
-        <a href="/docs#skills" class="uc-link">→ full guide</a>
-      </div>
-
-      <div class="uc-card">
-        <div class="uc-title">Wire the MCP server to Claude Code</div>
-        <div class="uc-cmd">uvx --refresh --from nexus-dev-toolkit nexus-mcp</div>
-        <a href="/docs#mcp" class="uc-link">→ full setup</a>
+        <div class="uc-title">A client change — only the tasks it affects</div>
+        <div class="uc-cmd">/change-request → /dev-tasks-planner cr &lt;CR-id&gt;</div>
+        <a href="/docs#v4" class="uc-link">→ how the team works</a>
       </div>
 
     </div>
@@ -388,43 +438,47 @@
     <div class="commands-label">Commands</div>
     <div class="cmd-list">
 
-      <div class="cmd-group-label">Project Setup</div>
-      <div class="cmd-row"><span class="c">nexus init .</span><span class="d">Claude Code — sets up .claude/ + knowledge/ + .mcp.json</span></div>
-      <div class="cmd-row"><span class="c">nexus init . --tool opencode</span><span class="d">OpenCode — sets up .opencode/ + knowledge/ + opencode.json</span></div>
-      <div class="cmd-row"><span class="c">nexus init . --tool codex</span><span class="d">Codex — sets up .agents/skills/ + .codex/ + knowledge/</span></div>
-      <div class="cmd-row"><span class="c">nexus init . -g codegraph</span><span class="d">choose codegraph over graphify (default), skip the interactive prompt</span></div>
-      <div class="cmd-row"><span class="c">nexus update</span><span class="d">update the CLI itself; asks whether to also sync in a real terminal</span></div>
-      <div class="cmd-row"><span class="c">nexus update --sync</span><span class="d">skip the prompt, always sync the current project too</span></div>
-      <div class="cmd-row"><span class="c">nexus sync</span><span class="d">sync built-in skills &amp; agents to latest (keeps custom files)</span></div>
-      <div class="cmd-row"><span class="c">nexus doctor</span><span class="d">validate project setup — tools, skills, MCP config, knowledge graph (graphify/codegraph)</span></div>
-      <div class="cmd-row"><span class="c">nexus --version</span><span class="d">show installed version</span></div>
+      <div class="cmd-group-label">Project setup</div>
+      <div class="cmd-row"><span class="c">nexus init . --role &lt;role&gt;</span><span class="d">set up this clone for a role: developer (default), product, architect, designer, devops, data</span></div>
+      <div class="cmd-row"><span class="c">nexus init . --tool opencode</span><span class="d">OpenCode (or --tool codex); Claude Code is the default</span></div>
+      <div class="cmd-row"><span class="c">nexus init . -g codegraph</span><span class="d">codegraph instead of graphify; skips the prompt</span></div>
+      <div class="cmd-row"><span class="c">nexus update --sync</span><span class="d">update nexus, then the project you're in</span></div>
+      <div class="cmd-row"><span class="c">nexus sync</span><span class="d">bring a project's commands to this version — your edits are backed up first</span></div>
+      <div class="cmd-row"><span class="c">nexus sync --add-missing</span><span class="d">also add the guides, templates and commit check a project lacks</span></div>
+      <div class="cmd-row"><span class="c">nexus doctor</span><span class="d">check the setup: version, role, MCP config, commands, commit check, graph, TypeSafe</span></div>
+      <div class="cmd-row"><span class="c">nexus --version</span><span class="d">show the installed version</span></div>
 
-      <div class="cmd-group-label">Skills</div>
-      <div class="cmd-row"><span class="c">nexus skill list</span><span class="d">show all skills in .claude/commands/</span></div>
-      <div class="cmd-row"><span class="c">nexus skill add &lt;name&gt;</span><span class="d">create a custom skill</span></div>
+      <div class="cmd-group-label">Your team's own commands, agents and rules</div>
+      <div class="cmd-row"><span class="c">nexus skill add &lt;name&gt;</span><span class="d">a command of your own (nexus skill list shows them)</span></div>
+      <div class="cmd-row"><span class="c">nexus agent add &lt;name&gt;</span><span class="d">a subagent of your own (nexus agent list)</span></div>
+      <div class="cmd-row"><span class="c">nexus rule add &lt;name&gt;</span><span class="d">a project rule in knowledge/rules/ (nexus rule list)</span></div>
 
-      <div class="cmd-group-label">Agents</div>
-      <div class="cmd-row"><span class="c">nexus agent list</span><span class="d">show all subagents in .claude/agents/</span></div>
-      <div class="cmd-row"><span class="c">nexus agent add &lt;name&gt;</span><span class="d">create a custom subagent</span></div>
+      <div class="cmd-group-label">Product, architect, designer (in your AI tool)</div>
+      <div class="cmd-row"><span class="c">/brd · /prd</span><span class="d">the business and the product requirements</span></div>
+      <div class="cmd-row"><span class="c">/requirements</span><span class="d">requirements with IDs, checked against the team's guide</span></div>
+      <div class="cmd-row"><span class="c">/architect &lt;app&gt;</span><span class="d">the architecture, one ADR file per epic, the platform document</span></div>
+      <div class="cmd-row"><span class="c">/design &lt;app&gt;</span><span class="d">screens from your design system, or a review of an export</span></div>
+      <div class="cmd-row"><span class="c">/change-request &lt;CR-id&gt; "&lt;title&gt;"</span><span class="d">a client change: the docs first, then only the affected tasks</span></div>
 
-      <div class="cmd-group-label">Rules</div>
-      <div class="cmd-row"><span class="c">nexus rule list</span><span class="d">show all rules in knowledge/rules/</span></div>
-      <div class="cmd-row"><span class="c">nexus rule add &lt;name&gt;</span><span class="d">create a project rule</span></div>
+      <div class="cmd-group-label">Tech lead</div>
+      <div class="cmd-row"><span class="c">/scaffold</span><span class="d">Day 0, once: a working app on mock data — reply go between its phases</span></div>
+      <div class="cmd-row"><span class="c">/dev-tasks-planner</span><span class="d">one task CSV per epic; with cr &lt;CR-id&gt;, re-plans only the affected rows</span></div>
 
-      <div class="cmd-group-label">Day 0 Skills (in Claude Code)</div>
-      <div class="cmd-row"><span class="c">/scaffold</span><span class="d">one-time project setup — EVALUATE → PLAN → APPLY → VALIDATE</span></div>
-
-      <div class="cmd-group-label">Day 1 Skills (in Claude Code)</div>
-      <div class="cmd-row"><span class="c">/evaluate &lt;task&gt;</span><span class="d">orient, load context, check blast radius</span></div>
-      <div class="cmd-row"><span class="c">/plan</span><span class="d">blueprint — no code yet, wait for approval</span></div>
+      <div class="cmd-group-label">Every task</div>
+      <div class="cmd-row"><span class="c">/evaluate &lt;task&gt;</span><span class="d">orient: the task, its requirements, the blast radius</span></div>
+      <div class="cmd-row"><span class="c">/plan</span><span class="d">the blueprint — no code yet; waits for your go</span></div>
       <div class="cmd-row"><span class="c">/apply</span><span class="d">implement the approved plan</span></div>
-      <div class="cmd-row"><span class="c">/validate</span><span class="d">verify acceptance criteria, fix blockers</span></div>
+      <div class="cmd-row"><span class="c">/validate</span><span class="d">run the checks, verify the acceptance criteria, fix blockers</span></div>
+      <div class="cmd-row"><span class="c">/commit · /create-pr</span><span class="d">show what they will do and wait for your yes</span></div>
+      <div class="cmd-row"><span class="c">/code-review · /pr-review</span><span class="d">reviews, only when you ask (also database, deployment, performance, monitoring)</span></div>
 
     </div>
   </div>
 
   <div class="footer">
     <a href="/docs">docs</a>
+    &nbsp;·&nbsp;
+    <a href="/how-it-works">how it works</a>
     &nbsp;·&nbsp;
     <a href="/workflow">workflow</a>
     &nbsp;·&nbsp;
@@ -487,6 +541,15 @@
     }
 
     checkForUpdate();
+
+    (function () {   // header logo: shown once the big NEXUS logo is out of view
+      var nav = document.querySelector('.topnav'), logo = document.querySelector('pre.logo');
+      if (!nav || !logo) return;
+      function update() { nav.classList.toggle('scrolled', logo.getBoundingClientRect().bottom < nav.offsetHeight); }
+      window.addEventListener('scroll', update, { passive: true });
+      window.addEventListener('resize', update);
+      update();
+    })();
   </script>
 </body>
 </html>

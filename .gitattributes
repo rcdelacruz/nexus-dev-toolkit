@@ -1,0 +1,5 @@
+# Check out with LF on every OS: nexus builds zips and checks files byte for byte (Windows git would
+# otherwise turn them into CRLF). Binary files are detected and left alone.
+* text=auto eol=lf
+# The old booking program's export keeps its Windows line endings on purpose (a test pins its bytes).
+examples/careslot-client-pack/old-system/*.csv -text

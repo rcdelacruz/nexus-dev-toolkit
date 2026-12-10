@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load static %}
+{# DES-004 Sign In — from "Frame - Sign In.dc.html". Day 0: mock sign-in (accounts/mock_auth.py); SCHED-003 wires Django auth and the lockout. #}
+{% block title %}Sign in · CareSlot{% endblock %}
+{% block main %}
+<main class="signin">
+  <div class="card">
+    <div class="signin-brand"><img src="{% static 'favicon.svg' %}" alt=""><h1>Welcome to CareSlot</h1><p class="lead">Sign in to book and manage your appointments.</p></div>
+    <form method="post">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+      <div class="field"><label for="email">Email</label><input id="email" type="email" name="email" value="{{ email }}" autocomplete="email" required></div>
+      <div class="field"><label for="password">Password</label><input id="password" type="password" name="password" autocomplete="current-password" required></div>
+      {% if error %}{% include "components/field_error.html" with message=error %}{% endif %}
+      <button class="btn btn-block">Sign in</button>
+    </form>
+    <div class="demo">
+      <p class="state-label">Demo accounts — any password</p>
+      <ul>{% for email, label in demo_accounts %}<li><code>{{ email }}</code> <span class="hint">{{ label }}</span></li>{% endfor %}</ul>
+    </div>
+  </div>
+</main>
+{% endblock %}

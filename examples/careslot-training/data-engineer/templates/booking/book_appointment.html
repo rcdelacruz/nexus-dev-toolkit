@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{# DES-001 Book Appointment — from "Frame - Book Appointment.dc.html". Doctors and free slots from the database; booking saves through booking.services.book (BOOK-003); the #slots part is booking/_slots.html. #}
+{% block title %}Book an appointment · CareSlot{% endblock %}
+{% block content %}
+<div class="page-head"><p class="eyebrow">{% if for_patient %}Front desk{% else %}Book{% endif %}</p><h1>{% if for_patient %}Book for a patient{% else %}Book an appointment{% endif %}</h1><p class="lead">Pick a free time in the next 30 days.</p></div>
+<div class="card">
+  <p class="field-label">Doctor</p>
+  <div class="days" role="list">
+    {% for d in doctors %}<a class="doctor-pick" role="listitem" href="?doctor={{ d.id }}&day={{ day|date:'Y-m-d' }}"{% if d.id == doctor.id %} aria-current="true"{% endif %}><span class="avatar">{{ d.initials }}</span><span><strong>{{ d.name }}</strong><small>{{ d.clinic }}</small></span></a>{% endfor %}
+  </div>
+  <p class="field-label">Day</p>
+  <div class="days">
+    {% for d in days %}<a class="day" href="?doctor={{ doctor.id }}&day={{ d|date:'Y-m-d' }}"{% if d == day %} aria-pressed="true"{% endif %}><small>{{ d|date:"D" }}</small><strong>{{ d.day }}</strong></a>{% endfor %}
+  </div>
+  {% include "booking/_slots.html" %}
+</div>
+{% endblock %}

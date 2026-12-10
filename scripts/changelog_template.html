@@ -11,6 +11,8 @@
       var t = localStorage.getItem('nexus-theme');
       if (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) t = 'light';
       if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      var w = parseInt(localStorage.getItem('nexus-nav-width'), 10);   // the sidebar width you dragged to
+      if (w >= 180 && w <= 480) document.documentElement.style.setProperty('--nav-w', w + 'px');
     })();
   </script>
   <style>
@@ -250,18 +252,26 @@
   <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle light/dark mode"></button>
 
   <nav>
-    <div class="nav-logo">NEXUS</div>
+    <div class="nav-logo"><a href="/" aria-label="nexus home"><pre class="mini-logo" aria-hidden="true">███╗   ██╗███████╗██╗  ██╗██╗   ██╗███████╗
+████╗  ██║██╔════╝╚██╗██╔╝██║   ██║██╔════╝
+██╔██╗ ██║█████╗   ╚███╔╝ ██║   ██║███████╗
+██║╚██╗██║██╔══╝   ██╔██╗ ██║   ██║╚════██║
+██║ ╚████║███████╗██╔╝ ██╗╚██████╔╝███████║
+╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝</pre></a></div>
     <div class="nav-version">v{{VERSION}}</div>
 
     <div class="nav-section">Changelog</div>
     <a href="#nexus" onclick="showTab('nexus')">nexus-dev-toolkit</a>
 {{NEXUS_NAV}}
+    <a href="#v4" onclick="showTab('v4')">4.0 pre-releases</a>
+{{V4_NAV}}
     <a href="#jev" onclick="showTab('jev')">nexus-jev</a>
 {{JEV_NAV}}
 
     <div class="nav-section">Links</div>
     <a href="/">← Home</a>
     <a href="/docs">Docs</a>
+    <a href="/how-it-works">How nexus works</a>
     <a href="/docs#whats-new">What's new</a>
     <a href="https://github.com/rcdelacruz/nexus-dev-toolkit/releases" target="_blank">GitHub releases</a>
   </nav>
@@ -274,6 +284,7 @@
 
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" id="tab-nexus" aria-controls="nexus" aria-selected="true" onclick="showTab('nexus')">nexus-dev-toolkit</button>
+      <button class="tab" role="tab" id="tab-v4" aria-controls="v4" aria-selected="false" onclick="showTab('v4')">4.0 pre-releases</button>
       <button class="tab" role="tab" id="tab-jev" aria-controls="jev" aria-selected="false" onclick="showTab('jev')">nexus-jev</button>
     </div>
 
@@ -281,6 +292,13 @@
 <!-- changelog:nexus:start -->
 {{NEXUS}}
 <!-- changelog:nexus:end -->
+    </section>
+
+    <section class="panel" id="v4" role="tabpanel" aria-labelledby="tab-v4" hidden>
+      <div class="callout">The pre-releases that led to 4.0.0. On nexus 3? <a href="/docs#upgrade">Upgrade from nexus 3</a></div>
+<!-- changelog:v4:start -->
+{{V4}}
+<!-- changelog:v4:end -->
     </section>
 
     <section class="panel" id="jev" role="tabpanel" aria-labelledby="tab-jev" hidden>
@@ -304,17 +322,115 @@
       try { localStorage.setItem('nexus-theme', next); } catch (e) {}
     }
     function showTab(name) {
-      ['nexus', 'jev'].forEach(function (n) {
+      ['nexus', 'v4', 'jev'].forEach(function (n) {
         document.getElementById(n).hidden = n !== name;
         document.getElementById('tab-' + n).setAttribute('aria-selected', String(n === name));
       });
     }
     (function () {
       var h = location.hash.slice(1);
-      if (h === 'jev' || h.indexOf('jev-') === 0) showTab('jev');
+      function tabFor(k) { return ['jev', 'v4'].filter(function (n) { return k === n || k.indexOf(n + '-') === 0; })[0] || 'nexus'; }
+      if (tabFor(h) !== 'nexus') showTab(tabFor(h));
       window.addEventListener('hashchange', function () {
         var k = location.hash.slice(1);
-        showTab(k === 'jev' || k.indexOf('jev-') === 0 ? 'jev' : 'nexus');
+        showTab(tabFor(k));
+      });
+    })();
+  </script>
+  <!-- nexus: the sidebar follows the scroll -->
+  <style>nav a.active { color: var(--cyan); font-weight: 700; }
+    nav { padding-top: 0 !important; }
+    nav > .nav-logo { position: sticky; top: -1rem; z-index: 2; margin: 0 -1.25rem 0.25rem; padding: 2rem 1.25rem 0.5rem; background: var(--bg); }
+    nav > .nav-logo a { color: inherit; text-decoration: none; display: block; }
+    nav > .nav-logo pre.mini-logo { margin: 0; padding: 0; border: 0; background: none; color: var(--cyan); font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; font-size: 5.4px; font-weight: normal; line-height: 1.1; white-space: pre; overflow: visible; }
+    body > nav { width: var(--nav-w, 220px); }
+    .nav-resize { position: fixed; top: 0; bottom: 0; left: calc(var(--nav-w, 220px) - 4px); width: 8px; cursor: col-resize; z-index: 25; touch-action: none; outline: none; }
+    .nav-resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: transparent; transition: background 0.15s; }
+    .nav-resize:hover::after, .nav-resize:focus-visible::after, .nav-resize.dragging::after { background: var(--cyan); }
+    body.nav-resizing { cursor: col-resize; user-select: none; }
+    @media (max-width: 640px) { .nav-resize { display: none; } }
+  </style>
+  <script>
+    // Sidebar: highlight the link of the section being read, and keep it in view in the sidebar.
+    (function () {
+      var nav = document.querySelector('body > nav, nav');
+      if (!nav) return;
+      var here = location.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
+      var seen = [], items = [];
+      nav.querySelectorAll('a[href*="#"]').forEach(function (a) {
+        var href = a.getAttribute('href'), i = href.indexOf('#'), path = href.slice(0, i).replace(/\.html$/, '').replace(/\/$/, '');
+        if (path && path !== here) return;
+        var el = document.getElementById(decodeURIComponent(href.slice(i + 1)));
+        if (!el || seen.indexOf(el) >= 0) return;           // several links to one section: the first one lights up
+        seen.push(el); items.push({ a: a, el: el });
+      });
+      if (!items.length) return;
+      var current = null;
+      function update() {
+        var best = null, bestTop = -Infinity;
+        items.forEach(function (x) {
+          if (!x.el.getClientRects().length) return;          // in a hidden tab
+          var top = x.el.getBoundingClientRect().top;
+          if (top <= 120 && top >= bestTop - 2) { best = x; bestTop = top; }   // a tie goes to the later, more specific link
+        });
+        if (!best) best = items.filter(function (x) { return x.el.getClientRects().length; })[0] || null;
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+          var vis = items.filter(function (x) { return x.el.getClientRects().length && x.el.getBoundingClientRect().top < window.innerHeight; });
+          if (vis.length) best = vis[vis.length - 1];
+        }
+        if (best === current) return;
+        if (current) current.a.classList.remove('active');
+        current = best;
+        if (!current) return;
+        current.a.classList.add('active');
+        if (nav.scrollHeight > nav.clientHeight) {             // the sidebar scrolls on its own: keep the link in it
+          var r = current.a.getBoundingClientRect(), n = nav.getBoundingClientRect();
+          var lg = nav.querySelector('.nav-logo'), t = n.top + 48;   // below the logo pinned at the top
+          if (lg) t = Math.max(t, lg.getBoundingClientRect().bottom + 24);
+          if (r.top < t) nav.scrollTop -= t - r.top;
+          else if (r.bottom > n.bottom - 48) nav.scrollTop += r.bottom - n.bottom + 48;
+        }
+      }
+      var queued = false;
+      function onScroll() { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; update(); }); } }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      window.addEventListener('hashchange', onScroll);
+      document.addEventListener('click', function () { setTimeout(update, 50); });   // tabs (changelog) change what is visible
+      update();
+    })();
+  </script>
+  <script>
+    // Sidebar width: drag its right edge (or focus it and use the arrow keys); double-click resets. Saved for every page.
+    (function () {
+      var nav = document.querySelector('body > nav');
+      if (!nav) return;
+      var root = document.documentElement, KEY = 'nexus-nav-width';
+      var h = document.createElement('div');
+      h.className = 'nav-resize'; h.tabIndex = 0;
+      h.title = 'Drag to resize the sidebar · double-click to reset';
+      h.setAttribute('role', 'separator'); h.setAttribute('aria-orientation', 'vertical'); h.setAttribute('aria-label', 'Resize the sidebar');
+      document.body.appendChild(h);
+      function width() { return nav.getBoundingClientRect().width; }
+      function set(w) { w = Math.max(180, Math.min(480, Math.round(w))); root.style.setProperty('--nav-w', w + 'px'); return w; }
+      function save(w) { try { localStorage.setItem(KEY, String(w)); } catch (e) {} }
+      h.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); h.setPointerCapture(e.pointerId);
+        h.classList.add('dragging'); document.body.classList.add('nav-resizing');
+        function move(ev) { set(ev.clientX); }
+        function up(ev) {
+          h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up);
+          h.classList.remove('dragging'); document.body.classList.remove('nav-resizing');
+          save(set(ev.clientX));
+        }
+        h.addEventListener('pointermove', move); h.addEventListener('pointerup', up);
+      });
+      h.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' ? 20 : e.key === 'ArrowLeft' ? -20 : 0;
+        if (d) { e.preventDefault(); save(set(width() + d)); }
+      });
+      h.addEventListener('dblclick', function () {
+        root.style.removeProperty('--nav-w'); try { localStorage.removeItem(KEY); } catch (e) {}
       });
     })();
   </script>

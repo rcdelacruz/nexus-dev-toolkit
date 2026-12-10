@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Designer Guide — nexus</title>
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <meta name="description" content="How product designers hand designs to developers with nexus: the export format, what gets checked, and how screens stay linked to requirements." />
+  <script>
+    (function () {
+      var t = localStorage.getItem('nexus-theme');
+      if (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) t = 'light';
+      if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      var w = parseInt(localStorage.getItem('nexus-nav-width'), 10);   // the sidebar width you dragged to
+      if (w >= 180 && w <= 480) document.documentElement.style.setProperty('--nav-w', w + 'px');
+    })();
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 110%; }
+
+    :root {
+      --bg: #121419;
+      --surface: #181b22;
+      --surface2: #1e222b;
+      --border: #2b303b;
+      --cyan: #22c3dc;
+      --cyan-dim: #4fb3c8;
+      --white: #e4e8ee;
+      --muted: #8a94a3;
+      --green: #3fd47a;
+      --yellow: #e8b931;
+      --text2: #aab3c0;
+      --row-border: #20242c;
+      --red: #ef4444;
+    }
+
+    :root[data-theme="light"] {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface2: #eef2f6;
+      --border: #d9e2ec;
+      --cyan: #0e7490;
+      --cyan-dim: #0b6578;
+      --white: #0f172a;
+      --green: #15803d;
+      --yellow: #946200;
+      --text2: #3d4a5c;
+      --row-border: #e5eaf0;
+      --red: #b91c1c;
+      --muted: #556275;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--white);
+      transition: background 0.2s, color 0.2s;
+      font-family: "SF Mono", "Fira Code", "JetBrains Mono", monospace;
+      min-height: 100vh;
+      display: flex;
+    }
+
+    nav {
+      width: 220px;
+      min-height: 100vh;
+      border-right: 1px solid var(--border);
+      padding: 2rem 1.25rem;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+
+    .nav-logo { color: var(--cyan); font-size: 1rem; font-weight: bold; margin-bottom: 0.25rem; }
+    .nav-version { color: var(--muted); font-size: 0.65rem; margin-bottom: 2rem; }
+
+    .nav-section {
+      color: var(--muted);
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.5rem;
+      margin-top: 1.5rem;
+    }
+
+    nav a {
+      display: block;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.75rem;
+      padding: 0.3rem 0;
+      transition: color 0.15s;
+    }
+
+    nav a:hover, nav a.active { color: var(--cyan); }
+    nav a.sub { padding-left: 1rem; font-size: 0.7rem; }
+
+    main {
+      flex: 1;
+      padding: 3rem 3rem 5rem;
+      max-width: 1100px;
+      min-width: 0; /* wide code blocks scroll inside their own box instead of widening the page */
+    }
+
+    h1 { color: var(--white); font-size: 1.5rem; margin-bottom: 0.5rem; }
+
+    h2 {
+      color: var(--white);
+      font-size: 1rem;
+      margin-top: 3rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h3 { color: var(--cyan); font-size: 0.85rem; margin-top: 1.75rem; margin-bottom: 0.75rem; }
+
+    p { color: var(--muted); font-size: 0.8rem; line-height: 1.7; margin-bottom: 1rem; }
+
+    .lead { color: var(--text2); font-size: 0.85rem; margin-bottom: 2rem; }
+
+    ul, ol { margin: 0 0 1rem 1.25rem; }
+    li > ul, li > ol { margin: 0.35rem 0 0.35rem 1.25rem; }
+    li { color: var(--muted); font-size: 0.8rem; line-height: 1.7; margin-bottom: 0.35rem; }
+    li strong { color: var(--text2); font-weight: normal; }
+
+    pre {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.25rem;
+      overflow-x: auto;
+      position: relative;
+    }
+
+    pre code { color: var(--white); font-size: 0.8rem; line-height: 1.6; }
+
+    .prompt { color: var(--muted); }
+    .cmd { color: var(--cyan); }
+    .comment { color: var(--muted); }
+    .str { color: var(--green); }
+    .skill { color: var(--yellow); }
+    .fail { color: var(--red); }
+    .pass { color: var(--green); }
+
+    .callout {
+      background: var(--surface);
+      border-left: 3px solid var(--cyan);
+      border-radius: 0 6px 6px 0;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.25rem;
+      font-size: 0.78rem;
+      color: var(--text2);
+      line-height: 1.6;
+    }
+
+    .callout.warn { border-color: var(--yellow); }
+
+    table { width: 100%; border-collapse: collapse; margin-bottom: 1.25rem; font-size: 0.78rem; }
+
+    th {
+      color: var(--muted);
+      text-align: left;
+      padding: 0.4rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      font-weight: normal;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-size: 0.65rem;
+    }
+
+    td {
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--row-border);
+      color: var(--text2);
+      vertical-align: top;
+    }
+
+    td code, p code, li code { color: var(--cyan); font-size: 0.78rem; }
+    tr:last-child td { border-bottom: none; }
+
+    .back {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.72rem;
+      margin-bottom: 2rem;
+      transition: color 0.15s;
+    }
+
+    .back:hover { color: var(--cyan); }
+
+    .badge {
+      display: inline-block;
+      border: 1px solid var(--yellow);
+      color: var(--yellow);
+      border-radius: 4px;
+      padding: 0.15rem 0.55rem;
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 1rem;
+    }
+
+    .theme-btn {
+      position: fixed;
+      top: 0.75rem;
+      right: 0.75rem;
+      z-index: 20;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 4px;
+      padding: 0.25rem 0.6rem;
+      font-family: inherit;
+      font-size: 0.7rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .theme-btn:hover { color: var(--cyan); border-color: var(--cyan); }
+    .theme-btn::after { content: "light"; }
+    :root[data-theme="light"] .theme-btn::after { content: "dark"; }
+
+    .diagram { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 1rem; margin-bottom: 1.25rem; overflow-x: auto; }
+    .diagram pre.mermaid { background: none; border: 0; padding: 0; margin: 0; color: var(--muted); font-size: 0.75rem; white-space: pre; }
+    .diagram svg { display: block; margin: 0 auto; }
+
+    @media (max-width: 640px) {
+      nav { display: none; }
+      main { padding: 2rem 1.25rem 4rem; }
+      table { display: block; overflow-x: auto; } /* wide tables scroll inside their own box */
+    }
+    /* Readability: paragraphs in a text font, body text at ~8.5:1 contrast in both themes
+       (was 4.2:1 dark / 4.5:1 light), monospace kept for code, commands and headings. */
+    p, li, td, .lead, .callout { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif; }
+    p, li { color: var(--text2); font-size: 0.875rem; }
+    td { font-size: 0.82rem; }
+    p strong, li strong { color: var(--white); }
+    code, pre, kbd, samp { font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; }
+      .copy-btn { position: absolute; top: 0.5rem; right: 0.5rem; background: var(--surface); border: 1px solid var(--border); color: var(--muted); padding: 0.2rem 0.5rem; border-radius: 3px; font-family: inherit; font-size: 0.65rem; cursor: pointer; transition: all 0.15s; }
+    .copy-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    .copy-btn.copied { border-color: var(--green); color: var(--green); }
+    pre { position: relative; padding-right: 4.5rem; }
+    .steps { display: flex; flex-direction: column; gap: 1.25rem; margin-bottom: 1.5rem; }
+    .step { display: flex; gap: 1rem; align-items: flex-start; }
+    .step[hidden] { display: none; }
+    .step-num { background: var(--cyan-dim); color: var(--bg); width: 1.5rem; height: 1.5rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; flex-shrink: 0; margin-top: 0.1rem; }
+    .step-content { flex: 1; min-width: 0; }
+    .step-title { color: var(--white); font-size: 0.82rem; margin-bottom: 0.35rem; }
+    .step-desc { color: var(--text2); font-size: 0.85rem; line-height: 1.7; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif; }
+    .step-desc code { font-size: 0.8rem; }
+    .steps .step-content > p, .steps .step-content > ol, .steps .step-content > ul { margin: 0.35rem 0 0.6rem; }
+    .steps .step-content > ol, .steps .step-content > ul { margin-left: 1.25rem; }
+    .steps .step-content > pre { margin: 0.5rem 0 0.75rem; }
+    .steps .step-content > p.step-label { color: var(--white); font-weight: 600; margin: 0.9rem 0 0.3rem; }
+    .step-desc strong { color: var(--white); }
+    .step-who { color: var(--cyan); font-size: 0.72rem; margin-left: 0.5rem; }
+    .step-content pre { margin: 0.5rem 0 0.75rem; }
+    .role-picker { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 1.75rem; }
+    .role-picker button { background: var(--surface); border: 1px solid var(--border); color: var(--text2); padding: 0.4rem 0.8rem; border-radius: 999px; font-family: inherit; font-size: 0.75rem; cursor: pointer; }
+    .role-picker button.active { border-color: var(--cyan); color: var(--cyan); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.25rem 0.25rem; margin-bottom: 1.25rem; }
+    .card h3 { margin-top: 0; }
+    .card table { margin-bottom: 0.75rem; }
+    .card .card-label { color: var(--cyan); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin: 1rem 0 0.4rem; }
+    .card ol, .card ul { margin-bottom: 0.5rem; }
+    .card li { margin-bottom: 0.4rem; }
+    .card pre { margin-bottom: 0.5rem; }
+    .card td:first-child { width: 7.5rem; color: var(--white); font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; font-size: 0.75rem; }
+    .time { color: var(--muted); font-size: 0.72rem; font-weight: normal; margin-left: 0.5rem; }
+</style>
+</head>
+
+<body>
+
+  <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle light/dark mode"></button>
+
+  <nav>
+    <div class="nav-logo"><a href="/" aria-label="nexus home"><pre class="mini-logo" aria-hidden="true">███╗   ██╗███████╗██╗  ██╗██╗   ██╗███████╗
+████╗  ██║██╔════╝╚██╗██╔╝██║   ██║██╔════╝
+██╔██╗ ██║█████╗   ╚███╔╝ ██║   ██║███████╗
+██║╚██╗██║██╔══╝   ██╔██╗ ██║   ██║╚════██║
+██║ ╚████║███████╗██╔╝ ██╗╚██████╔╝███████║
+╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝</pre></a></div>
+    <div class="nav-version">v4.0.0</div>
+
+    <div class="nav-section">Designer Guide</div>
+    <a href="#who">Who this is for</a>
+    <a href="#situation">Your path</a>
+    <a href="#setup">Install</a>
+    <a href="#export">What to export</a>
+    <a href="#design">/design</a>
+    <a href="#checks">What nexus checks</a>
+    <a href="#stacks">Any stack, not just React</a>
+    <a href="#changes">Change requests</a>
+
+    <div class="nav-section">Training</div>
+    <a href="#training">Training</a>
+    <a href="#t-setup" class="sub">Before the session</a>
+    <a href="#t-watch" class="sub">1 · Read a worked run</a>
+    <a href="#t-card" class="sub">2 · Booking screens with the card</a>
+    <a href="#t-alone" class="sub">3 · Schedule screens alone</a>
+    <a href="#t-more" class="sub">More: review, a change</a>
+    <a href="#t-check" class="sub">4 · Check yourself</a>
+    <a href="#t-facilitator" class="sub">For the facilitator</a>
+    <a href="#t-measured" class="sub">Our own run</a>
+
+    <div class="nav-section">Links</div>
+    <a href="/">← Home</a>
+    <a href="/docs">Docs</a>
+    <a href="/how-it-works">How nexus works</a>
+    <a href="/docs#v4">roles</a>
+    <a href="/v3-vs-v4">v3 vs v4</a>
+    <a href="/product-guide">Product guide</a>
+    <a href="/architect-guide">Architect guide</a>
+    <a href="/designer-guide">Designer guide</a>
+    <a href="/devops-guide">DevOps guide</a>
+    <a href="/data-guide">Data guide</a>
+    <a href="/techlead-guide">Tech lead guide</a>
+    <a href="/developer-guide">Developer guide</a>
+    <a href="/git-guide">Git guide</a>
+    <a href="/example">Example: CareSlot</a>
+    <a href="/training">Team Training</a>
+    <a href="/factory">AI Software Factory</a>
+    <a href="/changelog#v4">Changelog</a>
+  </nav>
+
+  <main>
+    <a href="/" class="back">← back to home</a>
+    <h1>nexus for Designers</h1>
+    <p class="lead">You design the screens. Developers build them in whatever stack the architect chose.
+      There are three ways to hand your screens over. nexus checks each one against your team's design guide and the requirements.</p>
+    <table>
+      <thead><tr><th>You work in</th><th>Then</th></tr></thead>
+      <tbody>
+        <tr><td>Claude Code, with your own design system</td><td><code>/design &lt;app&gt; --system &lt;design system&gt;</code> creates every screen, epic by epic. It uses only your tokens and components.</td></tr>
+        <tr><td>Claude Design (Claude Desktop), Figma Make or another tool</td><td>Copy the exported files into <code>docs/designs/&lt;app&gt;/</code> and commit. No command needed: the tech lead's <code>/scaffold</code> reads them and runs the same checks.</td></tr>
+        <tr><td>An export you want reviewed first</td><td><code>/design &lt;app&gt; &lt;export&gt;</code> tells you, screen by screen and in plain words, what to fix.</td></tr>
+      </tbody>
+    </table>
+    <p><code>/design</code> is optional. Your screens follow the architect's <strong>epics</strong>. You find them in
+      <code>docs/arch-docs/&lt;app&gt;/</code>, on the <code>Epic:</code> line of each ADR file.</p>
+
+    <h2 id="who">Who This Is For</h2>
+    <p>Product and UI designers who export from Figma, Figma Make, Claude Design or a similar tool.</p>
+    <ul>
+      <li>You work in <code>docs/designs/</code>. A change request also writes its record in <code>docs/change-requests/</code>.</li>
+      <li>You commit with <code>/commit</code> and open the pull request with <code>/create-pr</code>.</li>
+      <li>Each of them shows you what it will do and waits for your yes. Nothing is committed or pushed before you've reviewed it.</li>
+    </ul>
+    <p>New to git? Start with the <a href="/git-guide" style="color:var(--cyan)">git guide</a>.</p>
+
+    <h2 id="situation">Your Path</h2>
+    <p>You design the screens. nexus checks them against your design guide and the requirements, and the tech lead builds from them. Pick your situation below. Each tab is the whole job, in order. Install nexus first, once per computer: <a href="#setup" style="color:var(--cyan)">Install</a>, below.</p>
+    <style>
+      .paths { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.75rem 0 1rem; }
+      .paths button { background: none; border: 1px solid var(--border); color: var(--muted); padding: 0.35rem 0.8rem; border-radius: 4px; font-family: inherit; font-size: 0.75rem; cursor: pointer; transition: all 0.15s; }
+      .paths button:hover { border-color: var(--cyan); color: var(--cyan); }
+      .paths button[aria-selected="true"] { border-color: var(--cyan); color: var(--cyan); }
+      .path { border: 1px solid var(--border); border-radius: 6px; padding: 1.25rem 1.25rem 0.25rem; margin-bottom: 1.5rem; background: var(--surface); }
+      .path h3 { margin-top: 0; }
+      .js-paths .path h3 { display: none; }
+      .js-paths .path[hidden] { display: none; }
+      .path .need { margin-bottom: 1.25rem; }
+    </style>
+    <div id="paths">
+      <div class="paths" role="tablist">
+        <button type="button" role="tab" data-path="team-new" aria-controls="path-team-new">Team · new project</button>
+        <button type="button" role="tab" data-path="team-existing" aria-controls="path-team-existing">Team · existing project</button>
+        <button type="button" role="tab" data-path="solo-new" aria-controls="path-solo-new">Solo · new project</button>
+        <button type="button" role="tab" data-path="solo-existing" aria-controls="path-solo-existing">Solo · existing project</button>
+      </div>
+      <div class="path" id="path-team-new" role="tabpanel">
+        <h3>Team · new project</h3>
+        <p class="need"><strong>You need:</strong> The architect's epics, merged.</p>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus init . --role designer</code></div><div class="step-desc">Your commands: <code>/design</code>, <code>/change-request</code>, <code>/commit</code>, <code>/create-pr</code>.</div></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title">Design</div><div class="step-desc">In Claude Design or Figma Make: the screens for each epic, with their empty, loading and error states.</div></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/design &lt;app&gt; &lt;export path&gt;</code></div><div class="step-desc">Reviews the export against the design guide and the requirements. After your go, it copies it into <code>docs/designs/&lt;app&gt;/.</code></div></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/commit</code> → <code>/create-pr</code></div><div class="step-desc">The tech lead's <code>/scaffold</code> builds from your screens.</div></div></div>
+        </div>
+        <p>Two other ways: create the screens from your design system with <code>/design &lt;app&gt; --system &lt;path&gt;</code>, or copy the export into <code>docs/designs/&lt;app&gt;/</code> and commit it with no command.</p>
+      </div>
+      <div class="path" id="path-team-existing" role="tabpanel">
+        <h3>Team · existing project</h3>
+        <p class="need"><strong>You need:</strong> The requirements and the epics, when the team has them.</p>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus init . --role designer</code></div><div class="step-desc">Your commands only.</div></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title">Design</div><div class="step-desc">The new or changed screens, in your design tool.</div></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/design &lt;app&gt; &lt;export path&gt;</code></div><div class="step-desc">Reviews them, then copies them into <code>docs/designs/&lt;app&gt;/</code> after your go.</div></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/commit</code> → <code>/create-pr</code></div><div class="step-desc">Each shows what it will do and waits for your yes.</div></div></div>
+        </div>
+      </div>
+      <div class="path" id="path-solo-new" role="tabpanel">
+        <h3>Solo · new project</h3>
+        <p class="need"><strong>You need:</strong> Nothing, for a review. Creating screens with <code>/design</code> also needs a design system and the PRD.</p>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus init . --role designer</code></div><div class="step-desc">Your commands only.</div></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title">Design</div><div class="step-desc">In Claude Design or Figma Make.</div></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/design &lt;app&gt; &lt;export path&gt;</code></div><div class="step-desc">Without a PRD it still reviews the frames and the tokens. It marks their requirement links unconfirmed.</div></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/commit</code> → <code>/create-pr</code></div><div class="step-desc">Review and merge your own pull request.</div></div></div>
+        </div>
+      </div>
+      <div class="path" id="path-solo-existing" role="tabpanel">
+        <h3>Solo · existing project</h3>
+        <p class="need"><strong>You need:</strong> Nothing, for a review.</p>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus init . --role designer</code></div><div class="step-desc">Your commands only.</div></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title">Design</div><div class="step-desc">The new or changed screens, in your design tool.</div></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/design &lt;app&gt; &lt;export path&gt;</code></div><div class="step-desc">Reviews them, then copies them into <code>docs/designs/&lt;app&gt;/</code> after your go.</div></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/commit</code> → <code>/create-pr</code></div><div class="step-desc">Review and merge your own pull request.</div></div></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {   // Your path: one tab per situation; #path-<id> in the address opens that tab
+        var box = document.getElementById('paths');
+        if (!box) return;
+        box.classList.add('js-paths');
+        var tabs = box.querySelectorAll('.paths button'), panels = box.querySelectorAll('.path');
+        function show(id, keep) {
+          tabs.forEach(function (b) { b.setAttribute('aria-selected', b.dataset.path === id ? 'true' : 'false'); });
+          panels.forEach(function (p) { p.hidden = p.id !== 'path-' + id; });
+          if (keep) history.replaceState(null, '', '#path-' + id);
+        }
+        tabs.forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.path, true); }); });
+        var m = location.hash.match(/^#path-(team-new|team-existing|solo-new|solo-existing)$/);
+        show(m ? m[1] : 'team-new', false);
+        if (m) document.getElementById('situation').scrollIntoView();
+      })();
+    </script>
+
+    <h2 id="setup">Install</h2>
+    <p>Do this once per computer. Then run <code>nexus init</code> in your project, with the role your path above names.</p>
+    <pre><code><span class="prompt">$</span> <span class="cmd">uv</span> tool install nexus-dev-toolkit   </code></pre>
+    <p>On nexus 3 already? <code>nexus update --sync</code> moves the CLI and the project you run it in to nexus 4 — <a href="/docs#upgrade" style="color:var(--cyan)">upgrading from nexus 3</a>.</p>
+    <pre><code><span class="prompt">$</span> <span class="cmd">export</span> TYPESAFE_API_KEY=&lt;your key&gt;   <span class="comment"># optional: TypeSafe judgments</span></code></pre>
+    <p><strong>Optional — TypeSafe.</strong> With a key, nexus asks <a href="https://typesafe.ai" target="_blank" rel="noopener" style="color:var(--cyan)">TypeSafe</a> where it would otherwise guess from keywords:</p>
+    <ul>
+      <li>the sections of a doc that doesn't follow the guide</li>
+      <li>design tokens its rules can't place</li>
+      <li>which technologies a doc really uses</li>
+    </ul>
+    <p>Without a key, nexus uses its built-in rules and sends nothing. To keep the key, add the <code>export</code> line to <code>~/.zshrc</code> (or <code>~/.bashrc</code>) and start Claude Code from that terminal. Never put the key in <code>.mcp.json</code>: that file is shared in git.</p>
+
+
+    <h2 id="export">What to Export</h2>
+    <p>Put one folder or <code>.zip</code> per app in <code>docs/designs/&lt;app&gt;/</code>. It holds:</p>
+    <table>
+      <thead><tr><th>Part</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td><strong>HTML frames</strong> — one per screen, e.g. <code>Frame - Login.dc.html</code></td><td>The visual truth for every stack, React or not</td></tr>
+        <tr><td><strong>Tokens</strong> — a CSS file with colour roles as variables (<code>--background</code>, <code>--foreground</code>, <code>--primary</code>, …), light and dark</td><td>Developers turn them into the app's theme. Frames are checked against them.</td></tr>
+        <tr><td><strong>react-export/</strong> (optional) — Figma Make, Claude Design export, a Next.js or Vite project</td><td>Reused as code only when the app is React</td></tr>
+        <tr><td><strong>assets/</strong></td><td>Images and icons the frames use</td></tr>
+      </tbody>
+    </table>
+    <p>Leave out <code>node_modules/</code>, <code>.next/</code>, <code>dist/</code> and <code>build/</code>. They're generated and often
+      hundreds of MB, and nexus skips them anyway.</p>
+
+    <h2 id="design">/design &lt;app&gt; [--system path | export path]</h2>
+    <p><code>/design</code> has two modes: create and review.</p>
+    <p><strong>Create</strong> (<code>--system</code>). Give it your design system: a tokens file, your components and
+      rules, or a Claude Design design-system export. Then it:</p>
+    <ol>
+      <li>plans the screens every story needs, epic by epic;</li>
+      <li>uses only what your system has. A missing colour or component becomes a question for you. It is never invented;</li>
+      <li>writes the HTML frames, <code>tokens.css</code> and <code>design.json</code>.</li>
+    </ol>
+    <p>Your design system itself is kept in <code>docs/designs/design-system/</code>.</p>
+    <p><strong>Review</strong> (an export path, or nothing). nexus reads every file by its content, not its name. Then it:</p>
+    <ul>
+      <li>turns each frame into a screen with a stable ID (<code>DES-001</code>, <code>DES-002</code> …). A screen keeps its ID when you re-export;</li>
+      <li>pairs each frame with its matching export component;</li>
+      <li>compares every colour in a frame with your tokens.</li>
+    </ul>
+    <p>The plan shows you:</p>
+    <pre><code>DES-001  Login        Frame - Login.dc.html   → LoginScreen.jsx   states: error
+DES-002  Orders       Frame - Orders.dc.html  → OrdersPage.jsx    states: empty, loading
+Coverage: US-001 → Login · FR-ORD-001 → Orders · US-007 → <span class="fail">no screen</span>
+To fix:   Login uses #6b6f6b, which isn't a token — use --muted, or add it to the tokens</code></pre>
+    <p>You confirm the screen list and which requirements each screen covers. Nothing is written before you say go.</p>
+
+    <h2 id="checks">What nexus Checks</h2>
+    <table>
+      <thead><tr><th>Rule</th><th>Severity</th><th>What it means</th></tr></thead>
+      <tbody>
+        <tr><td>D1</td><td>BLOCKER</td><td>A tokens file exists with background, foreground and primary colours</td></tr>
+        <tr><td>D2</td><td>BLOCKER</td><td>Every requirement with a UI part has a screen</td></tr>
+        <tr><td>D3</td><td>FIX NOW</td><td>One HTML frame per screen</td></tr>
+        <tr><td>D4</td><td>FIX NOW</td><td>Colours in frames come from the tokens</td></tr>
+        <tr><td>D5</td><td>FIX NOW</td><td>Screens show their empty / loading / error / disabled states</td></tr>
+        <tr><td>D6</td><td>FIX NOW</td><td>Mobile and desktop frames when the requirements ask for both</td></tr>
+        <tr><td>D7</td><td>BACKLOG</td><td>Each frame has a matching component in the export, when there is one</td></tr>
+        <tr><td>D8</td><td>BACKLOG</td><td>Assets live in assets/</td></tr>
+      </tbody>
+    </table>
+    <p>Your team can change these rules in <code>docs/designs/DESIGN-GUIDE.md</code>. nexus writes that file once and never
+      overwrites it.</p>
+    <p>The checks answer, before handoff, the questions developers otherwise ask afterwards:
+      which breakpoints, what an empty table says, what happens while a button waits.</p>
+
+    <h2 id="stacks">Any Stack, Not Just React</h2>
+    <p>The architect decides the app's stack.</p>
+    <ul>
+      <li><strong>React or Next.js:</strong> developers may reuse your export's components.</li>
+      <li><strong>React Native or Flutter:</strong> the same, when the app is built with it. nexus reads the export's own colour file
+        (<code>colors.ts</code>, <code>app_colors.dart</code>) as its tokens.</li>
+      <li><strong>Anything else</strong> (Vue, Angular, Go with htmx, SwiftUI, or a stack other than the export's): developers build each screen from your
+        HTML frame and tokens. They use the export only to understand behaviour.</li>
+    </ul>
+    <p>That's why frames and tokens matter even when you also export React.</p>
+
+    <h2 id="changes">Change Requests</h2>
+    <p>When a change request touches your screens, the architect lists which ones. Then you:</p>
+    <ol>
+      <li>update the design;</li>
+      <li>re-export it;</li>
+      <li>copy it in again, or run <code>/design</code> again.</li>
+    </ol>
+    <p>Screens keep their IDs, so developers see exactly which screens changed.</p>
+
+    <h2 id="training">Training</h2>
+    <p class="lead">About 2.5 hours. First you read how our own run made one epic's screens from the design system.
+      Then you make those screens yourself, with a guide card. Then you make the next epic's screens alone.
+      If you can do the second epic alone, you've got it.</p>
+
+    <h3 id="t-who">What You'll Be Able to Do</h3>
+    <ul>
+      <li>Make screens from your own design system with <code>/design &lt;app&gt; --system &lt;path&gt;</code>, one epic at a time.</li>
+      <li>Check the plan before anything is written: the screen list, the requirement each screen serves, every state, and the defaults it picked for gaps in your system.</li>
+      <li>Know when the screens are done: the check passes <em>and</em> you've looked at every frame yourself.</li>
+      <li>Have an export checked with <code>/design &lt;app&gt; [path]</code> (review mode).</li>
+      <li>Add your screens to a change request with <code>/change-request &lt;CR-id&gt;</code>.</li>
+    </ul>
+    <p>You start where the designer starts on <strong>CareSlot</strong>. You have:</p>
+    <ul>
+      <li>the design system (<code>docs/designs/design-system/</code>);</li>
+      <li>the example's BRD v1.0 and PRD v1.0, from before the client's change request CR-001;</li>
+      <li>the architect's merged architecture, with its epics.</li>
+    </ul>
+
+    <h3 id="t-setup">Before the Session <span class="time">10 min</span></h3>
+    <p>Install these once: Claude Code, git, the GitHub CLI (<code>gh auth login</code>), <a href="https://docs.astral.sh/uv/" style="color:var(--cyan)">uv</a>
+      and nexus 4. The commands are in the first step of the <a href="/training#install" style="color:var(--cyan)">team training</a>.</p>
+    <p>Then make your own copy:</p>
+    <pre><code><span class="prompt">$</span> <span class="cmd">gh repo create</span> careslot-design --private --clone &amp;&amp; <span class="cmd">cd</span> careslot-design
+<span class="prompt">$</span> <span class="cmd">curl</span> -fLO https://nexus.coderstudio.co/careslot-designer-start.zip &amp;&amp; unzip -q careslot-designer-start.zip &amp;&amp; rm careslot-designer-start.zip
+<span class="prompt">$</span> <span class="cmd">nexus init</span> . --role designer
+<span class="prompt">$</span> <span class="cmd">git</span> add -A &amp;&amp; git commit -m "chore: CareSlot requirements, architecture and nexus setup" &amp;&amp; git branch -M main &amp;&amp; git push -u origin main
+<span class="prompt">$</span> <span class="cmd">claude</span></code></pre>
+    <p><code>--role designer</code> installs four commands: <code>/design</code>, <code>/change-request</code>, <code>/commit</code> and
+      <code>/create-pr</code>. There is no code tooling. It also writes <code>docs/designs/DESIGN-GUIDE.md</code>: the rules D1–D8 that
+      <code>/design</code> checks.</p>
+    <p>This role gets no knowledge graph, so <code>nexus init</code> doesn't ask about one.</p>
+    <p>Keep a browser open: you'll look at every frame.</p>
+
+    <h3 id="t-watch">1 · Read a worked run <span class="time">15 min</span></h3>
+    <p>Before you type anything, read how this step went in our own run. There is no transcript. Read these instead:</p>
+    <ul>
+      <li>the three moments below;</li>
+      <li><a href="#t-measured" style="color:var(--cyan)">our run's results</a>, at the end of this page;</li>
+      <li>the finished frames and their story, in the example's
+        <a href="https://github.com/rcdelacruz/nexus-dev-toolkit/blob/main/examples/clinic-appointments/WALKTHROUGH.md" target="_blank" rel="noopener" style="color:var(--cyan)">walkthrough</a>
+        (section 4, Designer).</li>
+    </ul>
+    <p>When you do it yourself, look for these three moments in Claude's output:</p>
+    <ul>
+      <li><strong>The plan names the gaps in your system</strong>, with the default it will use for each. In our run: no loading component, no dialog and no neutral alert. That made six questions in all.
+        That run's PRD already held CR-001, which added a fourth gap: the list of cancellation reasons. Your start zip is from before CR-001, so expect the three gaps above.</li>
+      <li><strong>A correction is not a yes.</strong> In our run, "only the Booking epic's screens this time" was taken as the go-ahead, and the screens were written straight away. Ask to see the plan again before you say <em>go</em>.</li>
+      <li><strong>The check can't see the screen.</strong> It reads the HTML: tokens, states, coverage. Only in a browser do you see whether a list is cut off or a state makes sense.</li>
+    </ul>
+
+    <h3 id="t-card">2 · The Booking Screens With the Card <span class="time">60 min</span></h3>
+    <p>Now in your copy, for the Booking epic (E001). One card per step: what to type, what you'll see, how to reply, and when the step is done.
+      The replies are examples — say it in your own words.</p>
+
+    <div class="steps">
+      <div class="step" id="t-c-plan">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-title">/design careslot --system — the plan</div>
+          <pre><code>/design careslot --system docs/designs/design-system</code></pre>
+          <p class="step-label">What you'll see, in this order</p>
+          <ol>
+            <li><strong>DESIGN — EVALUATE</strong> — the colour roles it found, in light and dark; the components; the <em>Gaps</em> in your system; and the epics with their UI requirements.</li>
+            <li><strong>DESIGN — PLAN</strong> — each screen with the IDs it serves and its states (empty, loading, error, disabled); Coverage; and the <em>Tokens</em> line.</li>
+            <li>A question for anything your system lacks. In our run, Claude also offered a default for each.</li>
+            <li><strong>Blockers</strong> — what only someone else, such as the product owner, can clear.</li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>Narrow it to one epic, and ask to see the plan again: <code>only the Booking epic's screens (E001) this time — show me the plan again before you write anything</code></li>
+            <li>Accept a default: <code>loading: the busy button label is fine</code></li>
+            <li>Choose another way around a gap: <code>no dialog component: confirm a cancellation on its own page</code></li>
+            <li>When the plan is right: <code>go</code></li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>The plan lists only E001's screens, every E001 UI requirement has a screen, and you agree with each default.</p>
+        </div>
+      </div>
+      <div class="step" id="t-c-apply">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-title">go — it writes and checks</div>
+          <pre><code>go</code></pre>
+          <p class="step-label">What you'll see</p>
+          <p><strong>DESIGN — VALIDATE COMPLETE</strong>, with:</p>
+          <ol>
+            <li><strong>Screens</strong> — DES-001 and DES-002.</li>
+            <li><strong>Coverage</strong>.</li>
+            <li><strong>Checks</strong> D1–D8 — tokens, coverage, one frame per screen, colours only from tokens, states, breakpoints, a matching React component when the export has one, assets.</li>
+            <li>Any fix it made. In our run, it removed a requirement ID that nexus had read from a note in a frame.</li>
+          </ol>
+          <p class="step-label">Your reply — questions worth asking</p>
+          <ul>
+            <li><code>why is AC-006 on Book a visit?</code></li>
+            <li><code>which state of Book a visit covers AC-007?</code></li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>D1–D8 pass. You've <strong>opened each frame in your browser</strong>, at desktop width and at phone width, and seen every state.</p>
+        </div>
+      </div>
+      <div class="step" id="t-c-commit">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <div class="step-title">/commit, then /create-pr</div>
+          <pre><code><span class="comment"># in the terminal: see the new files before anything is committed</span>
+git add -N . &amp;&amp; git diff
+<span class="comment"># then in Claude Code</span>
+/commit
+/create-pr</code></pre>
+          <p class="step-label">What you'll see</p>
+          <ol>
+            <li><code>git diff</code> shows the new files. Every file here is new, and plain <code>git diff</code> skips new files; <code>git add -N .</code> lists them without committing anything. (Or run <code>git status</code> and open each file.)</li>
+            <li><code>/commit</code> and <code>/create-pr</code> each show exactly what they will commit or push, then wait. They list the frames, <code>tokens.css</code>, the Design System board and <code>design.json</code>.</li>
+            <li><code>docs/designs/design-system/</code> itself doesn't change.</li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <p><code>yes</code>, once you've read them.</p>
+          <p class="step-label">Done when</p>
+          <p>A pull request titled <code>Design: careslot</code> is open, with the screen list and coverage. Once it's reviewed and merged:
+            <code>git switch main &amp;&amp; git pull</code>.</p>
+        </div>
+      </div>
+    </div>
+
+    <h3 id="t-alone">3 · The Schedule Screens Alone <span class="time">45 min</span></h3>
+    <p>No card this time. Make the Schedule epic's (E002) screens:</p>
+    <ul>
+      <li>sign-in;</li>
+      <li>the front desk's day, with the no-show report;</li>
+      <li>the doctor's own day.</li>
+    </ul>
+    <pre><code><span class="prompt">&gt;</span> <span class="skill">/design</span> careslot --system docs/designs/design-system — now the Schedule epic's screens (E002); keep the Booking screens as they are</code></pre>
+    <p>You're done when:</p>
+    <ul>
+      <li>DES-001 and DES-002 are unchanged, and the new screens get the next IDs (DES-003 onwards);</li>
+      <li>every E002 UI requirement has a screen;</li>
+      <li>D1–D8 pass: no colour outside the tokens, every state marked;</li>
+      <li>you've opened every new frame at desktop and phone width;</li>
+      <li>the pull request holds only E002's screens;</li>
+      <li>any question the plan raised has an owner.</li>
+    </ul>
+    <p>Stuck? Ask Claude first: <code>which E002 requirements have no screen yet?</code>, <code>which component does the system have for a table?</code></p>
+
+    <h3 id="t-more">More of Your Job: Review Mode and a Change Request <span class="time">about 40 min, planned</span></h3>
+    <p>Two more things a designer does with nexus. We haven't run these two cards for this page yet. They are written from the
+      commands' instructions, so there are no measured results for them below.</p>
+
+    <div class="steps">
+      <div class="step" id="t-c-review">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-title">Review an export: /design careslot [path]</div>
+          <p class="step-label">Before you type</p>
+          <p>Break one frame on purpose, the way an export from another tool often arrives:</p>
+          <ol>
+            <li>Start a practice branch: <code>git switch -c review-practice</code>.</li>
+            <li>Open <code>Frame - Book a visit.dc.html</code> (or your name for it).</li>
+            <li>Change one <code>var(--primary)</code> to <code>#2563eb</code>.</li>
+            <li>Delete its <code>&lt;!-- state: loading --&gt;</code> part.</li>
+          </ol>
+          <pre><code>/design careslot docs/designs/careslot</code></pre>
+          <p>A path and no <code>--system</code>: that's review mode.</p>
+          <p class="step-label">What you'll see, in this order</p>
+          <ol>
+            <li><strong>DESIGN — EVALUATE</strong> — <em>Mode: review</em>, the frames found with their DES ids, and the findings by severity.</li>
+            <li><strong>PLAN</strong> → <em>To fix</em> — each finding in plain words: which screen, which colour or state, and what to change.</li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>Ask: <code>is #2563eb a new token or a mistake?</code> Then say it's a mistake.</li>
+            <li>Fix the frame yourself. Review mode never fixes your export: put the frame back, then run the review again.</li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>The first review named both problems, on the right screen. The second finds no BLOCKER or FIX NOW, and the DES ids didn't change.
+            Delete the practice branch — there is nothing to commit: <code>git switch main &amp;&amp; git branch -D review-practice</code>.</p>
+        </div>
+      </div>
+      <div class="step" id="t-c-cr">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-title">Your part of a change request: /change-request CR-002</div>
+          <p class="step-label">Before you type</p>
+          <p>The clinic manager wants patients to hold 3 future appointments instead of 2. On a team, the product owner records
+            the change first. Here, you stand in for them.</p>
+          <pre><code><span class="comment"># 1. in Claude Code: record the change as the product owner (/commit makes the branch)</span>
+/change-request CR-002 "Allow 3 future appointments"
+/commit
+/create-pr
+<span class="comment"># 2. after the pull request is merged, in the terminal</span>
+git switch main &amp;&amp; git pull
+<span class="comment"># 3. on your own branch, change every frame that says "2" for this rule to "3"; then in Claude Code</span>
+/change-request CR-002</code></pre>
+          <p class="step-label">What you'll see</p>
+          <ol>
+            <li>The second run finds that <code>docs/change-requests/CR-002.json</code> exists. It adds your part to it as an <strong>update</strong> with your IDs, not a second record.</li>
+            <li>It shows <code>new_ids</code> and <code>newly_affected_tasks</code>. <code>no_new_changes</code> means your edit touched no ID: check that you changed the frames.</li>
+            <li>It ends with <strong>Blockers</strong>.</li>
+          </ol>
+          <p class="step-label">Your reply</p>
+          <ul>
+            <li>Ask: <code>which screens trace AC-006?</code></li>
+            <li>When the update lists your screens: <code>go</code></li>
+          </ul>
+          <p class="step-label">Done when</p>
+          <p>There is one record, with an <code>updates</code> entry naming your screens. You've read the diff (<code>git add -N . &amp;&amp; git diff</code>).
+            The pull request holds only your frames and the record.</p>
+        </div>
+      </div>
+    </div>
+
+    <h3 id="t-check">4 · Check Yourself <span class="time">15 min</span></h3>
+    <p>Answer in your own words, then open the answer.</p>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">1. Why only colours and components from the design system?</summary><p>The frames are what gets built. A colour that isn't a token is either a new token — a change to the system — or a mistake; either way, someone decides it, not the screen.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">2. Why mark every state — empty, loading, error, disabled?</summary><p>The tech lead's scaffold builds each state from the frame. A state that isn't drawn is one a developer guesses.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">3. Why do screen IDs stay the same when you add screens?</summary><p>Tasks, trace IDs and change requests cite DES-ids. Renumbering would point them at the wrong screen.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">4. You corrected the plan. Is that a go?</summary><p>No. Ask to see the corrected plan and say <em>go</em> when it's right — in our run a correction alone was taken as the go-ahead.</p></details>
+    <details><summary style="color:var(--text2);cursor:pointer;margin-bottom:0.5rem">5. D1–D8 passed. Why still open every frame?</summary><p>The checks read the HTML. They can't see a list cut off at the edge, a button hidden on a phone, or a state that reads wrong.</p></details>
+    <p>Then the facilitator reviews your E002 pull request with you.</p>
+
+    <h3 id="t-facilitator">For the Facilitator</h3>
+    <p>The training is self-paced: each trainee works through the page at their own speed. The facilitator guides. They:</p>
+    <ul>
+      <li>answer a question with a question;</li>
+      <li>notice who is stuck, and for how long;</li>
+      <li>review each pull request.</li>
+    </ul>
+    <p>They don't run the steps for anyone.</p>
+    <table>
+      <thead><tr><th>Part</th><th>Your job</th><th>Watch for</th></tr></thead>
+      <tbody>
+        <tr><td>Before</td><td>Everyone has their copy pushed, <code>claude</code> open in it, and a browser.</td><td>A missing <code>gh auth login</code>; <code>nexus</code> not on the path.</td></tr>
+        <tr><td>1 · Worked run</td><td>Be there for questions; point to the three moments if someone skims them.</td><td>Skipping straight to typing — the worked run shows what to read.</td></tr>
+        <tr><td>2 · Card</td><td>Walk the room. Don't pick the defaults for anyone.</td><td><code>go</code> without reading the screen list; a commit before anyone opened a frame.</td></tr>
+        <tr><td>3 · Alone</td><td>Answer questions with a question: "what does the plan say that screen serves?"</td><td>Write down where each person got stuck and for how long.</td></tr>
+        <tr><td>More</td><td>Check that review mode was run with a path, not <code>--system</code>.</td><td>A frame "fixed" by Claude in review mode; a second CR-002 record instead of an update.</td></tr>
+        <tr><td>4 · Check</td><td>Review each E002 pull request with its author, frames open.</td><td>A changed DES-001/002; a requirement with no screen; a state that isn't marked.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="t-measured">Our Own Run (measured)</h3>
+    <p>We ran this training end to end on 1 December 2026. We used the setup above (from the local start zip), then ran every step through
+      Claude Code 2.1.333: non-interactive, with nobody reading. So these are Claude's times, not yours.</p>
+    <table>
+      <thead><tr><th>Step</th><th>Time</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td><code>/design careslot --system …</code></td><td>91 s</td><td>15 colour roles found in light and dark, 0 off-token colours in the system; 3 gaps; 5 screens planned for both epics; 6 questions with defaults</td></tr>
+        <tr><td><code>only the Booking epic's screens (E001) this time …</code></td><td>206 s</td><td>Took the correction as the go-ahead and wrote DES-001 and DES-002; D1–D8 pass; removed an ID nexus had read from a note</td></tr>
+        <tr><td><code>go</code></td><td>21 s</td><td>Started the commit step: showed READY TO COMMIT and waited for a yes</td></tr>
+        <tr><td><code>/design … the Schedule epic's screens (E002) …</code></td><td>110 s</td><td>Booking screens left alone; DES-003 Sign in, DES-004 Schedule, DES-005 My day planned</td></tr>
+        <tr><td><code>go</code></td><td>257 s</td><td>3 frames and <code>design.json</code> written; 16/16 UI requirements of E001 and E002 have a screen; D1–D8 pass</td></tr>
+        <tr><td>nexus's design check, run again by us</td><td>—</td><td>0 findings on the 5 screens</td></tr>
+        <tr><td>In Chrome, by us</td><td>—</td><td>5 frames at 1440 and 390 px: no horizontal overflow, 0 script errors. The run itself couldn't open a browser.</td></tr>
+      </tbody>
+    </table>
+    <p>What the run showed, and what this training now covers:</p>
+    <ul>
+      <li>A correction to the plan was treated as approval. See the second worked-run moment and question 4.</li>
+      <li>The command could not look at its own frames. See the third moment and question 5.</li>
+    </ul>
+    <p>Not measured yet: how long it takes a person.</p>
+
+    <div style="margin-top:4rem;padding-top:1.5rem;border-top:1px solid var(--border);color:var(--muted);font-size:0.7rem;">
+      built by <a href="https://coderstudio.co" target="_blank" style="color:var(--cyan-dim);text-decoration:none;">CoderStudio Labs</a>
+    </div>
+  </main>
+
+  <script>
+    function toggleTheme() {
+      var root = document.documentElement;
+      var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      if (next === 'light') { root.setAttribute('data-theme', 'light'); }
+      else { root.removeAttribute('data-theme'); }
+      localStorage.setItem('nexus-theme', next);
+      if (window.renderDiagrams) window.renderDiagrams();
+    }
+  </script>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs';
+    var blocks = Array.prototype.slice.call(document.querySelectorAll('pre.mermaid'));
+    blocks.forEach(function (b) { b.dataset.src = b.textContent; });
+    function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+    window.renderDiagrams = async function () {
+      var font = getComputedStyle(document.body).fontFamily;
+      mermaid.initialize({
+        startOnLoad: false, theme: 'base', securityLevel: 'strict',
+        flowchart: { curve: 'basis', htmlLabels: true, padding: 10, useMaxWidth: false, nodeSpacing: 30, rankSpacing: 35 },
+        themeVariables: {
+          fontFamily: font, fontSize: '13px',
+          background: css('--surface'), primaryColor: css('--surface2'), primaryTextColor: css('--white'),
+          primaryBorderColor: css('--border'), lineColor: css('--muted'), textColor: css('--text2'),
+          clusterBkg: css('--bg'), clusterBorder: css('--cyan-dim'), edgeLabelBackground: css('--surface'),
+          titleColor: css('--cyan')
+        },
+        themeCSS: '.node.step rect{stroke:' + css('--cyan') + ';}' +
+                  '.node.gate polygon{stroke:' + css('--yellow') + ';}' +
+                  '.node.human rect{stroke:' + css('--green') + ';}' +
+                  '.edgeLabel{color:' + css('--text2') + ';}'
+      });
+      blocks.forEach(function (b) { b.removeAttribute('data-processed'); b.innerHTML = ''; b.textContent = b.dataset.src; });
+      try { await mermaid.run({ nodes: blocks }); } catch (e) { /* CDN or parse failure: the diagram source stays visible as text */ }
+    };
+    window.renderDiagrams();
+  </script>
+  <script>
+    // Copy buttons on every command block: copies the commands themselves (no prompts, no comments).
+    (function () {
+      function clean(code) {
+        var c = code.cloneNode(true);
+        c.querySelectorAll('.prompt, .comment').forEach(function (n) { n.remove(); });
+        return c.textContent.split('\n').map(function (l) { return l.trim(); }).filter(Boolean).join('\n');
+      }
+      document.querySelectorAll('pre > code').forEach(function (code) {
+        var pre = code.parentNode;
+        if (pre.querySelector('.copy-btn')) return;
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'copy-btn'; b.textContent = 'copy';
+        b.addEventListener('click', function () {
+          var done = function () { b.textContent = 'copied!'; b.classList.add('copied');
+            setTimeout(function () { b.textContent = 'copy'; b.classList.remove('copied'); }, 2000); };
+          if (navigator.clipboard) navigator.clipboard.writeText(clean(code)).then(done, function () { b.textContent = 'select and copy'; });
+        });
+        pre.appendChild(b);
+      });
+    })();
+    // Role picker (training page): show only the steps for the chosen role; the init command follows it.
+    (function () {
+      var bar = document.querySelector('.role-picker');
+      if (!bar) return;
+      function pick(role) {
+        bar.querySelectorAll('button').forEach(function (b) { b.classList.toggle('active', b.dataset.role === role); });
+        var n = 0;
+        document.querySelectorAll('.step[data-roles]').forEach(function (s) {
+          var show = role === 'all' || s.dataset.roles.split(' ').indexOf(role) >= 0 || s.dataset.roles === 'everyone';
+          s.hidden = !show;
+          if (show) s.querySelector('.step-num').textContent = ++n;
+        });
+        var arg = { all: 'product', product: 'product', architect: 'architect', designer: 'designer', lead: 'developer', developer: 'developer', facilitator: 'developer' }[role];
+        document.querySelectorAll('.role-arg').forEach(function (s) { s.textContent = arg; });
+        try { localStorage.setItem('nexus-training-role', role); } catch (e) {}
+      }
+      bar.addEventListener('click', function (e) { if (e.target.dataset.role) pick(e.target.dataset.role); });
+      var saved = 'all';
+      try { saved = localStorage.getItem('nexus-training-role') || 'all'; } catch (e) {}
+      pick(bar.querySelector('[data-role="' + saved + '"]') ? saved : 'all');
+    })();
+  </script>
+  <!-- nexus: the sidebar follows the scroll -->
+  <style>nav a.active { color: var(--cyan); font-weight: 700; }
+    nav { padding-top: 0 !important; }
+    nav > .nav-logo { position: sticky; top: -1rem; z-index: 2; margin: 0 -1.25rem 0.25rem; padding: 2rem 1.25rem 0.5rem; background: var(--bg); }
+    nav > .nav-logo a { color: inherit; text-decoration: none; display: block; }
+    nav > .nav-logo pre.mini-logo { margin: 0; padding: 0; border: 0; background: none; color: var(--cyan); font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; font-size: 5.4px; font-weight: normal; line-height: 1.1; white-space: pre; overflow: visible; }
+    body > nav { width: var(--nav-w, 220px); }
+    .nav-resize { position: fixed; top: 0; bottom: 0; left: calc(var(--nav-w, 220px) - 4px); width: 8px; cursor: col-resize; z-index: 25; touch-action: none; outline: none; }
+    .nav-resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: transparent; transition: background 0.15s; }
+    .nav-resize:hover::after, .nav-resize:focus-visible::after, .nav-resize.dragging::after { background: var(--cyan); }
+    body.nav-resizing { cursor: col-resize; user-select: none; }
+    @media (max-width: 640px) { .nav-resize { display: none; } }
+  </style>
+  <script>
+    // Sidebar: highlight the link of the section being read, and keep it in view in the sidebar.
+    (function () {
+      var nav = document.querySelector('body > nav, nav');
+      if (!nav) return;
+      var here = location.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
+      var seen = [], items = [];
+      nav.querySelectorAll('a[href*="#"]').forEach(function (a) {
+        var href = a.getAttribute('href'), i = href.indexOf('#'), path = href.slice(0, i).replace(/\.html$/, '').replace(/\/$/, '');
+        if (path && path !== here) return;
+        var el = document.getElementById(decodeURIComponent(href.slice(i + 1)));
+        if (!el || seen.indexOf(el) >= 0) return;           // several links to one section: the first one lights up
+        seen.push(el); items.push({ a: a, el: el });
+      });
+      if (!items.length) return;
+      var current = null;
+      function update() {
+        var best = null, bestTop = -Infinity;
+        items.forEach(function (x) {
+          if (!x.el.getClientRects().length) return;          // in a hidden tab
+          var top = x.el.getBoundingClientRect().top;
+          if (top <= 120 && top >= bestTop - 2) { best = x; bestTop = top; }   // a tie goes to the later, more specific link
+        });
+        if (!best) best = items.filter(function (x) { return x.el.getClientRects().length; })[0] || null;
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+          var vis = items.filter(function (x) { return x.el.getClientRects().length && x.el.getBoundingClientRect().top < window.innerHeight; });
+          if (vis.length) best = vis[vis.length - 1];
+        }
+        if (best === current) return;
+        if (current) current.a.classList.remove('active');
+        current = best;
+        if (!current) return;
+        current.a.classList.add('active');
+        if (nav.scrollHeight > nav.clientHeight) {             // the sidebar scrolls on its own: keep the link in it
+          var r = current.a.getBoundingClientRect(), n = nav.getBoundingClientRect();
+          var lg = nav.querySelector('.nav-logo'), t = n.top + 48;   // below the logo pinned at the top
+          if (lg) t = Math.max(t, lg.getBoundingClientRect().bottom + 24);
+          if (r.top < t) nav.scrollTop -= t - r.top;
+          else if (r.bottom > n.bottom - 48) nav.scrollTop += r.bottom - n.bottom + 48;
+        }
+      }
+      var queued = false;
+      function onScroll() { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; update(); }); } }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      window.addEventListener('hashchange', onScroll);
+      document.addEventListener('click', function () { setTimeout(update, 50); });   // tabs (changelog) change what is visible
+      update();
+    })();
+  </script>
+  <script>
+    // Sidebar width: drag its right edge (or focus it and use the arrow keys); double-click resets. Saved for every page.
+    (function () {
+      var nav = document.querySelector('body > nav');
+      if (!nav) return;
+      var root = document.documentElement, KEY = 'nexus-nav-width';
+      var h = document.createElement('div');
+      h.className = 'nav-resize'; h.tabIndex = 0;
+      h.title = 'Drag to resize the sidebar · double-click to reset';
+      h.setAttribute('role', 'separator'); h.setAttribute('aria-orientation', 'vertical'); h.setAttribute('aria-label', 'Resize the sidebar');
+      document.body.appendChild(h);
+      function width() { return nav.getBoundingClientRect().width; }
+      function set(w) { w = Math.max(180, Math.min(480, Math.round(w))); root.style.setProperty('--nav-w', w + 'px'); return w; }
+      function save(w) { try { localStorage.setItem(KEY, String(w)); } catch (e) {} }
+      h.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); h.setPointerCapture(e.pointerId);
+        h.classList.add('dragging'); document.body.classList.add('nav-resizing');
+        function move(ev) { set(ev.clientX); }
+        function up(ev) {
+          h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up);
+          h.classList.remove('dragging'); document.body.classList.remove('nav-resizing');
+          save(set(ev.clientX));
+        }
+        h.addEventListener('pointermove', move); h.addEventListener('pointerup', up);
+      });
+      h.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' ? 20 : e.key === 'ArrowLeft' ? -20 : 0;
+        if (d) { e.preventDefault(); save(set(width() + d)); }
+      });
+      h.addEventListener('dblclick', function () {
+        root.style.removeProperty('--nav-w'); try { localStorage.removeItem(KEY); } catch (e) {}
+      });
+    })();
+  </script>
+</body>
+</html>

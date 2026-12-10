@@ -69,7 +69,7 @@ def run_query(text: str, backend: str | None = None, root: Path = Path(".")) -> 
     try:
         result = subprocess.run(
             _BACKENDS[backend]["query_cmd"](text),
-            capture_output=True, text=True, timeout=30, cwd=root,
+            capture_output=True, text=True, timeout=30, cwd=root, encoding="utf-8", errors="replace",
         )
         return result.stdout.strip() if result.returncode == 0 else None
     except Exception:
@@ -81,7 +81,7 @@ def has_graphify_hook(root: Path = Path(".")) -> bool:
     for settings_path in (root / ".claude" / "settings.json", root / ".codex" / "hooks.json"):
         if settings_path.exists():
             try:
-                if _GRAPHIFY_HOOK_MARKER in settings_path.read_text():
+                if _GRAPHIFY_HOOK_MARKER in settings_path.read_text(encoding="utf-8"):
                     return True
             except Exception:
                 pass

@@ -107,7 +107,7 @@
     {"name": "Phoenix", "category": "backend", "aliases": ["phoenix framework", "phoenix liveview", "liveview"], "exact_case": ["Phoenix"], "package_manager": "mix"},
     {"name": "Vapor", "category": "backend", "aliases": ["vapor swift", "vapor framework"], "exact_case": ["Vapor"], "package_manager": "swiftpm"},
 
-    {"name": "React Native", "category": "mobile", "aliases": ["react native", "react-native"], "package_manager": "npm"},
+    {"name": "React Native", "category": "mobile", "aliases": ["react native", "react-native"], "package_manager": "npm", "shadows": ["React"]},
     {"name": "Expo", "category": "mobile", "aliases": ["expo", "expo router"], "package_manager": "npm"},
     {"name": "Flutter", "category": "mobile", "aliases": ["flutter"], "package_manager": "pub"},
     {"name": "Swift / iOS native", "category": "mobile", "aliases": ["swiftui", "uikit", "ios native", "native ios"], "package_manager": "swiftpm"},
@@ -236,6 +236,16 @@
     {"name": "Grafana", "category": "observability", "aliases": ["grafana"]},
     {"name": "OpenTelemetry", "category": "observability", "aliases": ["opentelemetry", "otel"]},
     {"name": "Sentry", "category": "observability", "aliases": ["sentry"]},
-    {"name": "Datadog", "category": "observability", "aliases": ["datadog"]}
+    {"name": "Datadog", "category": "observability", "aliases": ["datadog"]},
+    {"name": "Jupyter", "category": "data", "aliases": ["jupyter", "jupyterlab", "jupyter notebook", "jupyter notebooks"], "package_manager": "pip"},
+    {"name": "DuckDB", "category": "database", "aliases": ["duckdb"], "package_manager": "pip"},
+    {"name": "Polars", "category": "data", "aliases": ["polars"], "package_manager": "pip"},
+    {"name": "Metabase", "category": "analytics", "aliases": ["metabase"]},
+    {"name": "Apache Superset", "category": "analytics", "aliases": ["apache superset"]},
+    {"name": "Looker", "category": "analytics", "aliases": ["looker", "looker studio", "lookml"]},
+    {"name": "Power BI", "category": "analytics", "aliases": ["power bi", "powerbi"]},
+    {"name": "Tableau", "category": "analytics", "aliases": ["tableau"]},
+    {"name": "Great Expectations", "category": "data", "aliases": ["great expectations", "great_expectations", "gx core"], "package_manager": "pip"},
+    {"name": "Soda", "category": "data", "aliases": ["soda core", "soda cloud", "sodacl", "soda checks"]}
   ]
 }

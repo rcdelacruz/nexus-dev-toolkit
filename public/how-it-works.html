@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How nexus works — nexus</title>
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <meta name="description" content="What is behind the nexus commands: the CLI and the MCP server, the ten tools, the ID chain from brief to code, the EPAV loop, the rules built into the code, three AI tools, roles and upgrades." />
+  <script>
+    (function () {
+      var t = localStorage.getItem('nexus-theme');
+      if (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) t = 'light';
+      if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      var w = parseInt(localStorage.getItem('nexus-nav-width'), 10);   // the sidebar width you dragged to
+      if (w >= 180 && w <= 480) document.documentElement.style.setProperty('--nav-w', w + 'px');
+    })();
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 110%; }
+
+    :root {
+      --bg: #121419;
+      --surface: #181b22;
+      --surface2: #1e222b;
+      --border: #2b303b;
+      --cyan: #22c3dc;
+      --cyan-dim: #4fb3c8;
+      --white: #e4e8ee;
+      --muted: #8a94a3;
+      --green: #3fd47a;
+      --yellow: #e8b931;
+      --text2: #aab3c0;
+      --row-border: #20242c;
+      --red: #ef4444;
+    }
+
+    :root[data-theme="light"] {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface2: #eef2f6;
+      --border: #d9e2ec;
+      --cyan: #0e7490;
+      --cyan-dim: #0b6578;
+      --white: #0f172a;
+      --green: #15803d;
+      --yellow: #946200;
+      --text2: #3d4a5c;
+      --row-border: #e5eaf0;
+      --red: #b91c1c;
+      --muted: #556275;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--white);
+      transition: background 0.2s, color 0.2s;
+      font-family: "SF Mono", "Fira Code", "JetBrains Mono", monospace;
+      min-height: 100vh;
+      display: flex;
+    }
+
+    nav {
+      width: 220px;
+      min-height: 100vh;
+      border-right: 1px solid var(--border);
+      padding: 2rem 1.25rem;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+
+    .nav-logo { color: var(--cyan); font-size: 1rem; font-weight: bold; margin-bottom: 0.25rem; }
+    .nav-version { color: var(--muted); font-size: 0.65rem; margin-bottom: 2rem; }
+
+    .nav-section {
+      color: var(--muted);
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.5rem;
+      margin-top: 1.5rem;
+    }
+
+    nav a {
+      display: block;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.75rem;
+      padding: 0.3rem 0;
+      transition: color 0.15s;
+    }
+
+    nav a:hover, nav a.active { color: var(--cyan); }
+    nav a.sub { padding-left: 1rem; font-size: 0.7rem; }
+
+    main {
+      flex: 1;
+      padding: 3rem 3rem 5rem;
+      max-width: 1100px;
+      min-width: 0; /* wide code blocks scroll inside their own box instead of widening the page */
+    }
+
+    h1 { color: var(--white); font-size: 1.5rem; margin-bottom: 0.5rem; }
+
+    h2 {
+      color: var(--white);
+      font-size: 1rem;
+      margin-top: 3rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h3 { color: var(--cyan); font-size: 0.85rem; margin-top: 1.75rem; margin-bottom: 0.75rem; }
+
+    p { color: var(--muted); font-size: 0.8rem; line-height: 1.7; margin-bottom: 1rem; }
+
+    .lead { color: var(--text2); font-size: 0.85rem; margin-bottom: 2rem; }
+
+    ul { margin: 0 0 1rem 1.25rem; }
+    li { color: var(--muted); font-size: 0.8rem; line-height: 1.7; margin-bottom: 0.35rem; }
+    li strong { color: var(--text2); font-weight: normal; }
+
+    pre {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.25rem;
+      overflow-x: auto;
+      position: relative;
+    }
+
+    pre code { color: var(--white); font-size: 0.8rem; line-height: 1.6; }
+
+    .prompt { color: var(--muted); }
+    .cmd { color: var(--cyan); }
+    .comment { color: var(--muted); }
+    .str { color: var(--green); }
+    .skill { color: var(--yellow); }
+    .fail { color: var(--red); }
+    .pass { color: var(--green); }
+
+    .callout {
+      background: var(--surface);
+      border-left: 3px solid var(--cyan);
+      border-radius: 0 6px 6px 0;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.25rem;
+      font-size: 0.78rem;
+      color: var(--text2);
+      line-height: 1.6;
+    }
+
+    .callout.warn { border-color: var(--yellow); }
+
+    table { width: 100%; border-collapse: collapse; margin-bottom: 1.25rem; font-size: 0.78rem; }
+
+    th {
+      color: var(--muted);
+      text-align: left;
+      padding: 0.4rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      font-weight: normal;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-size: 0.65rem;
+    }
+
+    td {
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--row-border);
+      color: var(--text2);
+      vertical-align: top;
+    }
+
+    td code, p code, li code { color: var(--cyan); font-size: 0.78rem; }
+    tr:last-child td { border-bottom: none; }
+
+    .back {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.72rem;
+      margin-bottom: 2rem;
+      transition: color 0.15s;
+    }
+
+    .back:hover { color: var(--cyan); }
+
+    .badge {
+      display: inline-block;
+      border: 1px solid var(--yellow);
+      color: var(--yellow);
+      border-radius: 4px;
+      padding: 0.15rem 0.55rem;
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 1rem;
+    }
+
+    .theme-btn {
+      position: fixed;
+      top: 0.75rem;
+      right: 0.75rem;
+      z-index: 20;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 4px;
+      padding: 0.25rem 0.6rem;
+      font-family: inherit;
+      font-size: 0.7rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .theme-btn:hover { color: var(--cyan); border-color: var(--cyan); }
+    .theme-btn::after { content: "light"; }
+    :root[data-theme="light"] .theme-btn::after { content: "dark"; }
+
+    .diagram { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 1rem; margin-bottom: 1.25rem; overflow-x: auto; }
+    .diagram pre.mermaid { background: none; border: 0; padding: 0; margin: 0; color: var(--muted); font-size: 0.75rem; white-space: pre; }
+    .diagram svg { display: block; margin: 0 auto; }
+
+    @media (max-width: 640px) {
+      nav { display: none; }
+      main { padding: 2rem 1.25rem 4rem; }
+      table { display: block; overflow-x: auto; } /* wide tables scroll inside their own box */
+    }
+    /* Readability: paragraphs in a text font, body text at ~8.5:1 contrast in both themes
+       (was 4.2:1 dark / 4.5:1 light), monospace kept for code, commands and headings. */
+    p, li, td, .lead, .callout { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif; }
+    p, li { color: var(--text2); font-size: 0.875rem; }
+    td { font-size: 0.82rem; }
+    p strong, li strong { color: var(--white); }
+    code, pre, kbd, samp { font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; }
+      .copy-btn { position: absolute; top: 0.5rem; right: 0.5rem; background: var(--surface); border: 1px solid var(--border); color: var(--muted); padding: 0.2rem 0.5rem; border-radius: 3px; font-family: inherit; font-size: 0.65rem; cursor: pointer; transition: all 0.15s; }
+    .copy-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    .copy-btn.copied { border-color: var(--green); color: var(--green); }
+    pre { position: relative; padding-right: 4.5rem; }
+    .steps { display: flex; flex-direction: column; gap: 1.25rem; margin-bottom: 1.5rem; }
+    .step { display: flex; gap: 1rem; align-items: flex-start; }
+    .step[hidden] { display: none; }
+    .step-num { background: var(--cyan-dim); color: var(--bg); width: 1.5rem; height: 1.5rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; flex-shrink: 0; margin-top: 0.1rem; }
+    .step-content { flex: 1; min-width: 0; }
+    .step-title { color: var(--white); font-size: 0.82rem; margin-bottom: 0.35rem; }
+    .step-desc { color: var(--text2); font-size: 0.85rem; line-height: 1.7; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif; }
+    .step-desc code { font-size: 0.8rem; }
+    .step-desc strong { color: var(--white); }
+    .step-who { color: var(--cyan); font-size: 0.72rem; margin-left: 0.5rem; }
+    .step-content pre { margin: 0.5rem 0 0.75rem; }
+    .role-picker { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 1.75rem; }
+    .role-picker button { background: var(--surface); border: 1px solid var(--border); color: var(--text2); padding: 0.4rem 0.8rem; border-radius: 999px; font-family: inherit; font-size: 0.75rem; cursor: pointer; }
+    .role-picker button.active { border-color: var(--cyan); color: var(--cyan); }
+    .tag { font-size: 0.65rem; padding: 0.05rem 0.4rem; border-radius: 3px; border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
+    .tag.new { color: var(--green); border-color: var(--green); }
+    .tag.chg { color: var(--yellow); border-color: var(--yellow); }
+
+    /* How nexus works: drawings and grids */
+    .draw { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 1rem; overflow-x: auto; }
+    .draw svg { display: block; width: 100%; min-width: 680px; height: auto; color: var(--white); }
+    .draw text { font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: currentColor; }
+    .draw .o { fill: var(--surface); stroke: currentColor; stroke-width: 1.2; }
+    .draw .p { fill: var(--surface2); stroke: var(--border); stroke-width: 1; }
+    .draw .f { fill: none; stroke: currentColor; stroke-width: 1.2; }
+    .draw .dash { stroke-dasharray: 5 4; }
+    .draw .t { font-size: 13px; } .draw .b { font-size: 14px; font-weight: 700; } .draw .s { font-size: 12px; fill: var(--muted) !important; }
+    figure { margin: 0 0 1.75rem; }
+    figcaption { color: var(--muted); font-size: 0.75rem; line-height: 1.6; margin-top: 0.5rem; }
+    .loop { display: grid; grid-template-columns: 1fr; border: 1px solid var(--border); border-radius: 6px; margin: 0.75rem 0 1rem; background: var(--surface); }
+    .loop .stage { padding: 0.9rem 1rem; border-bottom: 1px solid var(--border); }
+    .loop .stage:last-child { border-bottom: 0; }
+    .loop h3 { margin: 0 0 0.4rem; color: var(--cyan); }
+    .loop ul { margin: 0; padding-left: 1.1rem; font-size: 0.8rem; line-height: 1.6; color: var(--text2); }
+    .loop .gate { background: var(--yellow); color: #111; font-weight: 700; font-size: 0.75rem; padding: 0.5rem 1rem; text-align: center; }
+    @media (min-width: 900px) {
+      .loop { grid-template-columns: 1fr 1fr 2.2rem 1fr 1fr; }
+      .loop .stage { border-bottom: 0; border-right: 1px solid var(--border); }
+      .loop .stage:last-child { border-right: 0; }
+      .loop .gate { writing-mode: vertical-rl; padding: 1rem 0; display: flex; align-items: center; justify-content: center; }
+      .loop .gate span { display: none; }
+    }
+    .rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 1.25rem 2rem; margin: 0.75rem 0 1.5rem; }
+    .rules > div { border-top: 2px solid var(--cyan); padding-top: 0.6rem; }
+    .rules h3 { margin: 0 0 0.35rem; }
+    .rules p { font-size: 0.8rem; line-height: 1.65; color: var(--text2); margin: 0 0 0.3rem; }
+    .rules .src { color: var(--muted); font-size: 0.7rem; }
+    td.n { text-align: right; white-space: nowrap; }
+</style>
+</head>
+
+<body>
+
+  <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle light/dark mode"></button>
+
+  <nav>
+    <div class="nav-logo"><a href="/" aria-label="nexus home"><pre class="mini-logo" aria-hidden="true">███╗   ██╗███████╗██╗  ██╗██╗   ██╗███████╗
+████╗  ██║██╔════╝╚██╗██╔╝██║   ██║██╔════╝
+██╔██╗ ██║█████╗   ╚███╔╝ ██║   ██║███████╗
+██║╚██╗██║██╔══╝   ██╔██╗ ██║   ██║╚════██║
+██║ ╚████║███████╗██╔╝ ██╗╚██████╔╝███████║
+╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝</pre></a></div>
+    <div class="nav-version">v4.0.0</div>
+
+    <div class="nav-section">How nexus works</div>
+    <a href="#overview">Overview</a>
+    <a href="#sdlc">The AI SDLC</a>
+    <a href="#programs">Two programs</a>
+    <a href="#pipeline">Brief to code</a>
+    <a href="#epav">EPAV loop</a>
+    <a href="#rules">Rules in the code</a>
+    <a href="#tools">Three AI tools</a>
+    <a href="#roles">Roles</a>
+    <a href="#upgrades">Upgrades</a>
+    <a href="#map">Repo map</a>
+
+    <div class="nav-section">Links</div>
+    <a href="/">← Home</a>
+    <a href="/docs">Docs</a>
+    <a href="/docs#mcp-tools">MCP tool reference</a>
+    <a href="/docs#typesafe">TypeSafe</a>
+    <a href="/factory">AI Software Factory</a>
+    <a href="/v3-vs-v4">v3 vs v4</a>
+    <a href="/changelog">Changelog</a>
+  </nav>
+
+  <main>
+    <a href="/" class="back">← back to home</a>
+
+    <h1>How nexus works</h1>
+    <p class="lead">nexus is a framework for the AI SDLC, and it runs the <a href="/factory" style="color:var(--cyan)">AI software factory</a>.
+      The guides say what to type; this page is what's behind it. nexus is two small Python programs in one
+      package. The <strong>CLI</strong> copies a workflow — 21 Markdown skills and 6 reviewer agents — into a project for
+      Claude Code, OpenCode or Codex. The <strong>MCP server</strong> gives those skills 10 tools for the parts that must not be
+      guessed: reading the team's documents, pinning package versions, tracking tasks and change requests. The AI tool does the
+      writing; nexus decides what it reads, what it may touch, and when it must stop for a person.</p>
+    <p style="color:var(--muted);font-size:0.75rem;margin-bottom:1.5rem">Read from the source; counts measured on 2026-12-04.</p>
+
+    <h2 id="overview">Overview</h2>
+    <figure class="draw"><svg viewBox="0 0 1100 560" role="img" aria-label="The nexus CLI writes tool files into the project; the AI tool reads them and calls the nexus MCP server, which reads and writes docs and runs package managers.">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+<rect class="o" x="20" y="40" width="170" height="90"/>
+<text class="s" x="35" y="64">PyPI package</text><text class="b" x="35" y="88">nexus-dev-toolkit</text><text class="t" x="35" y="110">Python ≥ 3.10</text>
+<line class="f" x1="190" y1="85" x2="246" y2="85" marker-end="url(#ar)"/>
+<text class="s" x="218" y="77" text-anchor="middle">install</text>
+<rect class="o" x="250" y="40" width="230" height="90"/>
+<text class="b" x="265" y="64">nexus  (CLI)</text><text class="t" x="265" y="88">Typer · nexus_cli.py</text><text class="t" x="265" y="110">init · sync · update · doctor</text>
+<rect class="o" x="560" y="40" width="520" height="100"/>
+<text class="b" x="580" y="66">AI coding tool</text><text class="t" x="580" y="90">Claude Code · OpenCode · Codex</text><text class="t" x="580" y="112">runs the skills as /commands, the reviewers as subagents</text>
+<text class="s" x="1060" y="24" text-anchor="end">a team member types /evaluate</text>
+<line class="f" x1="1000" y1="28" x2="1000" y2="38" marker-end="url(#ar)"/>
+<rect class="p" x="290" y="220" width="300" height="110"/>
+<text class="b" x="308" y="246">nexus-mcp  (MCP server)</text><text class="t" x="308" y="270">FastMCP · 10 tools · tools/epav/</text><text class="t" x="308" y="292">uvx fetches and starts it</text><text class="t" x="308" y="313">from the version in .mcp.json</text>
+<line class="f" x1="570" y1="140" x2="570" y2="216" marker-end="url(#ar)" marker-start="url(#ar)"/>
+<text class="s" x="580" y="184">MCP tool calls · stdio</text>
+<rect class="o" x="680" y="215" width="320" height="130"/>
+<text class="b" x="698" y="240">Outside nexus</text><text class="t" x="698" y="264">npm · uv · cargo · maven … (22)</text><text class="t" x="698" y="288">graphify or codegraph</text><text class="t" x="698" y="312">TypeSafe API — only with a key</text>
+<line class="f" x1="590" y1="285" x2="676" y2="285" marker-end="url(#ar)"/>
+<text class="s" x="633" y="277" text-anchor="middle">runs</text>
+<rect class="f" x="20" y="410" width="1060" height="140"/>
+<text class="b" x="35" y="433">The project repository</text>
+<g class="t">
+<rect class="p" x="35" y="445" width="163" height="90"/><text class="b" x="45" y="468">.claude/</text><text x="45" y="490">21 skills · 6 agents</text><text class="s" x="45" y="512">or .opencode/ · .codex/</text>
+<rect class="p" x="208" y="445" width="163" height="90"/><text class="b" x="218" y="468">.mcp.json</text><text x="218" y="490">.nexus/manifest</text><text class="s" x="218" y="512">hashes, backups</text>
+<rect class="p" x="381" y="445" width="163" height="90"/><text class="b" x="391" y="468">docs/</text><text x="391" y="490">requirements · arch</text><text class="s" x="391" y="512">designs · tasks · CRs</text>
+<rect class="p" x="554" y="445" width="163" height="90"/><text class="b" x="564" y="468">AGENTS.md</text><text x="564" y="490">knowledge/</text><text class="s" x="564" y="512">rules · patterns · retros</text>
+<rect class="p" x="727" y="445" width="163" height="90"/><text class="b" x="737" y="468">graphify-out/</text><text x="737" y="490">knowledge graph</text><text class="s" x="737" y="512">updated by a hook</text>
+<rect class="p" x="900" y="445" width="163" height="90"/><text class="b" x="910" y="468">app code</text><text x="910" y="490">from /scaffold</text><text class="s" x="910" y="512">changed per task</text>
+</g>
+<line class="f" x1="265" y1="130" x2="265" y2="441" marker-end="url(#ar)"/>
+<text class="s" x="257" y="362" text-anchor="end">init · sync write</text><text class="s" x="257" y="378" text-anchor="end">tool files + configs</text>
+<line class="f" x1="440" y1="330" x2="440" y2="441" marker-end="url(#ar)" marker-start="url(#ar)"/>
+<text class="s" x="450" y="382">reads &amp; writes docs/</text>
+<line class="f" x1="1050" y1="140" x2="1050" y2="441" marker-end="url(#ar)"/>
+<text class="s" x="1040" y="384" text-anchor="end">reads skills · edits code &amp; docs</text>
+</svg></figure>
+    <figcaption style="margin-top:-1.25rem;margin-bottom:1.75rem">Nothing of nexus runs on its own. The CLI runs when a person types <code>nexus …</code>; the MCP
+      server runs only while the AI tool has the project open. Everything else lives as files in the repository.</figcaption>
+
+    <h2 id="sdlc">A Framework for the AI SDLC</h2>
+    <p>nexus is a framework for the AI SDLC — the software development life cycle with AI agents doing most of the building —
+      and it is what runs the <a href="/factory">AI software factory</a>: requirements, architecture, design, planning,
+      build, verification, review and change, each a command with an owner and a gate. Behind every command are the same
+      MCP tools, so each phase reads what the phase before it wrote.</p>
+    <table>
+      <thead><tr><th>SDLC phase</th><th>Commands</th><th>MCP tools behind them</th></tr></thead>
+      <tbody>
+        <tr><td>Requirements</td><td><code>/brd</code>, <code>/prd</code>, <code>/requirements</code></td><td><code>ingest_architecture_doc</code> (finds requirement files left in <code>docs/arch-docs/</code>)</td></tr>
+        <tr><td>Architecture</td><td><code>/architect</code></td><td><code>ingest_architecture_doc</code>, <code>load_platform</code>, <code>resolve_package_versions</code></td></tr>
+        <tr><td>Design</td><td><code>/design</code> (or a copied export)</td><td><code>ingest_design_export</code></td></tr>
+        <tr><td>Planning</td><td><code>/scaffold</code>, <code>/dev-tasks-planner</code></td><td><code>ingest_architecture_doc</code>, <code>ingest_design_export</code>, <code>load_platform</code>, <code>generate_project_rules</code>, <code>resolve_package_versions</code>, <code>trace_tasks</code></td></tr>
+        <tr><td>Build</td><td><code>/evaluate</code>, <code>/plan</code>, <code>/apply</code></td><td><code>next_task</code>, <code>load_task</code>, <code>load_platform</code>, <code>set_task_status</code></td></tr>
+        <tr><td>Verify and review</td><td><code>/validate</code>, <code>/code-review</code> and the other reviews, <code>/pr-review</code></td><td><code>set_task_status</code>, <code>load_platform</code>, <code>load_task</code>, <code>ingest_architecture_doc</code></td></tr>
+        <tr><td>Change</td><td><code>/change-request</code>, <code>/dev-tasks-planner cr</code></td><td><code>record_change_request</code>, <code>trace_tasks</code></td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="programs">Two Programs, One Package</h2>
+    <p><code>pyproject.toml</code> declares two entry points: <code>nexus = nexus_cli:main</code> and
+      <code>nexus-mcp = nexus_server:main</code>. The server is 28 lines: it creates a <code>FastMCP("nexus-dev-toolkit")</code>,
+      reports nexus's own version, and calls <code>register_epav_tools</code>, which registers the tools from seven modules.</p>
+
+    <h3>CLI commands</h3>
+    <table>
+      <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>nexus init</code></td><td>For <code>--tool claude|opencode|codex</code> and <code>--role</code>: copies the role's skills and agents, merges the MCP config and permissions, adds the graph hook, creates the <code>docs/</code> and <code>knowledge/</code> folders and guides, appends to <code>.gitignore</code>, installs the commitizen commit-msg hook, writes the manifest.</td></tr>
+        <tr><td><code>nexus sync</code></td><td>Brings every shipped file to this version. Backs up files the user edited, removes files nexus stopped shipping (only if unedited), points MCP configs at this CLI's channel.</td></tr>
+        <tr><td><code>nexus update</code></td><td>Reinstalls the newest release on the user's channel with <code>uv tool install --reinstall</code>; with <code>--sync</code>, then runs sync from the new install in a fresh process.</td></tr>
+        <tr><td><code>nexus doctor</code></td><td>Checks the version, manifest, uv, the AI tools, MCP config, skills and agents, graph backend, hooks, git ask rules, commit check and TypeSafe.</td></tr>
+        <tr><td><code>nexus channel</code></td><td>Shows or switches stable ↔ the 4.0 pre-releases, for the CLI and the project together.</td></tr>
+        <tr><td><code>nexus skill · rule · agent</code></td><td><code>add</code> and <code>list</code> for the team's own commands, rules and subagents.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>MCP tools</h3>
+    <table>
+      <thead><tr><th>Tool</th><th>Module</th><th>What it does</th><th>Called by</th></tr></thead>
+      <tbody>
+        <tr><td><code>ingest_architecture_doc</code></td><td>arch_ingest.py</td><td>Reads <code>docs/arch-docs/</code>: sections against the guide, the stack from its <strong>Choice</strong> lines, ADR and requirement IDs, one epic per ADR file. Skips BRD/PRD files put there by mistake.</td><td>/scaffold, /architect, /requirements, /design, /evaluate, /dev-tasks-planner, /change-request, the five reviews</td></tr>
+        <tr><td><code>generate_project_rules</code></td><td>project_rules.py</td><td>Writes <code>AGENTS.md</code> and the <code>knowledge/</code> folders from the architecture.</td><td>/scaffold</td></tr>
+        <tr><td><code>resolve_package_versions</code></td><td>package_resolver.py</td><td>Writes a minimal manifest in a temp folder, runs the real package manager's lock step and reads the exact versions. Maven, Gradle, sbt and CocoaPods query the registry instead.</td><td>/scaffold, /architect</td></tr>
+        <tr><td><code>ingest_design_export</code></td><td>design_ingest.py</td><td>Classifies HTML frames, token files and code exports by content, checks them against the design guide, writes <code>design.json</code>.</td><td>/design, /scaffold, /evaluate, /dev-tasks-planner</td></tr>
+        <tr><td><code>load_task</code></td><td>task_loader.py</td><td>Finds one task row in any header style, with its trace IDs and a knowledge-graph query on its description.</td><td>/evaluate, /pr-review, the five reviews</td></tr>
+        <tr><td><code>next_task</code></td><td>task_loader.py</td><td>The task board: ready tasks (To Do, every dependency Done) and who has what in progress.</td><td>/evaluate, /epav</td></tr>
+        <tr><td><code>set_task_status</code></td><td>task_loader.py</td><td>Changes one row's STATUS and ASSIGNEE; nothing else in the file.</td><td>/apply, /validate</td></tr>
+        <tr><td><code>record_change_request</code></td><td>change_request.py</td><td>Reads the git diff of the docs folders, lists the IDs changed, added and removed, writes <code>docs/change-requests/CR-n.json</code>.</td><td>/change-request</td></tr>
+        <tr><td><code>trace_tasks</code></td><td>change_request.py</td><td>The exact task rows that trace to a change request's IDs.</td><td>/dev-tasks-planner</td></tr>
+        <tr><td><code>load_platform</code></td><td>platform.py</td><td>Reads the platform document: each area's choice, prescribed or decided, environments, open questions, repo files that depart from it, blockers.</td><td>/architect, /scaffold, /evaluate, /plan, /apply, /validate, /epav, /dev-tasks-planner, /change-request, /deployment-review</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="pipeline">From Client Brief to Merged Code, One ID Chain</h2>
+    <p>Each role writes one folder of <code>docs/</code> and cites the IDs of the folder before it. That chain is what lets a
+      change request re-plan only the affected tasks.</p>
+    <figure class="draw"><svg viewBox="0 0 1100 280" role="img" aria-label="Product writes requirements, the architect splits them into epics, the designer draws screens, the tech lead scaffolds, the planner writes one task file per epic, and developers run EPAV per task. Change requests edit the first three and re-plan only traced rows.">
+<defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+<g class="t">
+<rect class="o" x="10" y="30" width="158" height="160"/><text class="b" x="22" y="56">Product</text><text x="22" y="82">/brd  /prd</text><text x="22" y="104">/requirements</text><text x="22" y="132">BRD.md · PRD.md</text><text class="s" x="22" y="158">BR- US- FR- AC-</text>
+<rect class="o" x="195" y="30" width="158" height="160"/><text class="b" x="207" y="56">Architect</text><text x="207" y="82">/architect &lt;app&gt;</text><text x="207" y="104">ARCH doc + ADRs</text><text x="207" y="132">one ADR per epic</text><text class="s" x="207" y="158">E001 · PLATFORM doc</text>
+<rect class="o" x="380" y="30" width="158" height="160"/><text class="b" x="392" y="56">Designer</text><text x="392" y="82">export or /design</text><text x="392" y="104">frames + tokens</text><text x="392" y="132">→ design.json</text><text class="s" x="392" y="158">DES- screens</text>
+<rect class="p" x="565" y="30" width="158" height="160"/><text class="b" x="577" y="56">Tech lead</text><text x="577" y="82">/scaffold (Day 0)</text><text x="577" y="104">pinned boilerplate</text><text x="577" y="132">mock auth &amp; data</text><text class="s" x="577" y="158">AGENTS.md</text>
+<rect class="o" x="750" y="30" width="158" height="160"/><text class="b" x="762" y="56">Planner</text><text x="762" y="82">/dev-tasks-planner</text><text x="762" y="104">one CSV per epic</text><text x="762" y="132">rows with</text><text class="s" x="762" y="158">trace_ids</text>
+<rect class="p" x="935" y="30" width="158" height="160"/><text class="b" x="947" y="56">Dev · DevOps · Data</text><text x="947" y="82">EPAV per task</text><text x="947" y="104">/commit</text><text x="947" y="132">/create-pr</text><text class="s" x="947" y="158">person approves</text>
+</g>
+<g class="f"><line x1="168" y1="110" x2="191" y2="110" marker-end="url(#ar2)"/><line x1="353" y1="110" x2="376" y2="110" marker-end="url(#ar2)"/><line x1="538" y1="110" x2="561" y2="110" marker-end="url(#ar2)"/><line x1="723" y1="110" x2="746" y2="110" marker-end="url(#ar2)"/><line x1="908" y1="110" x2="931" y2="110" marker-end="url(#ar2)"/></g>
+<path class="f dash" d="M10,205 L538,205"/><path class="f" d="M10,199 L10,205 M538,199 L538,205"/>
+<path class="f dash" d="M274,205 L274,250 L829,250 L829,194" marker-end="url(#ar2)"/>
+<text class="s" x="20" y="228">/change-request edits these</text>
+<text class="s" x="550" y="243" text-anchor="middle">CR-n.json → trace_tasks → re-plan only rows that trace to changed IDs</text>
+</svg></figure>
+    <figcaption style="margin-top:-1.25rem;margin-bottom:1.75rem">IDs are never renumbered: a changed requirement keeps its ID, so the trace from a task row back to a
+      business rule survives every change.</figcaption>
+
+    <h2 id="epav">The EPAV Loop: Four Commands, One Stop for a Person</h2>
+    <p>Every task after Day 0 runs the same four skills. <code>/epav</code> chains them; each can also be typed alone. Each
+      step's output ends with a <strong>Blockers</strong> line: <code>[BLOCKED]</code> stops the step, <code>[ROADBLOCK]</code>
+      will stop the task later.</p>
+    <div class="loop">
+      <div class="stage"><h3>Evaluate</h3><ul><li>Behind <code>origin/main</code>? Stop and say so.</li><li><code>next_task</code> board, <code>load_task</code> row</li><li>Graph query for blast radius</li><li>AGENTS.md, requirements, <code>ingest_architecture_doc</code>, design.json, knowledge/</li><li>Infra: <code>load_platform</code></li></ul></div>
+      <div class="stage"><h3>Plan</h3><ul><li><code>graphify path</code> or <code>codegraph impact</code> per file</li><li>Numbered steps, files created / modified / deleted</li><li>Infra: diff, rollout, rollback; data: backfill, locks</li><li>No code</li></ul></div>
+      <div class="gate">Approval gate <span>— the plan waits for “go” or /apply</span></div>
+      <div class="stage"><h3>Apply</h3><ul><li><code>set_task_status</code> → In Progress</li><li>Exactly the plan, in order</li><li>Files only — never <code>tofu apply</code>, <code>kubectl apply</code> or a write query</li><li>Hook keeps the graph current</li></ul></div>
+      <div class="stage"><h3>Validate</h3><ul><li>Runs AGENTS.md → Commands one by one, with exit codes</li><li>Each acceptance criterion PASS / FAIL / PARTIAL</li><li>BLOCKER / FIX NOW fixed, BACKLOG logged</li><li>Patterns written to knowledge/</li></ul></div>
+    </div>
+    <p>After Validate the person reviews <code>git diff</code>, then runs <code>/commit</code> and <code>/create-pr</code>; each shows
+      what it will do and waits. Six reviewer agents (code, database, deployment, performance, monitoring, PR verifier) run only when asked.</p>
+
+    <h2 id="rules">Rules Built into the Code</h2>
+    <div class="rules">
+      <div><h3>Versions come from package managers</h3><p>The model never picks a version. <code>resolve_package_versions</code> runs the real lock step of 22 package managers and returns exact pins; the manifest gets no ranges.</p><p class="src">tools/epav/package_resolver.py</p></div>
+      <div><h3>The stack is what the architect chose</h3><p>Only <strong>Choice</strong> lines count, so a rejected option is never read as the stack. Detection uses a 231-entry catalog in JSON with whole-word matching: a new stack is data, not code.</p><p class="src">arch_ingest.py · stack_catalog.json</p></div>
+      <div><h3>Each file format is defined once</h3><p>Task CSVs, design.json, CR records, guides and IDs each have one module that both writer and reader import. Lenient reading (any header case, Excel BOM), strict writing. Added after v3's planner wrote <code>TASK_ID</code> while the loader read <code>task_id</code>.</p><p class="src">tools/epav/formats/</p></div>
+      <div><h3>No silent guesses</h3><p>Tools answer with a status — <code>ambiguous</code>, <code>empty_fields</code>, <code>not_found</code>, <code>tool_missing</code> — and the skill asks the person instead of picking a file or filling a blank.</p><p class="src">task_loader.py · package_resolver.py</p></div>
+      <div><h3>AI judgment only as a fallback</h3><p>TypeSafe is asked only with <code>TYPESAFE_API_KEY</code> set and only where the rules would guess from keywords. Any error falls back to the built-in rules; each answer says which path produced it. See <a href="/docs#typesafe">TypeSafe</a>.</p><p class="src">tools/epav/judgment.py</p></div>
+      <div><h3>People own git and live systems</h3><p>No skill commits, pushes or opens a PR. Init adds ask-first rules for <code>git commit</code>, <code>git push</code> and <code>gh pr create/review/comment</code>; Codex skills cannot start themselves.</p><p class="src">nexus_cli.py · _GIT_ASK_RULES</p></div>
+      <div><h3>Team files are never overwritten</h3><p>Guides and templates are written once. <code>.gitignore</code> and settings are merged, append-only; a tool folder the team already commits is left in git. An existing AGENTS.md needs <code>overwrite=true</code>.</p><p class="src">_merge_ignore · _write_ignores · _write_claude_settings</p></div>
+      <div><h3>The graph is optional</h3><p>Skills use graphify, then codegraph, then plain file reads. <code>NEXUS_GRAPH_BACKEND</code> picks one, but only if its graph is built.</p><p class="src">tools/epav/graph_backend.py</p></div>
+    </div>
+
+    <h2 id="tools">One Source, Three AI Tools</h2>
+    <p>The skills and agents are written once, for Claude Code. Init and sync translate them for the other two tools.</p>
+    <table>
+      <thead><tr><th></th><th>Claude Code</th><th>OpenCode</th><th>Codex</th></tr></thead>
+      <tbody>
+        <tr><td>Skills</td><td><code>.claude/commands/*.md</code></td><td><code>.opencode/commands/*.md</code></td><td><code>.agents/skills/&lt;name&gt;/SKILL.md</code>; EPAV steps get <code>allow_implicit_invocation: false</code></td></tr>
+        <tr><td>Agents</td><td><code>.claude/agents/*.md</code></td><td>Claude-only fields stripped, <code>mode: subagent</code></td><td>converted to <code>.codex/agents/*.toml</code></td></tr>
+        <tr><td>MCP server</td><td><code>.mcp.json</code> + approved in settings.json</td><td><code>opencode.json</code> → <code>nexus-mcp</code></td><td><code>[mcp_servers.nexus]</code> appended to config.toml</td></tr>
+        <tr><td>Graph hook</td><td>settings.json PostToolUse</td><td>plugin: v1 <code>graphify.js</code>, v2 <code>graphify/index.ts</code> (async, coalesced)</td><td><code>hooks.json</code> PostToolUse on Edit|Write</td></tr>
+        <tr><td>Git asks first</td><td><code>permissions.ask</code></td><td>ask rules in opencode.json</td><td><code>.codex/rules</code> prefix_rule “prompt”</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="roles">Roles Decide What Each Checkout Gets</h2>
+    <table>
+      <thead><tr><th>Role</th><th>Gets</th><th>First command</th></tr></thead>
+      <tbody>
+        <tr><td>developer</td><td>All 21 skills, 6 reviewer agents, graph hook</td><td><code>/scaffold</code> (the tech lead, once); then <code>/evaluate</code></td></tr>
+        <tr><td>devops · data</td><td>Same as developer, plus their repo's own checks (OpenTofu, kustomize, Helm, dbt, SQL, notebooks) written into AGENTS.md</td><td><code>/evaluate</code></td></tr>
+        <tr><td>product</td><td>/brd, /prd, /requirements, /change-request, /commit, /create-pr — no agents, no graph</td><td><code>/brd</code></td></tr>
+        <tr><td>architect</td><td>/architect, /change-request, /commit, /create-pr</td><td><code>/architect &lt;app&gt;</code></td></tr>
+        <tr><td>designer</td><td>/design, /change-request, /commit, /create-pr</td><td><code>/design &lt;app&gt;</code></td></tr>
+      </tbody>
+    </table>
+    <p>Each role's guide: <a href="/docs#init-roles">what each role gets</a>.</p>
+
+    <h2 id="upgrades">Upgrades That Keep People's Edits</h2>
+    <p><strong>Manifest.</strong> <code>.nexus/manifest.json</code> stores the version, the role and a hash of every file nexus
+      shipped. On sync, a file whose hash no longer matches was edited by someone: it is copied to <code>.nexus/backup/</code>
+      before it is replaced, and kept (with a note) if nexus stopped shipping it. A project from nexus 3 has no manifest, so
+      every built-in is backed up — the steps: <a href="/docs#upgrade">Upgrade from nexus 3</a>.</p>
+    <p><strong>Channels.</strong> Stable, or the 4.0 pre-releases. Notes in <code>tools/channel.py</code> record that
+      <code>uvx --from nexus-dev-toolkit</code> picks the newest stable even when a pre-release is newer, so on the pre channel
+      the MCP config names <code>nexus-dev-toolkit&gt;=4.0.0a0</code>. Versions are never pinned with <code>==</code>.</p>
+    <p><strong>Unreleased builds.</strong> Installed from a git branch, the CLI writes <code>git+…@&lt;commit&gt;</code> into MCP
+      configs, so every teammate's AI tool runs the same build. <code>NEXUS_MCP_FROM</code> points them at a local checkout;
+      sync never rewrites such entries.</p>
+
+    <h2 id="map">Repo Map</h2>
+    <table>
+      <thead><tr><th>Path</th><th>Lines</th><th>What it is</th></tr></thead>
+      <tbody>
+        <tr><td><code>nexus_cli.py</code></td><td class="n">2,275</td><td>The whole CLI: init per tool, sync, update, doctor, channel, skill/rule/agent</td></tr>
+        <tr><td><code>nexus_server.py</code></td><td class="n">28</td><td>MCP entry point</td></tr>
+        <tr><td><code>tools/channel.py</code></td><td class="n">212</td><td>Versions, channels, manifest, backups, prune</td></tr>
+        <tr><td><code>tools/epav/package_resolver.py</code></td><td class="n">909</td><td>Exact package versions</td></tr>
+        <tr><td><code>tools/epav/design_ingest.py</code></td><td class="n">855</td><td>Design exports → design.json</td></tr>
+        <tr><td><code>tools/epav/change_request.py</code></td><td class="n">832</td><td>CR records and traceability</td></tr>
+        <tr><td><code>tools/epav/formats/</code></td><td class="n">631</td><td>Task, design, CR, guide and ID formats</td></tr>
+        <tr><td><code>tools/epav/platform.py</code></td><td class="n">527</td><td>Platform document for DevOps</td></tr>
+        <tr><td><code>tools/epav/arch_ingest.py</code></td><td class="n">405</td><td>Architecture docs, stack, epics</td></tr>
+        <tr><td><code>tools/epav/task_loader.py</code></td><td class="n">345</td><td>Task board, task rows, status</td></tr>
+        <tr><td><code>tools/epav/project_rules.py</code></td><td class="n">319</td><td>AGENTS.md and knowledge/</td></tr>
+        <tr><td><code>tools/epav/stack_catalog.py</code></td><td class="n">144</td><td>Stack detection, 231 technologies</td></tr>
+        <tr><td><code>tools/epav/repo_checks.py</code></td><td class="n">137</td><td>Existing DevOps/data repo checks</td></tr>
+        <tr><td><code>tools/epav/graph_backend.py</code></td><td class="n">92</td><td>graphify / codegraph selection</td></tr>
+        <tr><td><code>tools/epav/judgment.py</code></td><td class="n">58</td><td>TypeSafe fallback</td></tr>
+        <tr><td><code>tools/epav/skills/</code></td><td class="n">21 files</td><td>The skills — the workflow itself, in Markdown</td></tr>
+        <tr><td><code>tools/agents/</code> · <code>tools/templates/</code></td><td class="n">6 · 8 files</td><td>Reviewer agents; guides, BRD/PRD templates, CODEOWNERS, pre-commit, graphifyignore</td></tr>
+        <tr><td><code>tests/</code></td><td class="n">442 tests</td><td>23 files; CI runs them on Python 3.10–3.13</td></tr>
+        <tr><td><code>public/</code></td><td class="n">—</td><td>This site: docs, role guides, training, CareSlot packs</td></tr>
+      </tbody>
+    </table>
+    <p style="color:var(--muted);font-size:0.75rem">Lines measured with <code>wc -l</code>; tests are the <code>def test_</code> functions (606 cases with parameters).</p>
+  </main>
+
+  <script>
+    function toggleTheme() {
+      var root = document.documentElement;
+      var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      if (next === 'light') { root.setAttribute('data-theme', 'light'); }
+      else { root.removeAttribute('data-theme'); }
+      localStorage.setItem('nexus-theme', next);
+      if (window.renderDiagrams) window.renderDiagrams();
+    }
+  </script>
+  <script>
+    // Copy buttons on every command block: copies the commands themselves (no prompts, no comments).
+    (function () {
+      function clean(code) {
+        var c = code.cloneNode(true);
+        c.querySelectorAll('.prompt, .comment').forEach(function (n) { n.remove(); });
+        return c.textContent.split('\n').map(function (l) { return l.trim(); }).filter(Boolean).join('\n');
+      }
+      document.querySelectorAll('pre > code').forEach(function (code) {
+        var pre = code.parentNode;
+        if (pre.querySelector('.copy-btn')) return;
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'copy-btn'; b.textContent = 'copy';
+        b.addEventListener('click', function () {
+          var done = function () { b.textContent = 'copied!'; b.classList.add('copied');
+            setTimeout(function () { b.textContent = 'copy'; b.classList.remove('copied'); }, 2000); };
+          if (navigator.clipboard) navigator.clipboard.writeText(clean(code)).then(done, function () { b.textContent = 'select and copy'; });
+        });
+        pre.appendChild(b);
+      });
+    })();
+    // Role picker (training page): show only the steps for the chosen role; the init command follows it.
+    (function () {
+      var bar = document.querySelector('.role-picker');
+      if (!bar) return;
+      function pick(role) {
+        bar.querySelectorAll('button').forEach(function (b) { b.classList.toggle('active', b.dataset.role === role); });
+        var n = 0;
+        document.querySelectorAll('.step[data-roles]').forEach(function (s) {
+          var show = role === 'all' || s.dataset.roles.split(' ').indexOf(role) >= 0 || s.dataset.roles === 'everyone';
+          s.hidden = !show;
+          if (show) s.querySelector('.step-num').textContent = ++n;
+        });
+        var arg = { all: 'product', product: 'product', architect: 'architect', designer: 'designer', lead: 'developer', developer: 'developer', facilitator: 'developer' }[role];
+        document.querySelectorAll('.role-arg').forEach(function (s) { s.textContent = arg; });
+        try { localStorage.setItem('nexus-training-role', role); } catch (e) {}
+      }
+      bar.addEventListener('click', function (e) { if (e.target.dataset.role) pick(e.target.dataset.role); });
+      var saved = 'all';
+      try { saved = localStorage.getItem('nexus-training-role') || 'all'; } catch (e) {}
+      pick(bar.querySelector('[data-role="' + saved + '"]') ? saved : 'all');
+    })();
+  </script>
+  <!-- nexus: the sidebar follows the scroll -->
+  <style>nav a.active { color: var(--cyan); font-weight: 700; }
+    nav { padding-top: 0 !important; }
+    nav > .nav-logo { position: sticky; top: -1rem; z-index: 2; margin: 0 -1.25rem 0.25rem; padding: 2rem 1.25rem 0.5rem; background: var(--bg); }
+    nav > .nav-logo a { color: inherit; text-decoration: none; display: block; }
+    nav > .nav-logo pre.mini-logo { margin: 0; padding: 0; border: 0; background: none; color: var(--cyan); font-family: "SF Mono", "Fira Code", "JetBrains Mono", Menlo, monospace; font-size: 5.4px; font-weight: normal; line-height: 1.1; white-space: pre; overflow: visible; }
+    body > nav { width: var(--nav-w, 220px); }
+    .nav-resize { position: fixed; top: 0; bottom: 0; left: calc(var(--nav-w, 220px) - 4px); width: 8px; cursor: col-resize; z-index: 25; touch-action: none; outline: none; }
+    .nav-resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: transparent; transition: background 0.15s; }
+    .nav-resize:hover::after, .nav-resize:focus-visible::after, .nav-resize.dragging::after { background: var(--cyan); }
+    body.nav-resizing { cursor: col-resize; user-select: none; }
+    @media (max-width: 640px) { .nav-resize { display: none; } }
+  </style>
+  <script>
+    // Sidebar: highlight the link of the section being read, and keep it in view in the sidebar.
+    (function () {
+      var nav = document.querySelector('body > nav, nav');
+      if (!nav) return;
+      var here = location.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
+      var seen = [], items = [];
+      nav.querySelectorAll('a[href*="#"]').forEach(function (a) {
+        var href = a.getAttribute('href'), i = href.indexOf('#'), path = href.slice(0, i).replace(/\.html$/, '').replace(/\/$/, '');
+        if (path && path !== here) return;
+        var el = document.getElementById(decodeURIComponent(href.slice(i + 1)));
+        if (!el || seen.indexOf(el) >= 0) return;           // several links to one section: the first one lights up
+        seen.push(el); items.push({ a: a, el: el });
+      });
+      if (!items.length) return;
+      var current = null;
+      function update() {
+        var best = null, bestTop = -Infinity;
+        items.forEach(function (x) {
+          if (!x.el.getClientRects().length) return;          // in a hidden tab
+          var top = x.el.getBoundingClientRect().top;
+          if (top <= 120 && top >= bestTop - 2) { best = x; bestTop = top; }   // a tie goes to the later, more specific link
+        });
+        if (!best) best = items.filter(function (x) { return x.el.getClientRects().length; })[0] || null;
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+          var vis = items.filter(function (x) { return x.el.getClientRects().length && x.el.getBoundingClientRect().top < window.innerHeight; });
+          if (vis.length) best = vis[vis.length - 1];
+        }
+        if (best === current) return;
+        if (current) current.a.classList.remove('active');
+        current = best;
+        if (!current) return;
+        current.a.classList.add('active');
+        if (nav.scrollHeight > nav.clientHeight) {             // the sidebar scrolls on its own: keep the link in it
+          var r = current.a.getBoundingClientRect(), n = nav.getBoundingClientRect();
+          var lg = nav.querySelector('.nav-logo'), t = n.top + 48;   // below the logo pinned at the top
+          if (lg) t = Math.max(t, lg.getBoundingClientRect().bottom + 24);
+          if (r.top < t) nav.scrollTop -= t - r.top;
+          else if (r.bottom > n.bottom - 48) nav.scrollTop += r.bottom - n.bottom + 48;
+        }
+      }
+      var queued = false;
+      function onScroll() { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; update(); }); } }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      window.addEventListener('hashchange', onScroll);
+      document.addEventListener('click', function () { setTimeout(update, 50); });   // tabs (changelog) change what is visible
+      update();
+    })();
+  </script>
+  <script>
+    // Sidebar width: drag its right edge (or focus it and use the arrow keys); double-click resets. Saved for every page.
+    (function () {
+      var nav = document.querySelector('body > nav');
+      if (!nav) return;
+      var root = document.documentElement, KEY = 'nexus-nav-width';
+      var h = document.createElement('div');
+      h.className = 'nav-resize'; h.tabIndex = 0;
+      h.title = 'Drag to resize the sidebar · double-click to reset';
+      h.setAttribute('role', 'separator'); h.setAttribute('aria-orientation', 'vertical'); h.setAttribute('aria-label', 'Resize the sidebar');
+      document.body.appendChild(h);
+      function width() { return nav.getBoundingClientRect().width; }
+      function set(w) { w = Math.max(180, Math.min(480, Math.round(w))); root.style.setProperty('--nav-w', w + 'px'); return w; }
+      function save(w) { try { localStorage.setItem(KEY, String(w)); } catch (e) {} }
+      h.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); h.setPointerCapture(e.pointerId);
+        h.classList.add('dragging'); document.body.classList.add('nav-resizing');
+        function move(ev) { set(ev.clientX); }
+        function up(ev) {
+          h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up);
+          h.classList.remove('dragging'); document.body.classList.remove('nav-resizing');
+          save(set(ev.clientX));
+        }
+        h.addEventListener('pointermove', move); h.addEventListener('pointerup', up);
+      });
+      h.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' ? 20 : e.key === 'ArrowLeft' ? -20 : 0;
+        if (d) { e.preventDefault(); save(set(width() + d)); }
+      });
+      h.addEventListener('dblclick', function () {
+        root.style.removeProperty('--nav-w'); try { localStorage.removeItem(KEY); } catch (e) {}
+      });
+    })();
+  </script>
+</body>
+</html>

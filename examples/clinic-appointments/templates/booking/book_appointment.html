@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{# DES-001 Book Appointment — from "Frame - Book Appointment.dc.html". Day 0: mock slots; BOOK-001/002 make them real, BOOK-003 saves the booking. #}
+{% block title %}Book an appointment · CareSlot{% endblock %}
+{% block content %}
+<div class="page-head"><p class="eyebrow">{% if for_patient %}Front desk{% else %}Book{% endif %}</p><h1>{% if for_patient %}Book for a patient{% else %}Book an appointment{% endif %}</h1><p class="lead">Pick a free time in the next 30 days.</p></div>
+<div class="card">
+  {% if booked %}{% include "components/success.html" with message="Booked: "|add:booked %}{% endif %}
+  {% if error %}{% include "components/field_error.html" with message=error %}{% endif %}
+  <p class="field-label">Doctor</p>
+  <div class="days" role="list">
+    {% for d in doctors %}<a class="doctor-pick" role="listitem" href="?doctor={{ d.id }}&day={{ day|date:'Y-m-d' }}"{% if d.id == doctor.id %} aria-current="true"{% endif %}><span class="avatar">{{ d.initials }}</span><span><strong>{{ d.name }}</strong><small>{{ d.clinic }}</small></span></a>{% endfor %}
+  </div>
+  <p class="field-label">Day</p>
+  <div class="days">
+    {% for d in days %}<a class="day" href="?doctor={{ doctor.id }}&day={{ d|date:'Y-m-d' }}"{% if d == day %} aria-pressed="true"{% endif %}><small>{{ d|date:"D" }}</small><strong>{{ d.day }}</strong></a>{% endfor %}
+  </div>
+  <p class="field-label">Free times · {{ day|date:"D j M" }}</p>
+  {% if slots %}
+  <div class="slots">
+    {% for s in slots %}{% if s.taken %}<button class="slot" disabled title="Taken">{{ s.label }}</button>{% else %}<a class="slot" href="?doctor={{ doctor.id }}&day={{ day|date:'Y-m-d' }}&slot={{ s.label }}"{% if s.label == chosen %} aria-pressed="true"{% endif %}>{{ s.label }}</a>{% endif %}{% endfor %}
+  </div>
+  <form method="post">{% csrf_token %}
+    <input type="hidden" name="doctor" value="{{ doctor.id }}"><input type="hidden" name="day" value="{{ day|date:'Y-m-d' }}"><input type="hidden" name="slot" value="{{ chosen }}">
+    {% if chosen %}<button class="btn btn-block">Book {{ day|date:"D j M" }}, {{ chosen }}</button>{% else %}<button class="btn btn-block" disabled>Pick a time</button>{% endif %}
+  </form>
+  {% else %}
+  {% include "components/empty_state.html" with message="No free slots on this day" hint="Try another day — new slots open every morning." %}
+  {% endif %}
+</div>
+{% endblock %}

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nexus Workflow — Developer Workflow Toolkit v3</title>
+  <title>Nexus Workflow — Developer Workflow Toolkit</title>
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <meta name="description" content="Visual workflow diagram for nexus-dev-toolkit — Day 0 scaffold and Day 1 EPAV methodology." />
   <script>
@@ -92,6 +92,9 @@
       color: var(--muted);
       margin-bottom: 2.5rem;
     }
+
+    .wf-logo { align-self: flex-start; text-decoration: none; margin-bottom: 1rem; }
+    .wf-logo pre { margin: 0; color: var(--cyan); font-size: 5.4px; line-height: 1.1; white-space: pre; }
 
     .page-title {
       font-size: 1.3rem;
@@ -275,10 +278,17 @@
 
   <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle light/dark mode"></button>
 
+  <a href="/" class="wf-logo" aria-label="nexus home"><pre class="mini-logo" aria-hidden="true">███╗   ██╗███████╗██╗  ██╗██╗   ██╗███████╗
+████╗  ██║██╔════╝╚██╗██╔╝██║   ██║██╔════╝
+██╔██╗ ██║█████╗   ╚███╔╝ ██║   ██║███████╗
+██║╚██╗██║██╔══╝   ██╔██╗ ██║   ██║╚════██║
+██║ ╚████║███████╗██╔╝ ██╗╚██████╔╝███████║
+╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝</pre></a>
   <a href="/docs" class="back">← back to docs</a>
 
   <h1 class="page-title">Workflow Diagram</h1>
   <p class="page-sub">nexus-dev-toolkit — Day 0 scaffold + Day 1 EPAV</p>
+  <p class="page-sub">Before Day 0: the product owner's <code>/brd</code> and <code>/prd</code>, the architect's <code>/architect</code>, the designer's screens (an export or <code>/design</code>). After it: the tech lead's <code>/dev-tasks-planner</code>, one task CSV per epic. The whole team: <a href="/docs#v4" style="color:var(--cyan)">roles</a> and the <a href="/training" style="color:var(--cyan)">Team Training</a>.</p>
 
   <div class="columns">
 
@@ -295,7 +305,7 @@
           <div class="box cmd">
             <div class="box-label">Trigger</div>
             <div class="box-title">/scaffold</div>
-            <div class="box-desc">Claude reads your arch doc, BRD, PRD, and Figma export. Kicks off EVALUATE automatically.</div>
+            <div class="box-desc">Reads the BRD and PRD, the architecture doc with its epic ADRs, and the screens in <code>docs/designs/&lt;app&gt;/</code>. Starts EVALUATE.</div>
           </div>
         </div>
 
@@ -309,7 +319,7 @@
           <div class="box phase">
             <div class="box-label">Phase 1 — EVALUATE</div>
             <div class="box-title">10 Key Decisions</div>
-            <div class="box-desc">Stack, data model, auth pattern, folder structure, component strategy, API design, deployment target, testing approach, design system, seed data — all confirmed before any code is written.</div>
+            <div class="box-desc">Stack, data model, infrastructure, middleware and auth flow, error format, security rules, design tokens, components, layout, icons — ending with a Blockers list. No code yet.</div>
           </div>
         </div>
 
@@ -324,7 +334,7 @@
         <div class="node">
           <div class="box gate">
             <div class="box-label">Human Gate</div>
-            <div class="box-title">type /plan to continue</div>
+            <div class="box-title">reply to continue</div>
             <div class="box-desc">Review the EVALUATE summary. Correct any wrong assumptions before the plan is written.</div>
           </div>
         </div>
@@ -339,7 +349,7 @@
           <div class="box phase">
             <div class="box-label">Phase 2 — PLAN</div>
             <div class="box-title">File-by-File Blueprint</div>
-            <div class="box-desc">Every file listed with its purpose. Exact package versions resolved via <code>resolve_package_versions</code>. No code written yet.</div>
+            <div class="box-desc">Every file listed with its purpose. No code written yet.</div>
           </div>
         </div>
 
@@ -354,8 +364,8 @@
         <div class="node">
           <div class="box gate">
             <div class="box-label">Human Gate</div>
-            <div class="box-title">type /apply to continue</div>
-            <div class="box-desc">Review the blueprint. Adjust scope or file structure before implementation begins.</div>
+            <div class="box-title">reply go to continue</div>
+            <div class="box-desc">Review the blueprint. Adjust scope or file structure before implementation begins — a correction or a question is not a go. (Typing <code>/apply</code> would start the developer's own command.)</div>
           </div>
         </div>
 
@@ -369,25 +379,10 @@
           <div class="box phase">
             <div class="box-label">Phase 3 — APPLY</div>
             <div class="box-title">Full Scaffold Generated</div>
-            <div class="box-desc">Mock auth, mock data, design system, AGENTS.md, all config files. Zero external dependencies. Runs <code>npm install && npm run dev</code> from commit one.</div>
+            <div class="box-desc">Exact package versions from <code>resolve_package_versions</code> first. Then a working app on mock data with a mock sign-in per role: every screen and action, the design system, Docker, CI, git hooks, AGENTS.md. Runs with the stack's own install + dev command and no credentials.</div>
           </div>
         </div>
 
-        <div class="connector">
-          <div class="connector-line"></div>
-          <div class="connector-label">Claude stops · you review</div>
-          <div class="connector-line"></div>
-          <div class="connector-arrow">↓</div>
-          <div class="connector-line"></div>
-        </div>
-
-        <div class="node">
-          <div class="box gate">
-            <div class="box-label">Human Gate</div>
-            <div class="box-title">type /validate to continue</div>
-            <div class="box-desc">Build passes. Review the generated scaffold before validation runs.</div>
-          </div>
-        </div>
 
         <div class="connector">
           <div class="connector-line"></div>
@@ -398,8 +393,8 @@
         <div class="node">
           <div class="box phase">
             <div class="box-label">Phase 4 — VALIDATE</div>
-            <div class="box-title">19-Point Checklist</div>
-            <div class="box-desc">Build integrity, mock auth, design fidelity, responsive layout, WCAG AA, AGENTS.md completeness. Every [BLOCKER] fixed before Day 0 is called done.</div>
+            <div class="box-title">25-Point Checklist</div>
+            <div class="box-desc">The build must pass first. Then packages, infrastructure, design fidelity at four widths, WCAG AA, the AGENTS.md commands, Docker and CI, git hygiene. Every [BLOCKER] fixed before Day 0 is called done.</div>
           </div>
         </div>
 
@@ -413,7 +408,7 @@
           <div class="box done">
             <div class="box-label">Complete</div>
             <div class="box-title">✓ Scaffold ready</div>
-            <div class="box-desc">Run <code>/graphify .</code> to build the knowledge graph. Then start Day 1.</div>
+            <div class="box-desc">Nothing is committed: review <code>git diff</code>, then <code>/commit</code> and <code>/create-pr</code>. After the merge: <code>/graphify .</code> for the knowledge graph, and the tech lead runs <code>/dev-tasks-planner</code>.</div>
           </div>
         </div>
 
@@ -432,8 +427,8 @@
         <div class="node">
           <div class="box cmd">
             <div class="box-label">Trigger</div>
-            <div class="box-title">/evaluate &lt;task&gt;</div>
-            <div class="box-desc">Load a task from the dev tasks CSV. Claude queries the knowledge graph to understand blast radius and cross-file dependencies.</div>
+            <div class="box-title">/evaluate [task]</div>
+            <div class="box-desc">No task given: shows the ready tasks from the board (<code>next_task</code>) and asks which one. Claude queries the knowledge graph to understand blast radius and cross-file dependencies.</div>
           </div>
         </div>
 
@@ -477,7 +472,7 @@
           <div class="box cmd">
             <div class="box-label">Command</div>
             <div class="box-title">/apply</div>
-            <div class="box-desc">Implements exactly what the plan says. No scope creep. Knowledge graph auto-updates after every file edit via the PostToolUse hook.</div>
+            <div class="box-desc">Marks the task In Progress, then implements exactly what the plan says. No scope creep. Knowledge graph auto-updates after every file edit via the PostToolUse hook.</div>
           </div>
         </div>
 
@@ -491,7 +486,7 @@
           <div class="box cmd">
             <div class="box-label">Command</div>
             <div class="box-title">/validate</div>
-            <div class="box-desc">Runs acceptance criteria from EVALUATE. Checks tests, linting, build. Documents new patterns in <code>knowledge/patterns/</code> for future tasks.</div>
+            <div class="box-desc">Runs every check in AGENTS.md <code>## Commands</code> (lint, types, tests, build), then each acceptance criterion; marks the task Done only when all pass. Documents new patterns in <code>knowledge/patterns/</code>.</div>
           </div>
         </div>
 
@@ -518,8 +513,8 @@
         <div class="node">
           <div class="box done">
             <div class="box-label">Complete</div>
-            <div class="box-title">✓ Feature shipped</div>
-            <div class="box-desc">Acceptance criteria verified. Knowledge graph updated. Patterns documented. Ready for the next task.</div>
+            <div class="box-title">✓ Pull request open</div>
+            <div class="box-desc"><code>/commit</code>, then <code>/create-pr</code> — each shows what it will do and waits for your yes. The code owner reviews and merges.</div>
           </div>
         </div>
 

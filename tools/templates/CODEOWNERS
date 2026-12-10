@@ -1,0 +1,32 @@
+# Who must approve changes, by folder. GitHub reads this from .github/CODEOWNERS.
+# Written by `nexus init --role …` once; never overwritten.
+# Replace every @your-org/… with your real GitHub teams or usernames before relying on it.
+# Order matters: for each file, the LAST matching line decides — so the catch-all comes first.
+# Add or remove paths to match your repository (e.g. infra/ or terraform/ for DevOps, dbt/ for data).
+
+# Everything else (code): developers
+*                       @your-org/developers
+
+# Requirements: product / business analysts
+/docs/requirements/     @your-org/product
+
+# Architecture docs and ADRs: architects
+/docs/arch-docs/        @your-org/architects
+
+# Designs: product designers
+/docs/designs/          @your-org/designers
+
+# Change-request records: architects approve the record itself
+/docs/change-requests/  @your-org/architects
+
+# Containers, CI and deployment: DevOps
+/Dockerfile             @your-org/devops
+/docker-compose.yml     @your-org/devops
+/.dockerignore          @your-org/devops
+/.github/workflows/     @your-org/devops
+/deploy/                @your-org/devops
+
+# Database migrations and analysis: data engineers and data analysts
+**/migrations/          @your-org/data
+/analysis/              @your-org/data
+/docs/analysis/         @your-org/data
