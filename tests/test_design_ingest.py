@@ -272,3 +272,51 @@ def test_removed_requirement_ids_drop_off_screens(tmp_path):
     assert second.screens[0].trace_ids == ["US-003"]                # US-009 is gone from the requirements
     third, _ = build_manifest(src, "app", previous=first)            # no requirements to check against: keep
     assert third.screens[0].trace_ids == ["US-003", "US-009"]
+
+
+# ── mobile code exports: React Native and Flutter keep their palette in code ──
+
+def _write(root: Path, files: dict[str, str]) -> None:
+    for rel, text in files.items():
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(text, encoding="utf-8")
+
+
+def test_react_native_export_reads_its_colors_ts_and_is_not_called_react(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    _write(tmp_path / "rn", {
+        "package.json": '{"dependencies": {"expo": "~52.0.0", "react": "18.3.1", "react-native": "0.76.3"}}',
+        "constants/Colors.ts": "const tintColorLight = '#0a7ea4';\n// expo's template\nexport const Colors = {\n"
+                               "  light: { text: '#11181C', background: '#fff', tint: '#0a7ea4', icon: '#687076' },\n"
+                               "  dark: { text: '#ECEDEE', background: '#151718', tint: '#fff', icon: '#9BA1A6' },\n};\n",
+        "app/LoginScreen.tsx": 'import { View, Text } from "react-native";\nexport default function LoginScreen() { return <View><Text>Sign in</Text></View>; }\n',
+        "app/HomeScreen.tsx": 'import { View } from "react-native";\nexport default function HomeScreen() { return <View />; }\n',
+    })
+    r = _ingest(path="rn", module="mobile")
+    m = r["manifest"]
+    assert m["exports"] == [{"path": ".", "framework": "react native"}]     # never reused as React web code
+    assert m["tokens"]["light"]["--background"] == "#FFFFFF" and m["tokens"]["dark"]["--background"] == "#151718"
+    assert m["token_sources"] == ["constants/Colors.ts"]
+    assert {s["name"] for s in m["screens"]} == {"Login", "Home"}
+    assert not [f for f in r["findings"] if f["rule"] == "D1"], r["findings"]
+
+
+def test_flutter_export_reads_its_dart_colours(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    _write(tmp_path / "fl", {
+        "pubspec.yaml": "name: app\ndependencies:\n  flutter:\n    sdk: flutter\n",
+        "lib/theme/app_colors.dart": "class AppColors {\n  static const primary = Color(0xFF2563EB);\n"
+                                     "  static const Color background = Color(0xFFFFFFFF);\n  static const foreground = Color(0xFF111827);\n"
+                                     "  static const darkBackground = Color(0xFF0B0B0F);\n}\n",
+        "lib/screens/login_screen.dart": "class LoginScreen extends StatelessWidget {}\n",
+    })
+    m = _ingest(path="fl", module="mobile")["manifest"]
+    assert m["exports"] == [{"path": ".", "framework": "flutter"}]
+    assert m["tokens"]["light"] == {"--primary": "#2563EB", "--background": "#FFFFFF", "--foreground": "#111827"}
+    assert m["tokens"]["dark"] == {"--background": "#0B0B0F"}
+    assert [s["name"] for s in m["screens"]] == ["login"]
+
+
+def test_a_theme_file_with_fewer_than_three_colours_is_not_a_palette():
+    assert len(di.parse_code_theme("export const x = { a: '#fff' };", ".ts")["light"]) == 1   # parsed, but…
+    assert di.token_role("--tint") == "primary" and di.token_role("--on-primary") == "foreground"

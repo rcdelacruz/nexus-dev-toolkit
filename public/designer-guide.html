@@ -511,7 +511,9 @@ To fix:   Login uses #6b6f6b, which isn't a token — use --muted, or add it to 
     <p>The architect decides the app's stack.</p>
     <ul>
       <li><strong>React or Next.js:</strong> developers may reuse your export's components.</li>
-      <li><strong>Anything else</strong> (Vue, Angular, Go with htmx, Flutter, SwiftUI): developers build each screen from your
+      <li><strong>React Native or Flutter:</strong> the same, when the app is built with it. nexus reads the export's own colour file
+        (<code>colors.ts</code>, <code>app_colors.dart</code>) as its tokens.</li>
+      <li><strong>Anything else</strong> (Vue, Angular, Go with htmx, SwiftUI, or a stack other than the export's): developers build each screen from your
         HTML frame and tokens. They use the export only to understand behaviour.</li>
     </ul>
     <p>That's why frames and tokens matter even when you also export React.</p>

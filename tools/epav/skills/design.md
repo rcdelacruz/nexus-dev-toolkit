@@ -11,7 +11,7 @@ Either way it hands developers a framework-neutral summary (`design.json`). Runs
 
 ## Usage
 
-- `/design <app> --system <path>` — create. `<path>` is the design system: a folder or .zip with its tokens (CSS variables, `tailwind.config.*` or W3C `tokens.json`), components, brand rules, or a Claude Design design-system export. Kept product-wide in `docs/designs/design-system/`.
+- `/design <app> --system <path>` — create. `<path>` is the design system: a folder or .zip with its tokens (CSS variables, `tailwind.config.*`, W3C `tokens.json`, or a React Native / Flutter `colors.ts` / `app_colors.dart`), components, brand rules, or a Claude Design design-system export. Kept product-wide in `docs/designs/design-system/`.
 - `/design <app> [path]` — review an export (folder or .zip: HTML frames, tokens, optional code export). Default: `docs/designs/<app>/`.
 
 ## Rules for the whole command

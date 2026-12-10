@@ -3,8 +3,8 @@ ingest_design_export — read a design export, framework-neutral, and summarise 
 
 Designers hand over a folder or a .zip holding any mix of:
   - HTML frames (one per screen; `*.dc.html` or plain `.html`) — the visual source of truth
-  - token files (CSS variables, tailwind.config.js, W3C tokens.json)
-  - a code export (Figma Make / Claude Design react-export / next-export / Vue / Svelte / …)
+  - token files (CSS variables, tailwind.config.js, W3C tokens.json, a colors.ts / color_theme.dart theme)
+  - a code export (Figma Make / Claude Design react-export / next-export / Vue / Svelte / React Native / Flutter …)
   - assets and notes
 Every file is classified by its CONTENT, not its folder name. Build output (node_modules, .next,
 dist, build) is never read. Frame colours are matched against the tokens; frames are paired with
@@ -46,6 +46,10 @@ _IMAGE = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".avif", ".ico"}
 _NOTES = {".md", ".txt", ".pdf", ".docx"}
 _COMPONENT = {".jsx", ".tsx", ".vue", ".svelte", ".dart"}
 _HEX = re.compile(r"#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b")
+# A theme file in code — React Native's colors.ts / theme.ts (Expo's constants/Colors.ts), Flutter's
+# color_theme.dart / app_colors.dart: the place those stacks keep their palette instead of CSS.
+_THEME_FILE = re.compile(r"(?i)^(app[_-]?)?(colou?rs?|theme|palette|tokens?|colou?r[_-]?theme|design[_-]?tokens)"
+                         r"\.(ts|js|mjs|tsx|jsx|dart)$")
 _CSS_VAR = re.compile(r"--([a-zA-Z0-9_-]+)\s*:\s*([^;{}]+);")
 _REFERENCE_FRAME = re.compile(r"(?i)^(design\s*system|style\s*guide|mockup\s*board|tokens?|components?|"
                               r"nav\s*bar|navigation|header|footer|sidebar|icons?)$")
@@ -62,9 +66,9 @@ _STATES = {
 # Token name → role. Compound names first: "--primary-foreground" is text ON primary.
 _ROLE_RULES = [
     ("typography", r"^(text|font)-(xs|sm|base|md|lg|\d?xl)$"),          # --text-2xl is a size, not a colour
-    ("foreground", r"(foreground|(^|-)fg$|(^|-)(text|ink)(-|$)|(^|-)t\d$)"),   # --color-t1 / --color-text-2
+    ("foreground", r"(foreground|(^|-)fg$|(^|-)(text|ink)(-|$)|(^|-)t\d$|^on-)"),   # --color-t1 / --color-text-2 / Flutter onPrimary
     ("background", r"(^|-)(background|bg|surface|canvas|page|card|popover|chrome|segment)(-|$)"),
-    ("primary", r"(^|-)(primary|brand|accent)(-|$)"),
+    ("primary", r"(^|-)(primary|brand|accent|tint)(-|$)"),            # Expo's Colors.ts names it tint
     ("secondary", r"(^|-)secondary(-|$)"),
     ("error", r"(^|-)(error|danger|destructive|negative|red)(-|$)"),
     ("success", r"(^|-)(success|positive|confirm|green)(-|$)"),
@@ -247,6 +251,49 @@ def parse_tokens_json(text: str) -> dict[str, str]:
     return out
 
 
+_JS_THEME = re.compile(r"""(?P<key>[A-Za-z_$][\w$]*|"[^"\n]+"|'[^'\n]+')\s*:\s*(?:(?P<obj>\{)|(?P<q>["'`])(?P<val>[^"'`\n]*)(?P=q))"""
+                       r"|(?P<open>\{)|(?P<close>\})")
+_DART_COLOUR = re.compile(r"(\w+)\s*[:=]\s*(?:const\s+)?Color\(\s*0x([0-9A-Fa-f]{8})\s*\)")
+
+
+def _kebab(name: str) -> str:
+    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "-", name.strip("\"'")).lower()
+
+
+def parse_code_theme(text: str, suffix: str) -> dict[str, dict[str, str]]:
+    """Colours from a theme file in code → {"light": {--name: #hex}, "dark": {...}}. JS/TS object literals
+    (`primary: "#2563EB"`, nested `light: {…}` / `dark: {…}`) and Flutter `Color(0xFFRRGGBB)`."""
+    out: dict[str, dict[str, str]] = {"light": {}, "dark": {}}
+
+    def put(path: list[str], hexv: str) -> None:
+        parts = [_kebab(p) for p in path]
+        mode = "dark" if any(re.search(r"(^|-)dark(-|$)", p) for p in parts) else "light"
+        parts = [re.sub(r"(^|-)(dark|light)(-|$)", lambda m: "-" if m.group(1) and m.group(3) else "", p).strip("-") for p in parts]
+        name = "-".join(p for p in parts if p)
+        if name:
+            out[mode]["--" + name] = hexv
+
+    if suffix.lower() == ".dart":
+        for name, argb in _DART_COLOUR.findall(text):
+            put([name], "#" + argb[2:].upper())
+        return out
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    text = re.sub(r"(?m)(^|\s)//.*$", r"\1", text)
+    stack: list[str | None] = []
+    for m in _JS_THEME.finditer(text):
+        if m.group("obj"):
+            stack.append(m.group("key").strip("\"'"))
+        elif m.group("q"):
+            hexv = colour_to_hex(m.group("val"))
+            if hexv:
+                put([k for k in stack if k] + [m.group("key")], hexv.upper())
+        elif m.group("open"):
+            stack.append(None)
+        elif m.group("close") and stack:
+            stack.pop()
+    return out
+
+
 # ── reading the export ───────────────────────────────────────────────────────
 
 class TooLarge(Exception):
@@ -322,7 +369,8 @@ def _export_roots(files: list[Path], root: Path) -> dict[Path, str]:
             except Exception:
                 continue
             deps = {**pkg.get("dependencies", {}), **pkg.get("devDependencies", {})}
-            fw = ("next" if "next" in deps else "react" if "react" in deps else "vue" if "vue" in deps
+            fw = ("react native" if "react-native" in deps or "expo" in deps
+                  else "next" if "next" in deps else "react" if "react" in deps else "vue" if "vue" in deps
                   else "svelte" if "svelte" in deps or "@sveltejs/kit" in deps else "angular" if "@angular/core" in deps
                   else "solid" if "solid-js" in deps else "")
             if fw:
@@ -516,6 +564,8 @@ def build_manifest(src_root: Path, module: str, previous: design_format.DesignMa
             token_files.append(f)
         elif ext == ".json" and ("token" in name or "variables" in name):
             token_files.append(f)
+        elif _THEME_FILE.match(f.name):
+            token_files.append(f)
         elif ext == ".html" and export_root is None:
             frames.append(f)
         elif export_root is not None and (ext in _COMPONENT or _is_route_page(rel)):
@@ -544,6 +594,12 @@ def build_manifest(src_root: Path, module: str, previous: design_format.DesignMa
             if not vals:
                 continue
             m.tokens["light"].update(vals)
+        elif _THEME_FILE.match(tf.name):
+            parsed = parse_code_theme(text, tf.suffix)
+            if len(parsed["light"]) + len(parsed["dark"]) < 3:
+                continue
+            m.tokens["light"].update(parsed["light"])
+            m.tokens["dark"].update(parsed["dark"])
         else:
             vals = parse_tokens_json(text)
             if not vals:
@@ -763,8 +819,8 @@ def register_design_ingest_tool(mcp: FastMCP) -> None:
         Read a design export (folder or .zip) and summarise it framework-neutrally.
 
         Accepts any mix of HTML frames (*.dc.html / .html), token files (CSS variables,
-        tailwind.config.js, tokens.json), a code export (React/Next/Vite/Vue/Svelte/Angular/
-        Flutter) and assets. Build output (node_modules, .next, dist, build) is skipped.
+        tailwind.config.js, tokens.json, a colors.ts / color_theme.dart theme file), a code export
+        (React/Next/Vite/Vue/Svelte/Angular/React Native/Flutter) and assets. Build output (node_modules, .next, dist, build) is skipped.
         Checks the result against docs/designs/DESIGN-GUIDE.md (nexus defaults if absent).
 
         Args:

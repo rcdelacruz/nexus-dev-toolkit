@@ -22,10 +22,11 @@ system, when there is one, lives in `docs/designs/design-system/`. Screens follo
   These are the visual source of truth for every stack, React or not.
 - **Tokens** — one CSS file defining the design's colour roles as variables (`--background`,
   `--foreground`, `--primary`, `--muted`, `--destructive`, `--border`, `--radius`, …), light and
-  dark. A `tailwind.config.js` or W3C `tokens.json` is fine too.
+  dark. A `tailwind.config.js` or W3C `tokens.json` is fine too, and so is a React Native or Flutter export's own
+  colour file (`colors.ts` / `theme.ts`, `app_colors.dart`).
 - **react-export/** (optional) — the same screens as code (Figma Make, Claude Design export,
-  a Next.js/Vite project). Developers reuse it only when the app's stack is React; for every
-  other stack it's a reference for behaviour.
+  a Next.js/Vite project, a React Native or Flutter app). Developers reuse it only when the app's stack is the same
+  framework (a React Native export is not React web code); for every other stack it's a reference for behaviour.
 - **assets/** — images and icons the frames use. Frames point at them there (`src="assets/logo.svg"`) — never at
   a web address or a file outside the export (rule D8).
 - Never include `node_modules/`, `.next/`, `dist/` or `build/` — they are generated and can be
