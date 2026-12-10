@@ -26,7 +26,7 @@ app.add_typer(agent_app, name="agent")
 
 console = Console()
 
-_VERSION = "4.0.0a1"
+_VERSION = "4.0.0"
 
 
 def _fetch_latest_pypi_version() -> str | None:

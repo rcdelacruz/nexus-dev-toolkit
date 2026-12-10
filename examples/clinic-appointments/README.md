@@ -38,15 +38,15 @@ Read it in order with [WALKTHROUGH.md](WALKTHROUGH.md), or jump to a file:
 
 To **build** CareSlot yourselves as a team — product owner, architect, designer, tech lead, developers, DevOps and
 data engineers, each
-with their own role — follow the team training (https://v4-preview.nexus-coderstudio.pages.dev/training) with the client pack in
+with their own role — follow the team training (https://nexus.coderstudio.co/training) with the client pack in
 [`../careslot-client-pack/`](../careslot-client-pack/). This folder is what a finished run looks like.
 
 To explore this finished copy instead:
 
 ```bash
-alias nexus4="uvx --refresh --from 'git+https://github.com/rcdelacruz/nexus-dev-toolkit@v4-preview' nexus"   # the nexus 4 preview; your nexus 3 stays as it is
+uv tool install nexus-dev-toolkit                  # on nexus 3: nexus update --sync
 cp -r examples/clinic-appointments ~/careslot && cd ~/careslot && git init -q && git add -A && git commit -qm "start"
-nexus4 init . --role product                       # or architect / designer / developer (also DevOps and data engineers)
+nexus init . --role product                        # or architect / designer / developer (also DevOps and data engineers)
 export TYPESAFE_API_KEY=<your key>                 # optional: TypeSafe judgments; without it, nexus's built-in rules
 ```
 

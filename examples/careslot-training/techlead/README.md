@@ -13,6 +13,6 @@ designs. There is no code and no task yet — the Day 0 scaffold and the task pl
 | `docs/designs/careslot/` | four screens DES-001 … DES-004 as HTML frames, `tokens.css`, `design.json`, and a React export (a behaviour reference only) |
 | `docs/designs/design-system/` | the design system the screens use |
 
-Next: `nexus4 init . --role developer`, then `/scaffold` (Day 0: a working app on mock data with a mock sign-in) and
+Next: `nexus init . --role developer`, then `/scaffold` (Day 0: a working app on mock data with a mock sign-in) and
 `/dev-tasks-planner careslot` (one task file per epic in `docs/dev-tasks/careslot/`).
-The steps: https://v4-preview.nexus-coderstudio.pages.dev/techlead-guide
+The steps: https://nexus.coderstudio.co/techlead-guide

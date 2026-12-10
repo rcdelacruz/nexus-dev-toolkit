@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>nexus for DevOps Engineers — nexus v4</title>
+  <title>nexus for DevOps Engineers — nexus</title>
   <link rel="icon" href="/favicon.ico" sizes="any" />
-  <meta name="description" content="DevOps engineers on a nexus v4 team: the EPAV loop on infrastructure, your repo's own checks, and measured worked examples." />
+  <meta name="description" content="DevOps engineers on a nexus team: the EPAV loop on infrastructure, your repo's own checks, and measured worked examples." />
   <script>
     (function () {
       var t = localStorage.getItem('nexus-theme');
@@ -286,7 +286,7 @@
 ██║╚██╗██║██╔══╝   ██╔██╗ ██║   ██║╚════██║
 ██║ ╚████║███████╗██╔╝ ██╗╚██████╔╝███████║
 ╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝</pre></a></div>
-    <div class="nav-version">v3.2.1</div>
+    <div class="nav-version">v4.0.0</div>
 
     <div class="nav-section">DevOps Guide</div>
     <a href="#who">Who this is for</a>
@@ -319,7 +319,7 @@
     <a href="/">← Home</a>
     <a href="/docs">Docs</a>
     <a href="/how-it-works">How nexus works</a>
-    <a href="/docs#v4">nexus v4 (preview)</a>
+    <a href="/docs#v4">roles</a>
     <a href="/v3-vs-v4">v3 vs v4</a>
     <a href="/product-guide">Product guide</a>
     <a href="/architect-guide">Architect guide</a>
@@ -337,13 +337,10 @@
 
   <main>
     <a href="/" class="back">← back to home</a>
-
-    <div class="badge">nexus v4 — preview (pre-release)</div>
     <h1>nexus for DevOps Engineers</h1>
     <p class="lead">You keep every app shippable, observable and recoverable. With nexus you use the same four steps as
       developers: <code>/evaluate</code>, <code>/plan</code>, <code>/apply</code>, <code>/validate</code>. You run them on your own
       daily work: infrastructure code, Kubernetes manifests, pipelines, and the incident that just paged you.</p>
-    <div class="callout warn"><strong>Preview.</strong> nexus v4 isn't on PyPI yet. This page runs it as <code>nexus4</code>, next to your nexus 3, which stays exactly as it is. Set it up with one line: <a href="#setup" style="color:var(--cyan)">Install</a>.</div>
 
     <h2 id="who">Who This Is For</h2>
     <p>DevOps, platform and SRE engineers, in one of two places:</p>
@@ -377,7 +374,7 @@
         <h3>Team · new project</h3>
         <p class="need"><strong>You need:</strong> The architect's platform document.</p>
         <div class="steps">
-          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus4 init . --role devops</code></div><div class="step-desc">Every command and the reviewers. It writes the checks it finds in your repository into <code>AGENTS.md</code>.</div></div></div>
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus init . --role devops</code></div><div class="step-desc">Every command and the reviewers. It writes the checks it finds in your repository into <code>AGENTS.md</code>.</div></div></div>
           <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title">Review the platform document</div><div class="step-desc">You build exactly what it says. If a choice is wrong, tell the architect.</div></div></div>
           <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/deployment-review</code></div><div class="step-desc">Reviews the scaffold's Docker and CI.</div></div></div>
           <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/evaluate PLAT-001</code> → <code>/plan</code> → <code>/apply</code> → <code>/validate</code></div><div class="step-desc">Each platform task. You change files only; the pipeline applies them.</div></div></div>
@@ -388,7 +385,7 @@
         <h3>Team · existing project</h3>
         <p class="need"><strong>You need:</strong> The platform document, for infrastructure work. Without it, <code>/evaluate</code> stops until the architect writes it.</p>
         <div class="steps">
-          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus4 init . --role devops</code></div><div class="step-desc">Writes the checks it finds (OpenTofu, Kustomize, Helm, ruff, pytest …) into <code>AGENTS.md</code>.</div></div></div>
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus init . --role devops</code></div><div class="step-desc">Writes the checks it finds (OpenTofu, Kustomize, Helm, ruff, pytest …) into <code>AGENTS.md</code>.</div></div></div>
           <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title"><code>/evaluate "&lt;the ticket or incident&gt;"</code></div><div class="step-desc">Reads the platform document, then what runs where. Read-only.</div></div></div>
           <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/plan</code> → <code>/apply</code> → <code>/validate</code></div><div class="step-desc">The diff, the rollout and the rollback. Files only.</div></div></div>
           <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/commit</code> → <code>/create-pr</code></div><div class="step-desc">The pipeline applies after the merge.</div></div></div>
@@ -398,7 +395,7 @@
         <h3>Solo · new project</h3>
         <p class="need"><strong>You need:</strong> Nothing. The devops role has every command.</p>
         <div class="steps">
-          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus4 init . --role devops</code></div><div class="step-desc">Every command.</div></div></div>
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus init . --role devops</code></div><div class="step-desc">Every command.</div></div></div>
           <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title"><code>/brd &lt;notes file&gt;</code> → <code>/prd</code></div><div class="step-desc">What the system is for.</div></div></div>
           <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/architect &lt;app&gt;</code></div><div class="step-desc">Writes the platform document.</div></div></div>
           <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/scaffold</code></div><div class="step-desc">The app's Docker and CI.</div></div></div>
@@ -410,7 +407,7 @@
         <h3>Solo · existing project</h3>
         <p class="need"><strong>You need:</strong> A platform document for infrastructure work. You write it.</p>
         <div class="steps">
-          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus4 init . --role devops</code></div><div class="step-desc">Writes the checks it finds into <code>AGENTS.md</code>.</div></div></div>
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus init . --role devops</code></div><div class="step-desc">Writes the checks it finds into <code>AGENTS.md</code>.</div></div></div>
           <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title"><code>/brd "&lt;what the system does&gt;"</code> → <code>/prd</code></div><div class="step-desc"><code>/architect</code> decides from these.</div></div></div>
           <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/architect &lt;app&gt;</code></div><div class="step-desc">Writes the platform document.</div></div></div>
           <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/evaluate "&lt;the ticket&gt;"</code> → <code>/plan</code> → <code>/apply</code> → <code>/validate</code></div><div class="step-desc">Each task.</div></div></div>
@@ -438,8 +435,8 @@
 
     <h2 id="setup">Install</h2>
     <p>Once per computer, add this alias:</p>
-    <pre><code><span class="prompt">$</span> <span class="cmd">alias</span> nexus4="uvx --refresh --from 'git+https://github.com/rcdelacruz/nexus-dev-toolkit@v4-preview' nexus"   <span class="comment"># the nexus 4 preview</span></code></pre>
-    <p>Then run <code>nexus4 init</code> in your project, with the role your path above names. <code>--role devops</code> does two things:</p>
+    <pre><code><span class="prompt">$</span> <span class="cmd">uv</span> tool install nexus-dev-toolkit   </code></pre>
+    <p>Then run <code>nexus init</code> in your project, with the role your path above names. <code>--role devops</code> does two things:</p>
     <ul>
       <li>It installs every command and the reviewers (<code>/deployment-review</code>, <code>/monitoring-review</code>).</li>
       <li>It reads your repository's files and writes the checks it finds into <code>AGENTS.md</code> → <code>## Commands</code>.
@@ -459,7 +456,7 @@
       <li>We ran the Kustomize loop against a broken file to prove it fails. It did, with exit 1 and the file's name.</li>
     </ul>
     <p>These checks only read or build locally. Nothing here applies or deploys. An existing <code>## Commands</code> section is
-      never touched: it's your team's. Check the setup any time with <code>nexus4 doctor</code>.</p>
+      never touched: it's your team's. Check the setup any time with <code>nexus doctor</code>.</p>
 
 
     <h2 id="flow">Where You Fit</h2>
@@ -636,12 +633,12 @@ flowchart TB
     <ul>
       <li>Claude Code, git, the GitHub CLI, <a href="https://docs.astral.sh/uv/" style="color:var(--cyan)">uv</a>, Docker</li>
       <li><code>kubectl</code>, only for <code>kubectl kustomize</code>. No cluster needed.</li>
-      <li>the nexus 4 preview: see <a href="#setup" style="color:var(--cyan)">Install</a>. The install commands are in the first step of the <a href="/training#install" style="color:var(--cyan)">team training</a>.</li>
+      <li>nexus: see <a href="#setup" style="color:var(--cyan)">Install</a>. The install commands are in the first step of the <a href="/training#install" style="color:var(--cyan)">team training</a>.</li>
     </ul>
     <p>Then make your own copy of CareSlot:</p>
     <pre><code><span class="prompt">$</span> <span class="cmd">gh repo create</span> careslot-devops --private --clone &amp;&amp; <span class="cmd">cd</span> careslot-devops
-<span class="prompt">$</span> <span class="cmd">curl</span> -fLO https://v4-preview.nexus-coderstudio.pages.dev/careslot-developer-start.zip &amp;&amp; unzip -q careslot-developer-start.zip &amp;&amp; rm careslot-developer-start.zip
-<span class="prompt">$</span> <span class="cmd">nexus4 init</span> . --role devops
+<span class="prompt">$</span> <span class="cmd">curl</span> -fLO https://nexus.coderstudio.co/careslot-developer-start.zip &amp;&amp; unzip -q careslot-developer-start.zip &amp;&amp; rm careslot-developer-start.zip
+<span class="prompt">$</span> <span class="cmd">nexus init</span> . --role devops
 <span class="prompt">$</span> <span class="cmd">git</span> add -A &amp;&amp; git commit -m "chore: CareSlot at Day 0, tasks planned" &amp;&amp; git branch -M main &amp;&amp; git push -u origin main
 <span class="prompt">$</span> <span class="cmd">export</span> DJANGO_DB=sqlite   <span class="comment"># tests on SQLite, in every new terminal</span>
 <span class="prompt">$</span> <span class="cmd">uv run pytest</span> -q      <span class="comment"># 16 passed</span>

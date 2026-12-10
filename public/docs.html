@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nexus Docs — Developer Workflow Toolkit v3</title>
+  <title>Nexus Docs — Developer Workflow Toolkit</title>
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <meta name="description"
     content="Nexus v3 docs — Day 0 scaffold + Day 1 EPAV methodology. Install, init, scaffold, and ship features with a repeatable AI-assisted workflow." />
@@ -460,7 +460,7 @@
 ██║ ╚████║███████╗██╔╝ ██╗╚██████╔╝███████║
 ╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝</pre></a></div>
 
-    <div class="nav-version">v3.2.1</div>
+    <div class="nav-version">v4.0.0</div>
 
     <div class="nav-part">Using nexus</div>
     <div class="nav-section">Getting Started</div>
@@ -472,8 +472,24 @@
     <a href="#init-opencode" class="sub">→ OpenCode</a>
     <a href="#init-codex" class="sub">→ Codex</a>
     <a href="#upgrade">Upgrade from nexus 3</a>
+    <a href="#go-back" class="sub">→ Go back to nexus 3</a>
     <a href="#uninstall">Uninstall</a>
     <a href="#docs-folder">The docs/ folder</a>
+
+    <div class="nav-section">The Team</div>
+    <a href="#v4">Roles and workflow</a>
+    <a href="#v4-roles" class="sub">→ Roles &amp; commands</a>
+    <a href="/product-guide" class="sub">→ Product guide</a>
+    <a href="/architect-guide" class="sub">→ Architect guide</a>
+    <a href="/designer-guide" class="sub">→ Designer guide</a>
+    <a href="/techlead-guide" class="sub">→ Tech lead guide</a>
+    <a href="/developer-guide" class="sub">→ Developer guide</a>
+    <a href="/devops-guide" class="sub">→ DevOps guide</a>
+    <a href="/data-guide" class="sub">→ Data guide</a>
+    <a href="/git-guide" class="sub">→ Git guide</a>
+    <a href="/v3-vs-v4" class="sub">→ v3 vs v4</a>
+    <a href="/example" class="sub">→ Example: CareSlot</a>
+    <a href="/training" class="sub">→ Team Training</a>
 
     <div class="nav-section">Day 0</div>
     <a href="#day0">Overview</a>
@@ -513,24 +529,8 @@
     <a href="#knowledge">knowledge/ layout</a>
     <a href="/changelog">Changelog</a>
 
-    <div class="nav-section" style="color: var(--yellow);">Preview</div>
-    <a href="#v4">nexus v4</a>
-    <a href="#v4-install" class="sub">→ Install &amp; go back</a>
-    <a href="#v4-roles" class="sub">→ Roles &amp; commands</a>
-    <a href="/product-guide" class="sub">→ Product guide</a>
-    <a href="/architect-guide" class="sub">→ Architect guide</a>
-    <a href="/designer-guide" class="sub">→ Designer guide</a>
-    <a href="/techlead-guide" class="sub">→ Tech lead guide</a>
-    <a href="/developer-guide" class="sub">→ Developer guide</a>
-    <a href="/devops-guide" class="sub">→ DevOps guide</a>
-    <a href="/data-guide" class="sub">→ Data guide</a>
-    <a href="/git-guide" class="sub">→ Git guide</a>
-    <a href="/v3-vs-v4" class="sub">→ v3 vs v4</a>
-    <a href="/example" class="sub">→ Example: CareSlot</a>
-    <a href="/training" class="sub">→ Team Training</a>
-
     <div class="nav-section" style="color: var(--yellow);">Experimental</div>
-    <a href="#jev">nexus-jev (TypeSafe)</a>
+    <a href="#jev">nexus-jev</a>
     <a href="#jev-whats-new" class="sub">→ What's new</a>
     <a href="#jev-install" class="sub">→ Install</a>
     <a href="#jev-usage" class="sub">→ Usage</a>
@@ -589,12 +589,17 @@
 
     <div class="callout">
 <!-- whats-new:nexus:start -->
-    <p class="whats-new-title"><strong>v3.2.1</strong> (2026-11-23)</p>
-    <p><strong>Fixed</strong></p>
+    <p class="whats-new-title"><strong>v4.0.0</strong> (2026-12-10)</p>
+    <p><strong>Added</strong></p>
     <ul>
-      <li><code>load_task</code> could not read the task CSVs <code>/dev-tasks-planner</code> writes.</li>
+      <li><strong>Roles for the whole team.</strong> `nexus init .</li>
+      <li><strong>Requirements, architecture and screens before code.</strong> Product owners write <code>/brd</code>, <code>/prd</code> and <code>/requirements</code>; architects split the product into epics with <code>/architect &lt;app&gt;</code> (one ADR file per epic, and the platform document</li>
+      <li><strong>Change requests reach only the affected tasks.</strong> <code>/change-request</code> changes the docs first and records which IDs changed; <code>/dev-tasks-planner cr &lt;CR-id&gt;</code> re-plans only the…</li>
+      <li><strong>Day 0 is a working app.</strong> <code>/scaffold</code> builds a mock sign-in per role and every screen on mock data, with Docker and the CI config for the CI system the platform document names.</li>
+      <li><strong>DevOps and data engineers.</strong> The EPAV loop on infrastructure, pipelines, SQL and notebooks</li>
+      <li><strong>TypeSafe built in.</strong> With <code>TYPESAFE_API_KEY</code> set, nexus asks TypeSafe where it would otherwise guess from keywords; without it, nothing is sent.</li>
     </ul>
-    <p><a href="/changelog#nexus-3.2.1">Full 3.2.1 notes →</a> · <a href="/changelog">all releases</a></p>
+    <p><a href="/changelog#nexus-4.0.0">Full 4.0.0 notes →</a> · <a href="/changelog">all releases</a></p>
 <!-- whats-new:nexus:end -->
     </div>
 
@@ -676,7 +681,7 @@
             and the screens. Nothing real is touched; delete the folder when you're done.</div>
           <pre
             style="margin-top:0.5rem"><code><span class="prompt">$</span> <span class="cmd">mkdir</span> careslot-try && cd careslot-try && git init -q
-<span class="prompt">$</span> <span class="cmd">curl</span> -fLO https://v4-preview.nexus-coderstudio.pages.dev/careslot-techlead-start.zip && unzip -q careslot-techlead-start.zip && rm careslot-techlead-start.zip
+<span class="prompt">$</span> <span class="cmd">curl</span> -fLO https://nexus.coderstudio.co/careslot-techlead-start.zip && unzip -q careslot-techlead-start.zip && rm careslot-techlead-start.zip
 <span class="prompt">$</span> <span class="cmd">nexus</span> init . --role developer --graph-backend none
 <span class="prompt">$</span> <span class="cmd">nexus</span> doctor   <span class="comment"># ✓ ok, ⚠ optional, ✗ fix before you go on</span>
 <span class="prompt">$</span> <span class="cmd">claude</span>   <span class="comment"># then type /scaffold</span></code><button class="copy-btn" onclick="copy(this, 'mkdir careslot-try &amp;&amp; cd careslot-try &amp;&amp; git init -q')">copy</button></pre>
@@ -880,6 +885,34 @@ docs/ knowledge/ .github/ .pre-commit-config.yaml .gitignore .nexus/   <span cla
       </tbody>
     </table>
 
+    <h3 id="go-back">Go back to nexus 3</h3>
+    <p>nexus 3.2.1 stays on PyPI. Put the CLI back, then undo the upgrade in each project. Tested on 2026-12-10.</p>
+    <div class="steps">
+      <div class="step"><div class="step-num">1</div><div class="step-content">
+        <div class="step-title">Install nexus 3.2.1</div>
+        <pre style="margin-top:0.5rem"><code><span class="prompt">$</span> <span class="cmd">uv</span> tool install --force 'nexus-dev-toolkit==3.2.1'
+<span class="prompt">$</span> <span class="cmd">nexus</span> --version   <span class="comment"># nexus-dev-toolkit v3.2.1</span></code><button class="copy-btn" onclick="copy(this, 'uv tool install --force \'nexus-dev-toolkit==3.2.1\'')">copy</button></pre>
+        <div class="step-desc">Installed with pip? <code>pip install 'nexus-dev-toolkit==3.2.1'</code>. Don't run <code>nexus update</code> afterwards: it would install nexus 4 again.</div>
+      </div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-content">
+        <div class="step-title">Undo the upgrade in each project</div>
+        <pre style="margin-top:0.5rem"><code><span class="prompt">$</span> <span class="cmd">git</span> revert --no-commit &lt;upgrade commit&gt;
+<span class="prompt">$</span> <span class="cmd">uvx</span> pre-commit uninstall -t pre-commit -t commit-msg   <span class="comment"># only if sync --add-missing added the commit check</span>
+<span class="prompt">$</span> <span class="cmd">git</span> commit -m "chore: back to nexus 3"</code><button class="copy-btn" onclick="copy(this, 'git revert --no-commit ')">copy</button></pre>
+        <div class="step-desc">The upgrade commit is the one where you committed what <code>nexus update --sync</code>, <code>nexus sync</code> and
+          <code>nexus sync --add-missing</code> changed. Each teammate who ran <code>pre-commit install</code> in their clone runs the
+          <code>pre-commit uninstall</code> line too: hooks live in each clone's <code>.git/</code>, not in the commit.</div>
+      </div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-content">
+        <div class="step-title">Optional: keep the MCP server on 3.2.1</div>
+        <div class="step-desc">A nexus 3 project starts its MCP server with <code>uvx --refresh --from nexus-dev-toolkit nexus-mcp</code>, which
+          runs the newest nexus, so nexus 4 after this release. Its four tools take the same inputs as nexus 3's, so nexus 3's commands keep working.
+          To run 3.2.1 instead, change <code>nexus-dev-toolkit</code> after <code>--from</code> to <code>nexus-dev-toolkit==3.2.1</code> in
+          <code>.mcp.json</code> (Claude Code), <code>opencode.json</code> or <code>.codex/config.toml</code>; nexus 3's <code>sync</code> leaves that line as it is.
+          Take the pin out again when you upgrade.</div>
+      </div></div>
+    </div>
+
     <!-- uninstall -->
     <h2 id="uninstall">Uninstall</h2>
 
@@ -899,7 +932,7 @@ docs/ knowledge/ .github/ .pre-commit-config.yaml .gitignore .nexus/   <span cla
         <div class="step-desc">Then restart Claude Code, OpenCode or Codex in that project: a session that is already
           running keeps the nexus MCP server until it restarts. Repeat steps 1–2 in every project <strong>before</strong>
           step 4. Once the CLI is gone, you can still run it with
-          <code>uvx --from 'git+https://github.com/rcdelacruz/nexus-dev-toolkit@v4-preview' nexus uninstall</code>.</div>
+          <code>uvx --from nexus-dev-toolkit nexus uninstall</code>.</div>
       </div></div>
       <div class="step"><div class="step-num">3</div><div class="step-content">
         <div class="step-title">Delete by hand what you want gone</div>
@@ -909,9 +942,6 @@ docs/ knowledge/ .github/ .pre-commit-config.yaml .gitignore .nexus/   <span cla
         <div class="step-title">Remove the CLI from your computer</div>
         <pre style="margin-top:0.5rem"><code><span class="prompt">$</span> <span class="cmd">uv</span> tool uninstall nexus-dev-toolkit   <span class="comment"># installed with pip: pip uninstall nexus-dev-toolkit</span>
 <span class="prompt">$</span> <span class="cmd">uv</span> cache clean nexus-dev-toolkit      <span class="comment"># nexus's own package in uv's cache</span></code><button class="copy-btn" onclick="copy(this, 'uv tool uninstall nexus-dev-toolkit')">copy</button></pre>
-        <div class="step-desc">Ran the preview as <code>nexus4</code>? There is nothing to uninstall: delete the
-          <code>alias nexus4=…</code> line from <code>~/.zshrc</code> or <code>~/.bashrc</code>, open a new terminal, and
-          run the <code>uv cache clean</code> line above.</div>
       </div></div>
     </div>
 
@@ -966,8 +996,7 @@ docs/ knowledge/ .github/ .pre-commit-config.yaml .gitignore .nexus/   <span cla
     <table>
       <thead><tr><th>On your computer</th><th>How to remove it</th></tr></thead>
       <tbody>
-        <tr><td>The nexus CLI</td><td><code>uv tool uninstall nexus-dev-toolkit</code>, or <code>pip uninstall nexus-dev-toolkit</code> if you used pip.
-          For the <code>nexus4</code> alias, delete its line from your shell profile.</td></tr>
+        <tr><td>The nexus CLI</td><td><code>uv tool uninstall nexus-dev-toolkit</code>, or <code>pip uninstall nexus-dev-toolkit</code> if you used pip.</td></tr>
         <tr><td>uv's cache</td><td>The MCP server ran through <code>uvx</code>, which keeps nexus in uv's cache. <code>uv cache clean nexus-dev-toolkit</code>
           removes nexus's own package. The packages it depends on stay in uv's shared cache, which other tools use;
           <code>uv cache prune</code> removes the ones nothing uses.</td></tr>
@@ -978,6 +1007,60 @@ docs/ knowledge/ .github/ .pre-commit-config.yaml .gitignore .nexus/   <span cla
           offered to install; uninstall each with its own instructions.</td></tr>
       </tbody>
     </table>
+
+    <!-- nexus -->
+    <h2 id="v4">Roles and the Team Workflow</h2>
+
+
+    <p>Besides developers, nexus brings in the people whose work developers depend on — product owners,
+      architects and product designers — with their own commands. The BRD and PRD cover the whole product; the
+      architect splits it into epics, and designs and dev tasks follow those epics. Their work lands in <code>docs/</code>, is
+      checked against the team's own guides, and a change request reaches exactly the dev tasks it affects. The architect also
+      writes the product's platform document (<code>docs/arch-docs/ARCH-&lt;PROJECT&gt;-PLATFORM-v&lt;N&gt;.md</code> — CareSlot's is
+      <code>ARCH-CARESLOT-PLATFORM-v1.0.md</code>): where and how it's built, deployed and run. DevOps builds exactly what it says;
+      the <code>load_platform</code> tool reads it for <code>/evaluate</code>, <code>/plan</code>, <code>/scaffold</code> and the deployment reviewer.</p>
+
+    <div class="diagram">
+<pre class="mermaid">
+flowchart TB
+  B["/brd · /prd · the whole product · docs/requirements/"] --> A["/architect · the epics · docs/arch-docs/app/"]
+  A --> D["/design --system · optional · docs/designs/app/"]
+  A -.->|"or copy a Claude Design / Figma Make export"| X["docs/designs/app/"]
+  D --> P{{"pull request · reviewed by CODEOWNERS"}}
+  X --> P
+  P --> S["/scaffold · tech lead · Day 0, once"]
+  S --> T["/dev-tasks-planner · tech lead · one CSV per epic"]
+  T --> E["/evaluate · /plan · /apply · /validate · developers, per task"]
+  E -.->|"later, the client asks for a change"| CR(["/change-request"])
+  CR -.->|"docs first"| B
+  CR -.->|"then only the affected tasks"| T
+  class B,A,D,X,S,T,E step
+  class P gate
+  class CR human
+</pre>
+    </div>
+
+
+    <h3 id="v4-roles">Roles and commands</h3>
+    <table>
+      <thead><tr><th>Role</th><th><code>nexus init . --role …</code> installs</th><th>Guide</th></tr></thead>
+      <tbody>
+        <tr><td>developer — incl. the tech lead</td><td>the developer loop, the reviewers and all the commands below. The tech lead runs <code>/scaffold</code> once (Day 0) from the approved architecture and the designs in <code>docs/designs/&lt;app&gt;/</code> (<code>design.json</code> not required; no designs for a product with no UI) — never in a repo that already has an app — then plans the dev tasks against that code with <code>/dev-tasks-planner</code> — one CSV per epic; developers build each task with <code>/evaluate</code>, <code>/plan</code>, <code>/apply</code>, <code>/validate</code> (Day 1). </td><td><a href="/techlead-guide">Tech lead guide</a> · <a href="/developer-guide">Developer guide</a></td></tr>
+        <tr><td>devops</td><td>every command, the reviewers, and your repo's own checks (OpenTofu, kustomize, Helm …) in <code>AGENTS.md</code> → <code>## Commands</code>; the EPAV loop on infrastructure: diff, rollout and rollback in the plan, files only in apply, verify after the merge</td><td><a href="/devops-guide">DevOps guide</a></td></tr>
+        <tr><td>data</td><td>data engineers and data analysts: every command and the reviewers (<code>/database-review</code> …), your repo's checks (dbt, SQL lint, notebooks run top to bottom); success metrics (<code>MET-</code>) from the BRD; the EPAV loop on SQL, pipelines, notebooks and reports</td><td><a href="/data-guide">Data guide</a></td></tr>
+        <tr><td>product</td><td><code>/brd</code>, <code>/prd</code>, <code>/requirements</code>, <code>/change-request</code>, <code>/commit</code>, <code>/create-pr</code> — no code tooling</td><td><a href="/product-guide">Product guide</a></td></tr>
+        <tr><td>architect</td><td><code>/architect</code>, <code>/change-request</code>, <code>/commit</code>, <code>/create-pr</code> — no code tooling (requirements are the product owner's)</td><td><a href="/architect-guide">Architect guide</a></td></tr>
+        <tr><td>designer</td><td><code>/design</code> (optional: create screens from your design system, or review an export — or just copy a Claude Design / Figma Make export into <code>docs/designs/&lt;app&gt;/</code>), <code>/change-request</code>, <code>/commit</code>, <code>/create-pr</code> — no code tooling</td><td><a href="/designer-guide">Designer guide</a></td></tr>
+      </tbody>
+    </table>
+    <p><code>--role</code> left out keeps the role this checkout was set up with (<code>.nexus/manifest.json</code>), or
+      <code>developer</code> on a new one. A different <code>--role</code> switches the checkout: it removes the old role's files nexus
+      wrote and you didn't edit, and keeps — and names — the ones you edited.</p>
+    <p>Each command runs evaluate → plan → <strong>stops for approval</strong> → apply → validate, checks the work against
+      the project's guide (<code>docs/requirements/REQUIREMENTS-GUIDE.md</code>, <code>docs/arch-docs/ARCHITECTURE-GUIDE.md</code>,
+      <code>docs/designs/DESIGN-GUIDE.md</code> — written once, never overwritten), and stops: nothing is committed until you type <code>/commit</code> (it makes the branch), and <code>/create-pr</code> opens the pull request. Requirement IDs follow the project's own scheme (<code>US-</code>, <code>FR-AUTH-</code>, <code>NFR-</code>,
+      <code>AC-</code> …). New to git? <a href="/git-guide">Git guide</a>. See it all on one product in the
+      <a href="/example">CareSlot example</a>, then practise your role in the <a href="/training">Team Training</a>.</p>
 
     <!-- docs folder -->
     <h2 id="docs-folder">The docs/ folder</h2>
@@ -1526,7 +1609,7 @@ command = "uvx"
 args = ["--refresh", "--from", "nexus-dev-toolkit", "nexus-mcp"]</code><button class="copy-btn" onclick="copy(this, '[mcp_servers.nexus]\ncommand = &quot;uvx&quot;\nargs = [&quot;--refresh&quot;, &quot;--from&quot;, &quot;nexus-dev-toolkit&quot;, &quot;nexus-mcp&quot;]')">copy</button></pre>
 
     <h2 id="mcp-tools">MCP Tool Reference</h2>
-    <p>nexus 3 registers the first four; the nexus 4 preview registers all ten.</p>
+    <p>The server registers all ten.</p>
 
     <table>
       <thead>
@@ -1559,32 +1642,32 @@ args = ["--refresh", "--from", "nexus-dev-toolkit", "nexus-mcp"]</code><button c
         </tr>
         <tr>
           <td><code>load_platform</code></td>
-          <td><strong>v4 preview.</strong> Reads the product's platform document (<code>docs/arch-docs/ARCH-&lt;PROJECT&gt;-PLATFORM-v&lt;N&gt;.md</code>): each area's choice and state, environments, open questions, the repo's departures from it, the guide rules it breaks, and the blockers</td>
+          <td>Reads the product's platform document (<code>docs/arch-docs/ARCH-&lt;PROJECT&gt;-PLATFORM-v&lt;N&gt;.md</code>): each area's choice and state, environments, open questions, the repo's departures from it, the guide rules it breaks, and the blockers</td>
           <td>/architect VALIDATE; /evaluate and /plan for infrastructure; /scaffold for the CI system</td>
         </tr>
         <tr>
           <td><code>ingest_design_export</code></td>
-          <td><strong>v4 preview.</strong> Reads a design export (folder or .zip, any framework): screens with DES IDs, tokens, export components, rule findings; <code>write</code> saves <code>docs/designs/&lt;app&gt;/design.json</code></td>
+          <td>Reads a design export (folder or .zip, any framework): screens with DES IDs, tokens, export components, rule findings; <code>write</code> saves <code>docs/designs/&lt;app&gt;/design.json</code></td>
           <td>/design; /scaffold when there's no <code>design.json</code></td>
         </tr>
         <tr>
           <td><code>next_task</code></td>
-          <td><strong>v4 preview.</strong> The task board: tasks ready to start (To Do, every dependency Done), who has what in progress, or one task's readiness</td>
+          <td>The task board: tasks ready to start (To Do, every dependency Done), who has what in progress, or one task's readiness</td>
           <td>/evaluate with no task ID, or to check one task</td>
         </tr>
         <tr>
           <td><code>set_task_status</code></td>
-          <td><strong>v4 preview.</strong> Sets one task's STATUS (and ASSIGNEE) in its task file, changing only that row</td>
+          <td>Sets one task's STATUS (and ASSIGNEE) in its task file, changing only that row</td>
           <td>/apply (In Progress), /validate (Done)</td>
         </tr>
         <tr>
           <td><code>record_change_request</code></td>
-          <td><strong>v4 preview.</strong> Works out which requirement, ADR, epic and screen IDs a change request changed in <code>docs/</code> and which tasks it affects; <code>write</code> saves <code>docs/change-requests/&lt;CR-id&gt;.json</code></td>
+          <td>Works out which requirement, ADR, epic and screen IDs a change request changed in <code>docs/</code> and which tasks it affects; <code>write</code> saves <code>docs/change-requests/&lt;CR-id&gt;.json</code></td>
           <td>/change-request</td>
         </tr>
         <tr>
           <td><code>trace_tasks</code></td>
-          <td><strong>v4 preview.</strong> Proposes and fills the <code>TRACE_IDS</code> column from the IDs each task row cites; with <code>cr_id</code>, the rows a change request affects</td>
+          <td>Proposes and fills the <code>TRACE_IDS</code> column from the IDs each task row cites; with <code>cr_id</code>, the rows a change request affects</td>
           <td>/dev-tasks-planner, and its <code>cr</code> mode</td>
         </tr>
       </tbody>
@@ -1602,7 +1685,7 @@ args = ["--refresh", "--from", "nexus-dev-toolkit", "nexus-mcp"]</code><button c
         <tr><td><code>resolve_package_versions</code></td><td>the hint names no package manager (used at confidence ≥ 0.6)</td><td><code>package_manager_from</code></td></tr>
       </tbody>
     </table>
-    <p>Keep the key in <code>~/.zshrc</code> (or <code>~/.bashrc</code>), never in <code>.mcp.json</code>: that file is shared in git. Claude Code passes your shell's environment to the nexus MCP server, so start it from a terminal that has the key. <code>nexus4 doctor</code> shows whether it's set.</p>
+    <p>Keep the key in <code>~/.zshrc</code> (or <code>~/.bashrc</code>), never in <code>.mcp.json</code>: that file is shared in git. Claude Code passes your shell's environment to the nexus MCP server, so start it from a terminal that has the key. <code>nexus doctor</code> shows whether it's set.</p>
 
     <!-- Skills -->
     <h2 id="skills">Built-in Skills</h2>
@@ -1862,7 +1945,7 @@ Findings grouped by severity: [BLOCKER] / [FIX NOW] / [BACKLOG]</code></pre>
         </tr>
         <tr>
           <td><code>nexus init [dir] --role &lt;role&gt;</code></td>
-          <td><strong>v4 preview.</strong> Who uses this checkout (<code>-r</code>; left out: the checkout's recorded role, else developer; a different one switches the role and removes the old role's unedited files): <code>developer</code>, <code>product</code>, <code>architect</code>, <code>designer</code>, <code>devops</code>, <code>data</code> — see <a href="#v4-roles">Roles and commands</a></td>
+          <td>Who uses this checkout (<code>-r</code>; left out: the checkout's recorded role, else developer; a different one switches the role and removes the old role's unedited files): <code>developer</code>, <code>product</code>, <code>architect</code>, <code>designer</code>, <code>devops</code>, <code>data</code> — see <a href="#v4-roles">Roles and commands</a></td>
         </tr>
         <tr>
           <td><code>nexus update</code></td>
@@ -1874,23 +1957,23 @@ Findings grouped by severity: [BLOCKER] / [FIX NOW] / [BACKLOG]</code></pre>
         </tr>
         <tr>
           <td><code>nexus sync [dir]</code></td>
-          <td>Sync built-in skills &amp; agents to latest versions (custom files untouched). v4 preview: also puts back a deleted <code>.mcp.json</code> and repairs a commit hook whose Python is gone (it survives <code>uv cache clean</code>)</td>
+          <td>Sync built-in skills &amp; agents to latest versions (custom files untouched). Also puts back a deleted <code>.mcp.json</code> and repairs a commit hook whose Python is gone (it survives <code>uv cache clean</code>)</td>
         </tr>
         <tr>
           <td><code>nexus sync [dir] --add-missing</code></td>
-          <td><strong>v4 preview.</strong> Also adds the project files <code>nexus init</code> writes and this project lacks (docs guides, BRD/PRD templates, the CODEOWNERS template, <code>.pre-commit-config.yaml</code>); without it, sync only lists them</td>
+          <td>Also adds the project files <code>nexus init</code> writes and this project lacks (docs guides, BRD/PRD templates, the CODEOWNERS template, <code>.pre-commit-config.yaml</code>); without it, sync only lists them</td>
         </tr>
         <tr>
           <td><code>nexus channel [show|v4|stable]</code></td>
-          <td><strong>v4 preview.</strong> Shows the version and channel, or switches the CLI and the project (<code>--project</code>/<code>-p &lt;dir&gt;</code>, default the current directory) together — see <a href="#v4-install">Install, upgrade, go back</a></td>
+          <td>Shows the version and channel, or switches the CLI and the project (<code>--project</code>/<code>-p &lt;dir&gt;</code>, default the current directory) together — see <a href="#upgrade">Upgrade from nexus 3</a></td>
         </tr>
         <tr>
           <td><code>nexus doctor [dir]</code></td>
-          <td>Validate project setup — checks tools, skills, agents, MCP config, knowledge graph (graphify/codegraph). v4 preview: runs the commit hook for real (✗ "broken in this clone" → <code>nexus sync</code>), flags a <code>.mcp.json</code> whose server can't be installed, shows "not used" for the graph on product, architect and designer checkouts</td>
+          <td>Validate project setup — checks tools, skills, agents, MCP config, knowledge graph (graphify/codegraph). Runs the commit hook for real (✗ "broken in this clone" → <code>nexus sync</code>), flags a <code>.mcp.json</code> whose server can't be installed, shows "not used" for the graph on product, architect and designer checkouts</td>
         </tr>
         <tr>
           <td><code>nexus uninstall [dir]</code></td>
-          <td><strong>v4 preview.</strong> Remove nexus from one checkout: its unedited commands and agents, its MCP server, hooks and permissions, <code>.nexus/</code>. Shows everything first and asks (<code>--yes</code> skips the question, <code>--dry-run</code> only shows); lists what it leaves with the command to remove each — see <a href="#uninstall">Uninstall</a></td>
+          <td>Remove nexus from one checkout: its unedited commands and agents, its MCP server, hooks and permissions, <code>.nexus/</code>. Shows everything first and asks (<code>--yes</code> skips the question, <code>--dry-run</code> only shows); lists what it leaves with the command to remove each — see <a href="#uninstall">Uninstall</a></td>
         </tr>
         <tr>
           <td><code>nexus --version</code></td>
@@ -1952,87 +2035,14 @@ Findings grouped by severity: [BLOCKER] / [FIX NOW] / [BACKLOG]</code></pre>
 ├── prompts/dev/             <span class="comment">← task prompt templates</span>
 └── retros/                  <span class="comment">← [BACKLOG] items from /validate</span></code></pre>
 
-    <!-- nexus v4 preview -->
-    <h2 id="v4">nexus v4 — Preview</h2>
-
-    <div class="callout warn">
-      <strong>Preview.</strong> nexus 4.0 will ship as pre-releases (<code>4.0.0a1</code>, <code>a2</code>, …) of the same
-      <code>nexus-dev-toolkit</code> package; until the first one is on PyPI, run the preview as <code>nexus4</code> next to your nexus 3 (below). If you're on 3.x, nothing changes: installers and
-      <code>nexus update</code> on 3.x never pick a pre-release or a branch. See the <a href="/changelog#v4">v4 changelog</a>.
-    </div>
-
-    <p>nexus 3 helps developers. nexus 4 brings in the people whose work developers depend on — product owners,
-      architects and product designers — with their own commands. The BRD and PRD cover the whole product; the
-      architect splits it into epics, and designs and dev tasks follow those epics. Their work lands in <code>docs/</code>, is
-      checked against the team's own guides, and a change request reaches exactly the dev tasks it affects. The architect also
-      writes the product's platform document (<code>docs/arch-docs/ARCH-&lt;PROJECT&gt;-PLATFORM-v&lt;N&gt;.md</code> — CareSlot's is
-      <code>ARCH-CARESLOT-PLATFORM-v1.0.md</code>): where and how it's built, deployed and run. DevOps builds exactly what it says;
-      the <code>load_platform</code> tool reads it for <code>/evaluate</code>, <code>/plan</code>, <code>/scaffold</code> and the deployment reviewer.</p>
-
-    <div class="diagram">
-<pre class="mermaid">
-flowchart TB
-  B["/brd · /prd · the whole product · docs/requirements/"] --> A["/architect · the epics · docs/arch-docs/app/"]
-  A --> D["/design --system · optional · docs/designs/app/"]
-  A -.->|"or copy a Claude Design / Figma Make export"| X["docs/designs/app/"]
-  D --> P{{"pull request · reviewed by CODEOWNERS"}}
-  X --> P
-  P --> S["/scaffold · tech lead · Day 0, once"]
-  S --> T["/dev-tasks-planner · tech lead · one CSV per epic"]
-  T --> E["/evaluate · /plan · /apply · /validate · developers, per task"]
-  E -.->|"later, the client asks for a change"| CR(["/change-request"])
-  CR -.->|"docs first"| B
-  CR -.->|"then only the affected tasks"| T
-  class B,A,D,X,S,T,E step
-  class P gate
-  class CR human
-</pre>
-    </div>
-
-    <h3 id="v4-install">Install, upgrade, go back</h3>
-    <table>
-      <thead><tr><th>To</th><th>Run</th></tr></thead>
-      <tbody>
-        <tr><td>Try the preview (now)</td><td><code>alias nexus4="uvx --refresh --from 'git+https://github.com/rcdelacruz/nexus-dev-toolkit@v4-preview' nexus"</code>, then <code>nexus4 init</code> in a v4 project. Your <code>nexus</code> (nexus 3) and other projects stay as they are; every run picks up the newest preview commit</td></tr>
-        <tr><td>TypeSafe</td><td><code>export TYPESAFE_API_KEY=&lt;your key&gt;</code> in your shell profile, then start your AI tool from that terminal — see <a href="#typesafe">TypeSafe</a></td></tr>
-        <tr><td>Newest preview in a project</td><td><code>nexus4 sync</code> — updates the commands and points the project's MCP server at the newest commit</td></tr>
-        <tr><td>Back to nexus 3 in a project</td><td><code>nexus4 channel stable</code>, then <code>nexus sync</code> — removes the v4-only commands nexus wrote (never ones you edited) and resets the MCP config. Nothing is installed or removed</td></tr>
-        <tr><td>Once v4 is on PyPI</td><td><code>uv tool install 'nexus-dev-toolkit&gt;=4.0.0a0'</code> (or <code>curl -fsSL https://nexus.coderstudio.co/install.sh | NEXUS_CHANNEL=v4 bash</code>); then <code>nexus update</code> follows a1 → a2 → b1 → rc1 and moves to stable at 4.0.0, and <code>nexus channel stable</code> goes back</td></tr>
-        <tr><td>From 3.x, at 4.0.0</td><td>In a project: <code>nexus update --sync</code>, then <code>nexus sync</code> in each other project. Every built-in command is replaced and the old copy saved in <code>.nexus/backup/&lt;time&gt;/</code> — 3.x kept no record of which ones you edited, so <code>git diff</code> shows yours. <code>nexus sync --add-missing</code> adds the v4 guides, BRD/PRD templates and the commit check. A <code>.claude/</code> your team commits stays in git (sync says how to take it out). Task CSVs need the <code>TASK_ID</code>, <code>USER_STORY</code>, <code>DESCRIPTION</code> and <code>ACCEPTANCE_CRITERIA</code> columns — 3.x's <code>/dev-tasks-planner</code> writes them; 3.x also read files without the last two</td></tr>
-        <tr><td>Remove nexus</td><td><code>nexus4 uninstall --dry-run</code> in each project, then <code>nexus4 uninstall</code>; then delete the <code>alias nexus4=…</code> line from your shell profile and run <code>uv cache clean nexus-dev-toolkit</code> — see <a href="#uninstall">Uninstall</a></td></tr>
-        <tr><td>Check</td><td><code>nexus4 channel show</code>, <code>nexus4 doctor</code> — doctor shows the nexus version and role this checkout was set up with</td></tr>
-      </tbody>
-    </table>
-
-    <h3 id="v4-roles">Roles and commands</h3>
-    <table>
-      <thead><tr><th>Role</th><th><code>nexus init . --role …</code> installs</th><th>Guide</th></tr></thead>
-      <tbody>
-        <tr><td>developer — incl. the tech lead</td><td>everything in 3.x + all the commands below. The tech lead runs <code>/scaffold</code> once (Day 0) from the approved architecture and the designs in <code>docs/designs/&lt;app&gt;/</code> (<code>design.json</code> not required; no designs for a product with no UI) — never in a repo that already has an app — then plans the dev tasks against that code with <code>/dev-tasks-planner</code> — one CSV per epic; developers build each task with <code>/evaluate</code>, <code>/plan</code>, <code>/apply</code>, <code>/validate</code> (Day 1). </td><td><a href="/techlead-guide">Tech lead guide</a> · <a href="/developer-guide">Developer guide</a></td></tr>
-        <tr><td>devops</td><td>every command, the reviewers, and your repo's own checks (OpenTofu, kustomize, Helm …) in <code>AGENTS.md</code> → <code>## Commands</code>; the EPAV loop on infrastructure: diff, rollout and rollback in the plan, files only in apply, verify after the merge</td><td><a href="/devops-guide">DevOps guide</a></td></tr>
-        <tr><td>data</td><td>data engineers and data analysts: every command and the reviewers (<code>/database-review</code> …), your repo's checks (dbt, SQL lint, notebooks run top to bottom); success metrics (<code>MET-</code>) from the BRD; the EPAV loop on SQL, pipelines, notebooks and reports</td><td><a href="/data-guide">Data guide</a></td></tr>
-        <tr><td>product</td><td><code>/brd</code>, <code>/prd</code>, <code>/requirements</code>, <code>/change-request</code>, <code>/commit</code>, <code>/create-pr</code> — no code tooling</td><td><a href="/product-guide">Product guide</a></td></tr>
-        <tr><td>architect</td><td><code>/architect</code>, <code>/change-request</code>, <code>/commit</code>, <code>/create-pr</code> — no code tooling (requirements are the product owner's)</td><td><a href="/architect-guide">Architect guide</a></td></tr>
-        <tr><td>designer</td><td><code>/design</code> (optional: create screens from your design system, or review an export — or just copy a Claude Design / Figma Make export into <code>docs/designs/&lt;app&gt;/</code>), <code>/change-request</code>, <code>/commit</code>, <code>/create-pr</code> — no code tooling</td><td><a href="/designer-guide">Designer guide</a></td></tr>
-      </tbody>
-    </table>
-    <p><code>--role</code> left out keeps the role this checkout was set up with (<code>.nexus/manifest.json</code>), or
-      <code>developer</code> on a new one. A different <code>--role</code> switches the checkout: it removes the old role's files nexus
-      wrote and you didn't edit, and keeps — and names — the ones you edited.</p>
-    <p>Each command runs evaluate → plan → <strong>stops for approval</strong> → apply → validate, checks the work against
-      the project's guide (<code>docs/requirements/REQUIREMENTS-GUIDE.md</code>, <code>docs/arch-docs/ARCHITECTURE-GUIDE.md</code>,
-      <code>docs/designs/DESIGN-GUIDE.md</code> — written once, never overwritten), and stops: nothing is committed until you type <code>/commit</code> (it makes the branch), and <code>/create-pr</code> opens the pull request. Requirement IDs follow the project's own scheme (<code>US-</code>, <code>FR-AUTH-</code>, <code>NFR-</code>,
-      <code>AC-</code> …). New to git? <a href="/git-guide">Git guide</a>. See it all on one product in the
-      <a href="/example">CareSlot example</a>, then practise your role in the <a href="/training">Team Training</a>.</p>
-
     <!-- nexus-jev -->
-    <h2 id="jev">nexus-jev — Experimental TypeSafe/Jev Build</h2>
+    <h2 id="jev">nexus-jev — Experimental, a Separate Package</h2>
 
     <div class="callout warn">
       <strong>nexus-dev-toolkit-jev</strong> is a separate, independently-versioned package from
       <code>nexus-dev-toolkit</code> — different name, different commands (<code>nexus-jev</code> /
       <code>nexus-jev-mcp</code>), its own release history on PyPI. Installing it never touches your
-      existing <code>nexus</code> install.
+      existing <code>nexus</code> install. TypeSafe itself is built into nexus — see <a href="#typesafe">TypeSafe</a>.
     </div>
 
     <h3 id="jev-whats-new">What's new in nexus-jev</h3>

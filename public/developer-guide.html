@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Developer Guide — nexus v4</title>
+  <title>Developer Guide — nexus</title>
   <link rel="icon" href="/favicon.ico" sizes="any" />
-  <meta name="description" content="The nexus v4 developer guide and training: read a worked run, build CareSlot task BOOK-001 with a guide card, build BOOK-002 alone, then check yourself." />
+  <meta name="description" content="The nexus developer guide and training: read a worked run, build CareSlot task BOOK-001 with a guide card, build BOOK-002 alone, then check yourself." />
   <script>
     (function () {
       var t = localStorage.getItem('nexus-theme');
@@ -286,7 +286,7 @@
 ██║╚██╗██║██╔══╝   ██╔██╗ ██║   ██║╚════██║
 ██║ ╚████║███████╗██╔╝ ██╗╚██████╔╝███████║
 ╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝</pre></a></div>
-    <div class="nav-version">v3.2.1</div>
+    <div class="nav-version">v4.0.0</div>
 
     <div class="nav-section">Developer Guide</div>
     <a href="#situation">Your path</a>
@@ -310,7 +310,7 @@
     <a href="/">← Home</a>
     <a href="/docs">Docs</a>
     <a href="/how-it-works">How nexus works</a>
-    <a href="/docs#v4">nexus v4 (preview)</a>
+    <a href="/docs#v4">roles</a>
     <a href="/v3-vs-v4">v3 vs v4</a>
     <a href="/training">Team Training</a>
 
@@ -332,14 +332,11 @@
 
   <main>
     <a href="/" class="back">← back to home</a>
-
-    <div class="badge">nexus v4 — preview (pre-release)</div>
     <h1>Developer Guide</h1>
     <p class="lead">A developer takes one task at a time to a reviewed pull request with <code>/evaluate</code> → <code>/plan</code> →
       <code>/apply</code> → <code>/validate</code> — in a team or on your own, on a new project or one that already exists.
       Start with <a href="#situation" style="color:var(--cyan)">your path</a>. Then the <a href="#training" style="color:var(--cyan)">training</a>, about 2.5 hours on CareSlot:
       read how one task was built, build it with a guide card, then build the next one alone.</p>
-    <div class="callout warn"><strong>Preview.</strong> nexus v4 isn't on PyPI yet. This page runs it as <code>nexus4</code>, next to your nexus 3, which stays exactly as it is.</div>
 
     <h2 id="situation">Your Path</h2>
     <p>You take one task at a time to a reviewed pull request. Pick your situation below. Each tab is the whole job, in order. Install nexus first, once per computer: <a href="/docs#install" style="color:var(--cyan)">Quick setup</a>.</p>
@@ -365,7 +362,7 @@
         <h3>Team · new project</h3>
         <p class="need"><strong>You need:</strong> The tech lead's Day 0, merged: the app on mock data and the task lists.</p>
         <div class="steps">
-          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus4 init . --role developer</code></div><div class="step-desc">Once, in your clone.</div></div></div>
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus init . --role developer</code></div><div class="step-desc">Once, in your clone.</div></div></div>
           <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title"><code>/evaluate</code> or <code>/evaluate BOOK-001</code></div><div class="step-desc">With no task, it lists the tasks ready to start. Pick one.</div></div></div>
           <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/plan</code></div><div class="step-desc">Shows the files it will change, the tests and the risks. Nothing is written until you approve.</div></div></div>
           <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/apply</code></div><div class="step-desc">Builds the plan. Claude Code asks before each edit or command.</div></div></div>
@@ -378,7 +375,7 @@
         <h3>Team · existing project</h3>
         <p class="need"><strong>You need:</strong> Nothing from the other roles. If your team keeps task lists in <code>docs/dev-tasks/</code>, <code>/evaluate</code> uses them.</p>
         <div class="steps">
-          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus4 init . --role developer</code></div><div class="step-desc">It sees the existing app, writes its checks (lint, tests, build) into <code>AGENTS.md</code>, and points you to <code>/evaluate</code>.</div></div></div>
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus init . --role developer</code></div><div class="step-desc">It sees the existing app, writes its checks (lint, tests, build) into <code>AGENTS.md</code>, and points you to <code>/evaluate</code>.</div></div></div>
           <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title"><code>/graphify .</code></div><div class="step-desc">Once; recommended on a large codebase. It maps the code, so each step sees what a change touches.</div></div></div>
           <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/evaluate BOOK-001</code> or <code>/evaluate "&lt;what to change&gt;"</code></div><div class="step-desc">A task from the list, or a description.</div></div></div>
           <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/plan</code></div><div class="step-desc">Shows the files it will change, the tests and the risks. Nothing is written until you approve.</div></div></div>
@@ -392,7 +389,7 @@
         <h3>Solo · new project</h3>
         <p class="need"><strong>You need:</strong> Nothing. You play every role, and the developer role has every command.</p>
         <div class="steps">
-          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus4 init . --role developer</code></div><div class="step-desc">Every command: <code>/brd</code>, <code>/prd</code>, <code>/architect</code>, <code>/design</code>, <code>/scaffold</code> and the rest.</div></div></div>
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus init . --role developer</code></div><div class="step-desc">Every command: <code>/brd</code>, <code>/prd</code>, <code>/architect</code>, <code>/design</code>, <code>/scaffold</code> and the rest.</div></div></div>
           <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title"><code>/brd "&lt;the problem&gt;"</code> → <code>/prd</code></div><div class="step-desc">What to build: business rules, user stories, acceptance criteria.</div></div></div>
           <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/architect &lt;app&gt;</code></div><div class="step-desc">The stack, the epics and the platform document.</div></div></div>
           <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title">Screens</div><div class="step-desc">Copy a Claude Design or Figma Make export into <code>docs/designs/&lt;app&gt;/.</code> Or create them with <code>/design &lt;app&gt; --system &lt;path&gt;</code>.</div></div></div>
@@ -405,7 +402,7 @@
         <h3>Solo · existing project</h3>
         <p class="need"><strong>You need:</strong> Nothing else. No task list, requirements or architecture.</p>
         <div class="steps">
-          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus4 init . --role developer</code></div><div class="step-desc">It sees the existing app, writes its checks (lint, tests, build) into <code>AGENTS.md</code>, and points you to <code>/evaluate</code>.</div></div></div>
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus init . --role developer</code></div><div class="step-desc">It sees the existing app, writes its checks (lint, tests, build) into <code>AGENTS.md</code>, and points you to <code>/evaluate</code>.</div></div></div>
           <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title"><code>/graphify .</code></div><div class="step-desc">Once; recommended on a large codebase. It maps the code, so each step sees what a change touches.</div></div></div>
           <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/evaluate "&lt;what to change&gt;"</code></div><div class="step-desc">A description is enough.</div></div></div>
           <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/plan</code></div><div class="step-desc">Shows the files it will change, the tests and the risks. Nothing is written until you approve.</div></div></div>
@@ -460,20 +457,20 @@
       <li>the GitHub CLI, signed in with <code>gh auth login</code></li>
       <li><a href="https://docs.astral.sh/uv/" style="color:var(--cyan)">uv</a></li>
       <li>Node.js, for the CSS build in part 3</li>
-      <li>the nexus 4 preview</li>
+      <li>nexus</li>
     </ul>
     <p>The first step of the <a href="/training#install" style="color:var(--cyan)">team training</a> has the install commands.
       Then make your own copy of CareSlot:</p>
     <pre><code><span class="prompt">$</span> <span class="cmd">gh repo create</span> careslot-dev --private --clone &amp;&amp; <span class="cmd">cd</span> careslot-dev
-<span class="prompt">$</span> <span class="cmd">curl</span> -fLO https://v4-preview.nexus-coderstudio.pages.dev/careslot-developer-start.zip &amp;&amp; unzip -q careslot-developer-start.zip &amp;&amp; rm careslot-developer-start.zip
-<span class="prompt">$</span> <span class="cmd">nexus4 init</span> . --role developer
+<span class="prompt">$</span> <span class="cmd">curl</span> -fLO https://nexus.coderstudio.co/careslot-developer-start.zip &amp;&amp; unzip -q careslot-developer-start.zip &amp;&amp; rm careslot-developer-start.zip
+<span class="prompt">$</span> <span class="cmd">nexus init</span> . --role developer
 <span class="prompt">$</span> <span class="cmd">git</span> add -A &amp;&amp; git commit -m "chore: CareSlot at Day 0, tasks planned" &amp;&amp; git branch -M main &amp;&amp; git push -u origin main
 <span class="prompt">$</span> <span class="cmd">export</span> DJANGO_DB=sqlite   <span class="comment"># tests on SQLite: CareSlot's PostgreSQL isn't reachable from your laptop</span>
 <span class="prompt">$</span> <span class="cmd">uv run pytest</span> -q      <span class="comment"># 16 passed</span>
 <span class="prompt">$</span> <span class="cmd">claude</span></code></pre>
     <p>Two things to know:</p>
     <ul>
-      <li><code>nexus4 init</code> asks which knowledge graph to use. <em>none</em> is fine for this module.</li>
+      <li><code>nexus init</code> asks which knowledge graph to use. <em>none</em> is fine for this module.</li>
       <li>Run <code>export DJANGO_DB=sqlite</code> in every new terminal before <code>claude</code>. Without it, the first
         database test fails with "connection refused".</li>
     </ul>

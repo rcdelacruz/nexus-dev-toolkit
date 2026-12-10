@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Example: CareSlot — nexus v4</title>
+  <title>Example: CareSlot — nexus</title>
   <link rel="icon" href="/favicon.ico" sizes="any" />
-  <meta name="description" content="A complete nexus v4 example: a clinic appointment system taken from BRD and PRD through architecture, designs, dev tasks and a change request." />
+  <meta name="description" content="A complete nexus example: a clinic appointment system taken from BRD and PRD through architecture, designs, dev tasks and a change request." />
   <script>
     (function () {
       var t = localStorage.getItem('nexus-theme');
@@ -272,7 +272,7 @@
 ██║╚██╗██║██╔══╝   ██╔██╗ ██║   ██║╚════██║
 ██║ ╚████║███████╗██╔╝ ██╗╚██████╔╝███████║
 ╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝</pre></a></div>
-    <div class="nav-version">v3.2.1</div>
+    <div class="nav-version">v4.0.0</div>
 
     <div class="nav-section">Example: CareSlot</div>
     <a href="#what">What it is</a>
@@ -285,7 +285,7 @@
     <a href="/">← Home</a>
     <a href="/docs">Docs</a>
     <a href="/how-it-works">How nexus works</a>
-    <a href="/docs#v4">nexus v4 (preview)</a>
+    <a href="/docs#v4">roles</a>
     <a href="/v3-vs-v4">v3 vs v4</a>
     <a href="/product-guide">Product guide</a>
     <a href="/architect-guide">Architect guide</a>
@@ -303,18 +303,15 @@
 
   <main>
     <a href="/" class="back">← back to home</a>
-
-    <div class="badge">nexus v4 — preview (pre-release)</div>
     <h1>Example: CareSlot, a Clinic Appointment System</h1>
-    <p class="lead">One small product taken through every nexus v4 step, with every file it produces —
+    <p class="lead">One small product taken through every nexus step, with every file it produces —
       so product owners, architects, designers, developers, DevOps and data engineers can see what "done" looks like at each
       step and how a change request finds exactly the right tasks. CareSlot is made up.</p>
-    <div class="callout warn"><strong>Preview.</strong> nexus v4 isn't on PyPI yet. This page runs it as <code>nexus4</code>, next to your nexus 3, which stays exactly as it is. Set it up with one line: <a href="#try" style="color:var(--cyan)">Try It</a>.</div>
 
     <h2 id="what">What It Is</h2>
     <p>Three outpatient clinics want online booking: patients book, see and cancel appointments,
       receptionists manage the day, and everyone gets a reminder. The folder
-      <a href="https://github.com/rcdelacruz/nexus-dev-toolkit/tree/v4-preview/examples/clinic-appointments" style="color:var(--cyan)">examples/clinic-appointments</a> holds the whole <code>docs/</code>
+      <a href="https://github.com/rcdelacruz/nexus-dev-toolkit/tree/main/examples/clinic-appointments" style="color:var(--cyan)">examples/clinic-appointments</a> holds the whole <code>docs/</code>
       tree; its <code>WALKTHROUGH.md</code> goes role by role. The BRD and PRD cover the whole product; the
       architecture splits it into four epics — Booking, Schedule, Notifications and Platform (staging, alerts,
       backups and the move from the clinics' old booking program: the DevOps and data engineers' epic) — and the designs and dev tasks follow them.</p>
@@ -411,10 +408,10 @@ Affected tasks: BOOK-005, NOTIF-002, SCHED-004, SCHED-005 → re-planned · BOOK
     <h2 id="try">Try It</h2>
     <p>To build CareSlot yourselves, as a team with real roles, use the <a href="/training" style="color:var(--cyan)">team training</a>.
       Or explore the finished project:</p>
-    <pre><code><span class="prompt">$</span> <span class="cmd">alias</span> nexus4="uvx --refresh --from 'git+https://github.com/rcdelacruz/nexus-dev-toolkit@v4-preview' nexus"   <span class="comment"># the nexus 4 preview</span>
+    <pre><code><span class="prompt">$</span> <span class="cmd">uv</span> tool install nexus-dev-toolkit
 <span class="prompt">$</span> <span class="cmd">cp</span> -r examples/clinic-appointments ~/careslot &amp;&amp; cd ~/careslot &amp;&amp; git init -q &amp;&amp; git add -A &amp;&amp; git commit -qm "chore: start"
-<span class="prompt">$</span> <span class="cmd">nexus4 init</span> . --role product</code></pre>
-    <p><code>nexus4</code> is the preview under its own name: your <code>nexus</code> (nexus 3) and your other projects stay as they are, and every run picks up the newest preview by itself. To keep <code>nexus4</code> in new terminals, add the <code>alias</code> line to <code>~/.zshrc</code> (or <code>~/.bashrc</code>).</p>
+<span class="prompt">$</span> <span class="cmd">nexus init</span> . --role product</code></pre>
+    <p>On nexus 3 already? <code>nexus update --sync</code> moves the CLI and the project you run it in to nexus 4 — <a href="/docs#upgrade" style="color:var(--cyan)">upgrading from nexus 3</a>.</p>
     <pre><code><span class="prompt">$</span> <span class="cmd">export</span> TYPESAFE_API_KEY=&lt;your key&gt;   <span class="comment"># optional: TypeSafe judgments</span></code></pre>
     <p><strong>Optional — TypeSafe.</strong> With a key, nexus asks <a href="https://typesafe.ai" target="_blank" rel="noopener" style="color:var(--cyan)">TypeSafe</a> where it would otherwise guess from keywords: the sections of a doc that doesn't follow the guide, design tokens its rules can't place, and which technologies a doc really uses. Without a key, nexus uses its built-in rules and nothing is sent. Add the line to <code>~/.zshrc</code> (or <code>~/.bashrc</code>) and start Claude Code from that terminal. Never put the key in <code>.mcp.json</code>: it's shared in git.</p>
     <p>Then rehearse <strong>CR-002</strong> from the walkthrough: allow 3 future appointments instead of 2. The record

@@ -2,7 +2,7 @@
 
 nexus 4: the whole team, not only developers. Each role gets its own commands, guide and training; their work lands in
 `docs/`, is checked against the team's own guides, and a client change reaches exactly the dev tasks it affects.
-On nexus 3? `nexus update --sync` — see [Upgrade from nexus 3](https://nexus.coderstudio.co/docs#upgrade).
+On nexus 3? `nexus update --sync` — see [Upgrade from nexus 3](https://nexus.coderstudio.co/docs#upgrade). To go back: [Go back to nexus 3](https://nexus.coderstudio.co/docs#go-back).
 
 ### Added
 - **Roles for the whole team.** `nexus init . --role product | architect | designer | developer | devops | data` installs each role's own commands; every role has a guide with its training, and the Team Training runs a whole team through one product.

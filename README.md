@@ -103,7 +103,7 @@ nexus init . --tool opencode         # or --tool codex; Claude Code is the defau
 
 ```bash
 mkdir careslot-try && cd careslot-try && git init -q
-curl -fLO https://v4-preview.nexus-coderstudio.pages.dev/careslot-techlead-start.zip && unzip -q careslot-techlead-start.zip && rm careslot-techlead-start.zip
+curl -fLO https://nexus.coderstudio.co/careslot-techlead-start.zip && unzip -q careslot-techlead-start.zip && rm careslot-techlead-start.zip
 nexus init . --role developer --graph-backend none
 nexus doctor     # ✓ ok, ⚠ optional, ✗ fix before you go on
 claude           # then type /scaffold
@@ -161,11 +161,26 @@ What it changes in a project:
 - **Task CSVs** need the `TASK_ID`, `USER_STORY`, `DESCRIPTION` and `ACCEPTANCE_CRITERIA` columns. nexus 3's `/dev-tasks-planner` writes them; nexus 3 also read files without the last two.
 - **Copies in `~/.claude/commands/`** run instead of the project's commands with the same name: `nexus doctor` lists them ("Global command copies") — move them aside.
 
+
+### Going back to nexus 3
+
+nexus 3.2.1 stays on PyPI. Tested on 2026-12-10.
+
+```bash
+uv tool install --force 'nexus-dev-toolkit==3.2.1'   # pip: pip install 'nexus-dev-toolkit==3.2.1'
+# in each project:
+git revert --no-commit <upgrade commit>              # the commit with what nexus update --sync / nexus sync changed
+uvx pre-commit uninstall -t pre-commit -t commit-msg # only if sync --add-missing added the commit check; each teammate in their clone
+git commit -m "chore: back to nexus 3"
+```
+
+Don't run `nexus update` afterwards: it installs nexus 4 again. A nexus 3 project's MCP server (`uvx --refresh --from nexus-dev-toolkit nexus-mcp`) runs the newest nexus, so nexus 4; its four tools take nexus 3's inputs. To keep it on 3.2.1, change `--from nexus-dev-toolkit` to `--from nexus-dev-toolkit==3.2.1` in `.mcp.json`, `opencode.json` or `.codex/config.toml` (nexus 3's `sync` leaves it), and take the pin out when you upgrade.
+
 ---
 
 ## Uninstalling
 
-Run this in each project first, then remove the CLI (once it's gone: `uvx --from 'git+https://github.com/rcdelacruz/nexus-dev-toolkit@v4-preview' nexus uninstall`). It works on one checkout at a time, and it only deletes what nexus wrote and nobody changed since. Everything else is listed, with the command to remove it.
+Run this in each project first, then remove the CLI (once it's gone: `uvx --from nexus-dev-toolkit nexus uninstall`). It works on one checkout at a time, and it only deletes what nexus wrote and nobody changed since. Everything else is listed, with the command to remove it.
 
 ```bash
 nexus uninstall --dry-run   # shows what would go and what you'd delete by hand; changes nothing
@@ -183,9 +198,8 @@ uv cache clean nexus-dev-toolkit      # nexus's own package in uv's cache (uv ca
   - The guides and templates, `.gitignore` lines, `.pre-commit-config.yaml` and `AGENTS.md`. These are shared through git, so remove them only if the team agrees.
   - This clone's git hooks: `uvx pre-commit uninstall -t pre-commit -t commit-msg`.
   - `graphify-out/` and `.graphifyignore`.
-  - The `nexus4` alias line in your shell profile.
   - Copies in `~/.claude/commands/`.
-- Full list: [docs → Uninstall](https://v4-preview.nexus-coderstudio.pages.dev/docs.html#uninstall).
+- Full list: [docs → Uninstall](https://nexus.coderstudio.co/docs#uninstall).
 
 ## The Workflow
 

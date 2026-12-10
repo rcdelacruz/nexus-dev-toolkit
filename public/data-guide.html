@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>nexus for Data Engineers and Analysts — nexus v4</title>
+  <title>nexus for Data Engineers and Analysts — nexus</title>
   <link rel="icon" href="/favicon.ico" sizes="any" />
-  <meta name="description" content="Data engineers and data analysts on a nexus v4 team: success metrics from the BRD, the EPAV loop on SQL, pipelines and notebooks, and measured worked examples." />
+  <meta name="description" content="Data engineers and data analysts on a nexus team: success metrics from the BRD, the EPAV loop on SQL, pipelines and notebooks, and measured worked examples." />
   <script>
     (function () {
       var t = localStorage.getItem('nexus-theme');
@@ -286,7 +286,7 @@
 ██║╚██╗██║██╔══╝   ██╔██╗ ██║   ██║╚════██║
 ██║ ╚████║███████╗██╔╝ ██╗╚██████╔╝███████║
 ╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝</pre></a></div>
-    <div class="nav-version">v3.2.1</div>
+    <div class="nav-version">v4.0.0</div>
 
     <div class="nav-section">Data Guide</div>
     <a href="#who">Who this is for</a>
@@ -330,7 +330,7 @@
     <a href="/">← Home</a>
     <a href="/docs">Docs</a>
     <a href="/how-it-works">How nexus works</a>
-    <a href="/docs#v4">nexus v4 (preview)</a>
+    <a href="/docs#v4">roles</a>
     <a href="/v3-vs-v4">v3 vs v4</a>
     <a href="/product-guide">Product guide</a>
     <a href="/architect-guide">Architect guide</a>
@@ -348,14 +348,11 @@
 
   <main>
     <a href="/" class="back">← back to home</a>
-
-    <div class="badge">nexus v4 — preview (pre-release)</div>
     <h1>nexus for Data Engineers and Data Analysts</h1>
     <p class="lead">Data engineers make the data correct, fast and recoverable. Data analysts turn it into answers people
       act on. With nexus, both run the same four steps developers use: <code>/evaluate</code>, <code>/plan</code>,
       <code>/apply</code> and <code>/validate</code>. You run them on SQL, pipelines, notebooks and reports. You also take
       part from the first requirements: every success metric the business sets is yours to define and measure.</p>
-    <div class="callout warn"><strong>Preview.</strong> nexus v4 isn't on PyPI yet. This page runs it as <code>nexus4</code>, next to your nexus 3, which stays exactly as it is. Set it up with one line: <a href="#setup" style="color:var(--cyan)">Install</a>.</div>
 
     <h2 id="who">Who This Is For</h2>
     <ul>
@@ -389,7 +386,7 @@
         <h3>Team · new project</h3>
         <p class="need"><strong>You need:</strong> A seat with the product owner when the BRD is written. You define its success metrics there.</p>
         <div class="steps">
-          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus4 init . --role data</code></div><div class="step-desc">Every command and the reviewers. It writes the checks it finds (dbt, SQL lint, notebooks, ruff, pytest) into <code>AGENTS.md</code>.</div></div></div>
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus init . --role data</code></div><div class="step-desc">Every command and the reviewers. It writes the checks it finds (dbt, SQL lint, notebooks, ruff, pytest) into <code>AGENTS.md</code>.</div></div></div>
           <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title">Define the metrics</div><div class="step-desc">With the product owner, in <code>/brd</code>: what is counted (<code>MET-</code>), over what period, from which data.</div></div></div>
           <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/evaluate &lt;task ID&gt;</code> → <code>/plan</code> → <code>/apply</code> → <code>/validate</code></div><div class="step-desc">The data tasks the tech lead plans for you.</div></div></div>
           <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/commit</code> → <code>/create-pr</code></div><div class="step-desc">Each shows what it will do and waits for your yes.</div></div></div>
@@ -399,7 +396,7 @@
         <h3>Team · existing project</h3>
         <p class="need"><strong>You need:</strong> Read access to staging or a read replica. Never production.</p>
         <div class="steps">
-          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus4 init . --role data</code></div><div class="step-desc">Writes the checks it finds into <code>AGENTS.md</code>.</div></div></div>
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus init . --role data</code></div><div class="step-desc">Writes the checks it finds into <code>AGENTS.md</code>.</div></div></div>
           <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title"><code>/evaluate "&lt;question or task&gt;"</code></div><div class="step-desc">It stops if there is no data source to read, or if the answer depends on a term nobody has defined.</div></div></div>
           <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/plan</code> → <code>/apply</code> → <code>/validate</code></div><div class="step-desc">The query or the change, then its checks.</div></div></div>
           <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/commit</code> → <code>/create-pr</code></div><div class="step-desc">Each shows what it will do and waits for your yes.</div></div></div>
@@ -409,7 +406,7 @@
         <h3>Solo · new project</h3>
         <p class="need"><strong>You need:</strong> Data to read: staging, a replica or a local copy.</p>
         <div class="steps">
-          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus4 init . --role data</code></div><div class="step-desc">Every command.</div></div></div>
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus init . --role data</code></div><div class="step-desc">Every command.</div></div></div>
           <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title"><code>/brd "&lt;the question&gt;"</code></div><div class="step-desc">Optional. Writes the metrics down when they matter.</div></div></div>
           <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/evaluate "&lt;question or task&gt;"</code> → <code>/plan</code> → <code>/apply</code> → <code>/validate</code></div><div class="step-desc">The question or the task.</div></div></div>
           <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/commit</code> → <code>/create-pr</code></div><div class="step-desc">Review and merge your own pull request.</div></div></div>
@@ -419,7 +416,7 @@
         <h3>Solo · existing project</h3>
         <p class="need"><strong>You need:</strong> Read access to the data. Never production.</p>
         <div class="steps">
-          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus4 init . --role data</code></div><div class="step-desc">Writes the checks it finds into <code>AGENTS.md</code>.</div></div></div>
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus init . --role data</code></div><div class="step-desc">Writes the checks it finds into <code>AGENTS.md</code>.</div></div></div>
           <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title"><code>/evaluate "&lt;question or task&gt;"</code></div><div class="step-desc">No task list needed. It stops without a data source, or on a term nobody has defined: define it with <code>/brd</code> (a <code>MET-</code> metric).</div></div></div>
           <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/plan</code> → <code>/apply</code> → <code>/validate</code></div><div class="step-desc">The query or the change, then its checks.</div></div></div>
           <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/commit</code> → <code>/create-pr</code></div><div class="step-desc">Review and merge your own pull request.</div></div></div>
@@ -446,8 +443,8 @@
 
     <h2 id="setup">Install</h2>
     <p>Do this once per computer:</p>
-    <pre><code><span class="prompt">$</span> <span class="cmd">alias</span> nexus4="uvx --refresh --from 'git+https://github.com/rcdelacruz/nexus-dev-toolkit@v4-preview' nexus"   <span class="comment"># the nexus 4 preview</span></code></pre>
-    <p>Then run <code>nexus4 init</code> in your project, with the role your path above names. <code>--role data</code>
+    <pre><code><span class="prompt">$</span> <span class="cmd">uv</span> tool install nexus-dev-toolkit   </code></pre>
+    <p>Then run <code>nexus init</code> in your project, with the role your path above names. <code>--role data</code>
       does two things:</p>
     <ul>
       <li>It installs every command and the reviewers, including <code>/database-review</code> for schemas, migrations and queries.</li>
@@ -651,12 +648,12 @@ Checks
 
     <h3 id="ta-setup">Before the session <span class="time">10 min</span></h3>
     <p>Install these once: Claude Code, git, the GitHub CLI (<code>gh auth login</code>), <a href="https://docs.astral.sh/uv/" style="color:var(--cyan)">uv</a>
-      and the nexus 4 preview. The first step of the <a href="/training#install" style="color:var(--cyan)">team training</a> has the commands.
+      and nexus 4. The first step of the <a href="/training#install" style="color:var(--cyan)">team training</a> has the commands.
       Then make your own copy:</p>
     <pre><code><span class="prompt">$</span> <span class="cmd">gh repo create</span> careslot-data --private --clone &amp;&amp; <span class="cmd">cd</span> careslot-data
-<span class="prompt">$</span> <span class="cmd">curl</span> -fLO https://v4-preview.nexus-coderstudio.pages.dev/careslot-developer-start.zip &amp;&amp; unzip -q careslot-developer-start.zip &amp;&amp; rm careslot-developer-start.zip
+<span class="prompt">$</span> <span class="cmd">curl</span> -fLO https://nexus.coderstudio.co/careslot-developer-start.zip &amp;&amp; unzip -q careslot-developer-start.zip &amp;&amp; rm careslot-developer-start.zip
 <span class="prompt">$</span> <span class="cmd">rm</span> -rf analysis   <span class="comment"># the finished example's answer: you build your own</span>
-<span class="prompt">$</span> <span class="cmd">nexus4 init</span> . --role data
+<span class="prompt">$</span> <span class="cmd">nexus init</span> . --role data
 <span class="prompt">$</span> <span class="cmd">git</span> add -A &amp;&amp; git commit -m "chore: CareSlot at Day 0, analysis from scratch" &amp;&amp; git branch -M main &amp;&amp; git push -u origin main
 <span class="prompt">$</span> <span class="cmd">export</span> DJANGO_DB=sqlite   <span class="comment"># SQLite: CareSlot's PostgreSQL isn't reachable from your laptop</span>
 <span class="prompt">$</span> <span class="cmd">uv run pytest</span> -q      <span class="comment"># 16 passed</span>
@@ -872,12 +869,12 @@ Checks
 
     <h3 id="te-setup">Before the Session <span class="time">10 min</span></h3>
     <p>Install these once: Claude Code, git, the GitHub CLI, <a href="https://docs.astral.sh/uv/" style="color:var(--cyan)">uv</a>,
-      Docker, and the nexus 4 preview (<a href="#setup" style="color:var(--cyan)">Install</a>). The first step of the
+      Docker, and nexus (<a href="#setup" style="color:var(--cyan)">Install</a>). The first step of the
       <a href="/training#install" style="color:var(--cyan)">team training</a> has the install commands. Then make your own
       copy of CareSlot and start a local PostgreSQL:</p>
     <pre><code><span class="prompt">$</span> <span class="cmd">gh repo create</span> careslot-data-eng --private --clone &amp;&amp; <span class="cmd">cd</span> careslot-data-eng
-<span class="prompt">$</span> <span class="cmd">curl</span> -fLO https://v4-preview.nexus-coderstudio.pages.dev/careslot-data-engineer-start.zip &amp;&amp; unzip -q careslot-data-engineer-start.zip &amp;&amp; rm careslot-data-engineer-start.zip
-<span class="prompt">$</span> <span class="cmd">nexus4 init</span> . --role data
+<span class="prompt">$</span> <span class="cmd">curl</span> -fLO https://nexus.coderstudio.co/careslot-data-engineer-start.zip &amp;&amp; unzip -q careslot-data-engineer-start.zip &amp;&amp; rm careslot-data-engineer-start.zip
+<span class="prompt">$</span> <span class="cmd">nexus init</span> . --role data
 <span class="prompt">$</span> <span class="cmd">git</span> add -A &amp;&amp; git commit -m "chore: CareSlot with booking built" &amp;&amp; git branch -M main &amp;&amp; git push -u origin main
 <span class="prompt">$</span> <span class="cmd">cp</span> .env.example .env &amp;&amp; docker compose up -d --wait db   <span class="comment"># PostgreSQL 16; --wait returns once it's healthy</span>
 <span class="prompt">$</span> <span class="cmd">uv run python manage.py migrate</span> &amp;&amp; uv run python manage.py loaddata demo_clinic

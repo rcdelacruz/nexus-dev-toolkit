@@ -263,7 +263,7 @@
     <div class="nav-section">Changelog</div>
     <a href="#nexus" onclick="showTab('nexus')">nexus-dev-toolkit</a>
 {{NEXUS_NAV}}
-    <a href="#v4" onclick="showTab('v4')">v4 preview</a>
+    <a href="#v4" onclick="showTab('v4')">4.0 pre-releases</a>
 {{V4_NAV}}
     <a href="#jev" onclick="showTab('jev')">nexus-jev</a>
 {{JEV_NAV}}
@@ -284,7 +284,7 @@
 
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" id="tab-nexus" aria-controls="nexus" aria-selected="true" onclick="showTab('nexus')">nexus-dev-toolkit</button>
-      <button class="tab" role="tab" id="tab-v4" aria-controls="v4" aria-selected="false" onclick="showTab('v4')">v4 preview</button>
+      <button class="tab" role="tab" id="tab-v4" aria-controls="v4" aria-selected="false" onclick="showTab('v4')">4.0 pre-releases</button>
       <button class="tab" role="tab" id="tab-jev" aria-controls="jev" aria-selected="false" onclick="showTab('jev')">nexus-jev</button>
     </div>
 
@@ -295,7 +295,7 @@
     </section>
 
     <section class="panel" id="v4" role="tabpanel" aria-labelledby="tab-v4" hidden>
-      <div class="callout warn">nexus 4.0 will ship as pre-releases of the same package, opt-in only — 3.x users never get them by accident. Until they are on PyPI, run the preview as <code>nexus4</code>, next to nexus 3: <code>alias nexus4="uvx --refresh --from 'git+https://github.com/rcdelacruz/nexus-dev-toolkit@v4-preview' nexus"</code>. <a href="/docs#v4-install">Details</a></div>
+      <div class="callout">The pre-releases that led to 4.0.0. On nexus 3? <a href="/docs#upgrade">Upgrade from nexus 3</a></div>
 <!-- changelog:v4:start -->
 {{V4}}
 <!-- changelog:v4:end -->

@@ -18,4 +18,4 @@ the design system in `docs/designs/design-system/`. Commit them — the client's
 **Facilitator:** `later/cr-001-client-email.md` is the client's change request. It is not in the zip — send it to
 the product owner after the developers have started building (the training's step "Send the client's change request").
 
-Training guide: https://v4-preview.nexus-coderstudio.pages.dev/training
+Training guide: https://nexus.coderstudio.co/training

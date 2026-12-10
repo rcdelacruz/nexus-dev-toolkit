@@ -272,7 +272,7 @@
 ██║╚██╗██║██╔══╝   ██╔██╗ ██║   ██║╚════██║
 ██║ ╚████║███████╗██╔╝ ██╗╚██████╔╝███████║
 ╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝</pre></a></div>
-    <div class="nav-version">v3.2.1</div>
+    <div class="nav-version">v4.0.0</div>
 
     <div class="nav-section">Article</div>
     <a href="#what">What it is</a>
@@ -292,7 +292,7 @@
     <a href="/">← Home</a>
     <a href="/docs">Docs</a>
     <a href="/how-it-works">How nexus works</a>
-    <a href="/docs#v4">nexus v4 (preview)</a>
+    <a href="/docs#v4">roles</a>
     <a href="/v3-vs-v4">v3 vs v4</a>
     <a href="/product-guide">Product guide</a>
     <a href="/architect-guide">Architect guide</a>
@@ -310,15 +310,12 @@
 
   <main>
     <a href="/" class="back">← back to home</a>
-
-    <div class="badge">nexus v4 — preview (pre-release)</div>
     <h1>nexus as an AI Software Factory</h1>
     <p class="lead">Every team already runs a software factory: requirements become designs, designs become tasks,
       tasks become reviewed code, and change requests start the loop again. In an AI software factory, agents do
       most of the building and people move up a level — they decide, approve and review. nexus runs that factory
       inside your own git repository, from the first business requirement to the reviewed pull request. nexus is a
       framework for the AI SDLC, and this page is its factory view: <a href="#sdlc" style="color:var(--cyan)">phase by phase</a>.</p>
-    <div class="callout warn"><strong>Preview.</strong> The roles described here are in nexus v4, which isn't on PyPI yet. Run it as <code>nexus4</code>, next to your nexus 3: <a href="#try" style="color:var(--cyan)">Try it</a>.</div>
 
     <h2 id="what">What an AI Software Factory Is</h2>
     <p>In 2026 "software factory" came to mean a way of building software in which AI agents do most of the work and
@@ -528,7 +525,7 @@ flowchart TB
 
     <h2 id="run">A Real Run: CareSlot</h2>
     <p>On 23 November 2026 we ran the whole line on CareSlot's client pack (online booking and reminders for small
-      clinics), with the nexus 4 preview of that day: one shared git repository, one Claude Code session per role,
+      clinics), with nexus of that day: one shared git repository, one Claude Code session per role,
       every step merged through its own branch. The sessions ran headless, so the plans were approved in advance for
       the run; in daily use a person approves each plan. Times are from the run log. This table is that day's run, not
       the shipped <a href="/example" style="color:var(--cyan)">CareSlot example</a>, which was rewritten since and is smaller
@@ -569,8 +566,8 @@ flowchart TB
     </ul>
 
     <h2 id="try">Try It</h2>
-    <pre><code><span class="prompt">$</span> <span class="cmd">alias</span> nexus4="uvx --refresh --from 'git+https://github.com/rcdelacruz/nexus-dev-toolkit@v4-preview' nexus"   <span class="comment"># the nexus 4 preview; nexus 3 stays as it is</span>
-<span class="prompt">$</span> <span class="cmd">nexus4 init</span> . --role product   <span class="comment"># or architect / designer / developer / devops / data</span></code></pre>
+    <pre><code><span class="prompt">$</span> <span class="cmd">uv</span> tool install nexus-dev-toolkit
+<span class="prompt">$</span> <span class="cmd">nexus init</span> . --role product   <span class="comment"># or architect / designer / developer / devops / data</span></code></pre>
     <p>Run the whole line as a team with the <a href="/training" style="color:var(--cyan)">team training</a>, or read the
       finished <a href="/example" style="color:var(--cyan)">CareSlot example</a>. Each role has its own guide:
       <a href="/product-guide" style="color:var(--cyan)">product</a>,

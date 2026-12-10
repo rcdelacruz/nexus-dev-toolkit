@@ -13,6 +13,6 @@ requirements. There is no architecture, design, code or task yet — the archite
 | `docs/requirements/REQUIREMENTS-GUIDE.md`, `docs/requirements/templates/` | the guide and templates the requirements follow |
 | `docs/designs/design-system/` | the designer's design system (tokens, components) |
 
-Next: `nexus4 init . --role architect`, then `/architect careslot`. It writes the architecture and one ADR file per
+Next: `nexus init . --role architect`, then `/architect careslot`. It writes the architecture and one ADR file per
 epic in `docs/arch-docs/careslot/`, and the platform document (where CareSlot is built, deployed and run) in
-`docs/arch-docs/`. The steps: https://v4-preview.nexus-coderstudio.pages.dev/architect-guide#training
+`docs/arch-docs/`. The steps: https://nexus.coderstudio.co/architect-guide#training

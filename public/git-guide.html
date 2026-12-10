@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Git Guide — nexus v4</title>
+  <title>Git Guide — nexus</title>
   <link rel="icon" href="/favicon.ico" sizes="any" />
-  <meta name="description" content="Just enough git for everyone on a nexus v4 team: one-time setup, the daily flow, and how to undo mistakes." />
+  <meta name="description" content="Just enough git for everyone on a nexus team: one-time setup, the daily flow, and how to undo mistakes." />
   <script>
     (function () {
       var t = localStorage.getItem('nexus-theme');
@@ -272,7 +272,7 @@
 ██║╚██╗██║██╔══╝   ██╔██╗ ██║   ██║╚════██║
 ██║ ╚████║███████╗██╔╝ ██╗╚██████╔╝███████║
 ╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝</pre></a></div>
-    <div class="nav-version">v3.2.1</div>
+    <div class="nav-version">v4.0.0</div>
 
     <div class="nav-section">Git Guide</div>
     <a href="#why">Why git</a>
@@ -286,7 +286,7 @@
     <a href="/">← Home</a>
     <a href="/docs">Docs</a>
     <a href="/how-it-works">How nexus works</a>
-    <a href="/docs#v4">nexus v4 (preview)</a>
+    <a href="/docs#v4">roles</a>
     <a href="/v3-vs-v4">v3 vs v4</a>
     <a href="/product-guide">Product guide</a>
     <a href="/architect-guide">Architect guide</a>
@@ -304,13 +304,10 @@
 
   <main>
     <a href="/" class="back">← back to home</a>
-
-    <div class="badge">nexus v4 — preview (pre-release)</div>
     <h1>Git for the Whole Team</h1>
     <p class="lead">Requirements, architecture and designs live in the same repository as the code, in
       <code>docs/</code>. That's what lets a change request reach exactly the right tasks. Whatever your role, you need only a
       handful of git steps — and the nexus commands run most of them for you.</p>
-    <div class="callout warn"><strong>Preview.</strong> nexus v4 isn't on PyPI yet. This page runs it as <code>nexus4</code>, next to your nexus 3, which stays exactly as it is. Set it up with one line: <code>alias nexus4="uvx --refresh --from 'git+https://github.com/rcdelacruz/nexus-dev-toolkit@v4-preview' nexus"</code>.</div>
 
     <h2 id="why">Why Git</h2>
     <ul>
@@ -326,7 +323,7 @@
 <span class="prompt">$</span> <span class="cmd">brew install</span> git gh uv
 <span class="prompt">$</span> <span class="cmd">gh auth login</span>                       <span class="comment"># sign in to GitHub once</span>
 <span class="prompt">$</span> <span class="cmd">gh repo clone</span> &lt;org&gt;/&lt;project&gt;       <span class="comment"># your copy of the project</span>
-<span class="prompt">$</span> <span class="cmd">cd</span> &lt;project&gt; &amp;&amp; <span class="cmd">nexus4 init</span> . --role designer   <span class="comment"># your role: product, architect, designer, developer, devops or data</span></code></pre>
+<span class="prompt">$</span> <span class="cmd">cd</span> &lt;project&gt; &amp;&amp; <span class="cmd">nexus init</span> . --role designer   <span class="comment"># your role: product, architect, designer, developer, devops or data</span></code></pre>
     <p>The <a href="/training#install" style="color:var(--cyan)">first step of the team training</a> has the install commands for every system.</p>
     <p>Prefer clicking? GitHub Desktop does the same steps with buttons; the nexus commands still open pull
       requests for you.</p>

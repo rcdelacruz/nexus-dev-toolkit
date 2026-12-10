@@ -13,6 +13,6 @@ architecture. There are no screens, code or tasks yet — the screens are your s
 | `docs/arch-docs/ARCH-CARESLOT-PLATFORM-v1.0.md` | the platform document (hosting, CI, deployment) — nothing for the screens |
 | `docs/designs/design-system/` | your design system: tokens, components and rules |
 
-Next: `nexus4 init . --role designer`, then `/design careslot --system docs/designs/design-system`. It writes the
+Next: `nexus init . --role designer`, then `/design careslot --system docs/designs/design-system`. It writes the
 frames, `tokens.css` and `design.json` in `docs/designs/careslot/`.
-The steps: https://v4-preview.nexus-coderstudio.pages.dev/designer-guide#training
+The steps: https://nexus.coderstudio.co/designer-guide#training

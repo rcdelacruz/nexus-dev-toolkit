@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tech Lead Guide — nexus v4</title>
+  <title>Tech Lead Guide — nexus</title>
   <link rel="icon" href="/favicon.ico" sizes="any" />
-  <meta name="description" content="The tech lead on a nexus v4 team: the team repository, the Day 0 app with /scaffold, and the task lists with /dev-tasks-planner — with a training: read a worked run, scaffold CareSlot with a guide card, plan its tasks alone." />
+  <meta name="description" content="The tech lead on a nexus team: the team repository, the Day 0 app with /scaffold, and the task lists with /dev-tasks-planner — with a training: read a worked run, scaffold CareSlot with a guide card, plan its tasks alone." />
   <script>
     (function () {
       var t = localStorage.getItem('nexus-theme');
@@ -286,7 +286,7 @@
 ██║╚██╗██║██╔══╝   ██╔██╗ ██║   ██║╚════██║
 ██║ ╚████║███████╗██╔╝ ██╗╚██████╔╝███████║
 ╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝</pre></a></div>
-    <div class="nav-version">v3.2.1</div>
+    <div class="nav-version">v4.0.0</div>
 
     <div class="nav-section">Tech Lead Guide</div>
     <a href="#situation">Your path</a>
@@ -313,7 +313,7 @@
     <a href="/">← Home</a>
     <a href="/docs">Docs</a>
     <a href="/how-it-works">How nexus works</a>
-    <a href="/docs#v4">nexus v4 (preview)</a>
+    <a href="/docs#v4">roles</a>
     <a href="/v3-vs-v4">v3 vs v4</a>
     <a href="/training">Team Training</a>
 
@@ -335,14 +335,11 @@
 
   <main>
     <a href="/" class="back">← back to home</a>
-
-    <div class="badge">nexus v4 — preview (pre-release)</div>
     <h1>Tech Lead Guide</h1>
     <p class="lead">As the tech lead, you turn the approved architecture and screens into a working Day 0 app with <code>/scaffold</code>.
       You split the work into task lists with <code>/dev-tasks-planner</code>. You review the developers' pull requests.
       Start with <a href="#situation" style="color:var(--cyan)">your path</a>. Then do the <a href="#training" style="color:var(--cyan)">training</a>: about 2.5–3 hours on CareSlot,
       most of it Claude building while you read. You read how the scaffold was built, build it with a guide card, then plan the tasks alone.</p>
-    <div class="callout warn"><strong>Preview.</strong> nexus v4 isn't on PyPI yet. This page runs it as <code>nexus4</code>, next to your nexus 3, which stays exactly as it is.</div>
 
     <h2 id="situation">Your Path</h2>
     <p>You build Day 0 once, plan the tasks for everyone, and review the developers' pull requests. Pick your situation below. Each tab is the whole job, in order. Install nexus first, once per computer: <a href="/docs#install" style="color:var(--cyan)">Quick setup</a>.</p>
@@ -368,7 +365,7 @@
         <h3>Team · new project</h3>
         <p class="need"><strong>You need:</strong> The requirements, the architecture and the screens, merged. An API, service or worker with no UI needs no screens: <code>/scaffold</code> builds every endpoint on mock data instead.</p>
         <div class="steps">
-          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus4 init . --role developer</code></div><div class="step-desc">The tech lead uses the developer role.</div></div></div>
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus init . --role developer</code></div><div class="step-desc">The tech lead uses the developer role.</div></div></div>
           <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title"><code>/scaffold</code></div><div class="step-desc">It stops twice: confirm its summary, then reply go to its plan. Then it builds the app on mock data, Docker and CI, and runs 25 checks. It never commits. In a repo that already has an app it stops before anything: see Team · existing project.</div></div></div>
           <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/commit</code> → <code>/create-pr</code></div><div class="step-desc">After you've run the app yourself. Developers start once it's merged.</div></div></div>
           <div class="step"><div class="step-num">4</div><div class="step-content"><div class="step-title"><code>/dev-tasks-planner &lt;app&gt;</code></div><div class="step-desc">One task list per epic.</div></div></div>
@@ -380,7 +377,7 @@
         <h3>Team · existing project</h3>
         <p class="need"><strong>You need:</strong> The architecture document in <code>docs/arch-docs/&lt;app&gt;/</code>, for task lists. The app is built, so skip <code>/scaffold</code>.</p>
         <div class="steps">
-          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus4 init . --role developer</code></div><div class="step-desc">It sees the app and writes its checks.</div></div></div>
+          <div class="step"><div class="step-num">1</div><div class="step-content"><div class="step-title"><code>nexus init . --role developer</code></div><div class="step-desc">It sees the app and writes its checks.</div></div></div>
           <div class="step"><div class="step-num">2</div><div class="step-content"><div class="step-title"><code>/dev-tasks-planner &lt;app&gt;</code></div><div class="step-desc">Task lists from the architecture, checked against the code. Without the architecture it stops and writes nothing.</div></div></div>
           <div class="step"><div class="step-num">3</div><div class="step-content"><div class="step-title"><code>/pr-review</code></div><div class="step-desc">Checks a developer's pull request.</div></div></div>
         </div>
@@ -444,15 +441,15 @@
       <li><a href="https://docs.astral.sh/uv/" style="color:var(--cyan)">uv</a></li>
       <li>Node.js</li>
       <li>Docker</li>
-      <li>the nexus 4 preview</li>
+      <li>nexus</li>
     </ul>
     <p>Then make your own copy of CareSlot, at the point where the tech lead starts:</p>
     <pre><code><span class="prompt">$</span> <span class="cmd">gh repo create</span> careslot-lead --private --clone &amp;&amp; <span class="cmd">cd</span> careslot-lead
-<span class="prompt">$</span> <span class="cmd">curl</span> -fLO https://v4-preview.nexus-coderstudio.pages.dev/careslot-techlead-start.zip &amp;&amp; unzip -q careslot-techlead-start.zip &amp;&amp; rm careslot-techlead-start.zip
-<span class="prompt">$</span> <span class="cmd">nexus4 init</span> . --role developer
+<span class="prompt">$</span> <span class="cmd">curl</span> -fLO https://nexus.coderstudio.co/careslot-techlead-start.zip &amp;&amp; unzip -q careslot-techlead-start.zip &amp;&amp; rm careslot-techlead-start.zip
+<span class="prompt">$</span> <span class="cmd">nexus init</span> . --role developer
 <span class="prompt">$</span> <span class="cmd">git</span> add -A &amp;&amp; git commit -m "chore: add client pack, docs and nexus setup" &amp;&amp; git branch -M main &amp;&amp; git push -u origin main
 <span class="prompt">$</span> <span class="cmd">claude</span></code></pre>
-    <p><code>nexus4 init</code> asks which knowledge graph to use. <em>none</em> is fine here.</p>
+    <p><code>nexus init</code> asks which knowledge graph to use. <em>none</em> is fine here.</p>
     <p>The zip holds what the tech lead receives, 44 files:</p>
     <ul>
       <li><code>docs/requirements/</code> — the client's notes, the BRD and the PRD</li>
@@ -492,7 +489,7 @@
       <li>the three moments below — what to look for in Claude's output when you do it yourself;</li>
       <li><a href="#measured" style="color:var(--cyan)">our run's results</a> at the end of this page;</li>
       <li>the finished scaffold and task lists, with their story, in the example's
-        <a href="https://github.com/rcdelacruz/nexus-dev-toolkit/blob/v4-preview/examples/clinic-appointments/WALKTHROUGH.md" target="_blank" rel="noopener" style="color:var(--cyan)">walkthrough</a>
+        <a href="https://github.com/rcdelacruz/nexus-dev-toolkit/blob/main/examples/clinic-appointments/WALKTHROUGH.md" target="_blank" rel="noopener" style="color:var(--cyan)">walkthrough</a>
         (sections 5 and 6).</li>
     </ul>
     <p>The three moments:</p>
