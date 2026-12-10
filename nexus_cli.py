@@ -2698,7 +2698,20 @@ def agent_list(
     console.print(table)
 
 
+def _utf8_stdio() -> None:
+    """Windows writes piped output (Claude Code's shell, a file, CI) in the ANSI code page, which has no
+    ✓ ✗ ▶: nexus crashed with UnicodeEncodeError. Write UTF-8 instead; a real console is already UTF-8."""
+    for stream in (sys.stdout, sys.stderr):
+        enc = (getattr(stream, "encoding", None) or "").lower().replace("-", "").replace("_", "")
+        if enc != "utf8" and hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (OSError, ValueError):
+                pass
+
+
 def main() -> None:
+    _utf8_stdio()
     app()
 
 

@@ -1,15 +1,20 @@
 """devops / data roles: an existing repo's own checks become AGENTS.md → ## Commands, so /validate runs them."""
 
+import os
+import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
 from typer.testing import CliRunner
 
+import nexus_cli
 from nexus_cli import _CODE_ROLES, _ROLES, _role_skills, app
 from tools.epav import repo_checks
 
 runner = CliRunner()
+# Windows: Git's own sh (Git\cmd on PATH has no sh.exe), as the commit check uses.
+SH = (nexus_cli._git_sh() or shutil.which("sh") or "sh") if os.name == "nt" else "sh"
 
 
 def _repo(tmp_path: Path, files: dict[str, str]) -> Path:
@@ -58,14 +63,14 @@ def test_data_repo_checks(tmp_path):
 
 def test_kustomize_loop_survives_spaces_and_fails_on_a_broken_build(tmp_path):
     """The command really runs: a path with spaces is one path, a template is skipped, a broken build exits 1."""
-    if subprocess.run(["sh", "-c", "command -v kubectl"], capture_output=True).returncode:
+    if subprocess.run([SH, "-c", "command -v kubectl"], capture_output=True).returncode:
         pytest.skip("kubectl not installed")
     _repo(tmp_path, {"k/a b/kustomization.yaml": "resources: []\n", "t/${{ x }}/kustomization.yaml": "resources: [nope.yaml]\n"})
     cmd = dict(repo_checks.detect(tmp_path))["Kustomize build (every kustomization)"]
-    assert subprocess.run(["sh", "-c", cmd], cwd=tmp_path).returncode == 0
+    assert subprocess.run([SH, "-c", cmd], cwd=tmp_path).returncode == 0
     (tmp_path / "k" / "a b" / "kustomization.yaml").write_text("resources: [missing.yaml]\n", encoding="utf-8")
     subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True)
-    assert subprocess.run(["sh", "-c", cmd], cwd=tmp_path, capture_output=True).returncode == 1
+    assert subprocess.run([SH, "-c", cmd], cwd=tmp_path, capture_output=True).returncode == 1
 
 
 def test_write_commands_creates_appends_and_never_overwrites(tmp_path):

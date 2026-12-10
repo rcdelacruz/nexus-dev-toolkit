@@ -1732,3 +1732,19 @@ def test_uninstall_warns_when_the_tool_folder_is_committed(tmp_project):
 def test_uninstall_in_a_project_without_nexus(tmp_project):
     result = runner.invoke(app, ["uninstall", str(tmp_project), "--yes"])
     assert result.exit_code == 0 and "Nothing of nexus to remove" in result.output
+
+
+def test_piped_output_in_a_non_utf8_code_page_does_not_crash(tmp_path):
+    """Windows writes piped output (Claude Code's shell, a file) in the ANSI code page: ✓ ✗ ▶ crashed nexus there.
+    PYTHONIOENCODING=cp1252 gives the same stream on every OS."""
+    import os
+    import subprocess
+    import sys
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONUTF8", "PYTHONIOENCODING")}
+    env["PYTHONIOENCODING"] = "cp1252"
+    root = Path(__file__).resolve().parent.parent
+    r = subprocess.run([sys.executable, "-c", f"import sys; sys.path.insert(0, {str(root)!r}); import nexus_cli; nexus_cli.main()",
+                        "doctor"], cwd=tmp_path, env=env, capture_output=True, timeout=120)
+    err = r.stderr.decode("utf-8", "replace")
+    assert "UnicodeEncodeError" not in err, err
+    assert "✓" in r.stdout.decode("utf-8") or "✗" in r.stdout.decode("utf-8"), r.stdout
