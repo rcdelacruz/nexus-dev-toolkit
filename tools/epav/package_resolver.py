@@ -114,7 +114,7 @@ def _pick(versions: list[str], constraint: str) -> str | None:
 
 def _read_npm_lock(lock_path: Path, names: list[str]) -> dict[str, str]:
     try:
-        deps = json.loads(lock_path.read_text(encoding="utf-8")).get("packages", {})
+        deps = json.loads(lock_path.read_text(encoding="utf-8-sig")).get("packages", {})
     except Exception:
         return {}
     return {n: deps[f"node_modules/{n}"]["version"] for n in names if "version" in deps.get(f"node_modules/{n}", {})}
@@ -222,7 +222,7 @@ def _read_toml_packages(lock_path: Path, names: list[str], python: str = "", not
 
 def _read_pipfile_lock(lock_path: Path, names: list[str]) -> dict[str, str]:
     try:
-        default = {_norm_py(k): v for k, v in json.loads(lock_path.read_text(encoding="utf-8")).get("default", {}).items()}
+        default = {_norm_py(k): v for k, v in json.loads(lock_path.read_text(encoding="utf-8-sig")).get("default", {}).items()}
     except Exception:
         return {}
     return {n: default[_norm_py(n)]["version"].lstrip("=") for n in names if "version" in default.get(_norm_py(n), {})}
@@ -239,7 +239,7 @@ def _read_pip_report(stdout: str, names: list[str]) -> dict[str, str]:
 
 def _read_composer_lock(lock_path: Path, names: list[str]) -> dict[str, str]:
     try:
-        pkgs = {p["name"].lower(): p["version"] for p in json.loads(lock_path.read_text(encoding="utf-8")).get("packages", [])}
+        pkgs = {p["name"].lower(): p["version"] for p in json.loads(lock_path.read_text(encoding="utf-8-sig")).get("packages", [])}
     except Exception:
         return {}
     return {n: pkgs[n.lower()].lstrip("v") for n in names if n.lower() in pkgs}
@@ -252,7 +252,7 @@ def _read_gemfile_lock(lock_path: Path, names: list[str]) -> dict[str, str]:
 
 def _read_nuget_lock(lock_path: Path, names: list[str]) -> dict[str, str]:
     try:
-        frameworks = json.loads(lock_path.read_text(encoding="utf-8")).get("dependencies", {})
+        frameworks = json.loads(lock_path.read_text(encoding="utf-8-sig")).get("dependencies", {})
     except Exception:
         return {}
     found: dict[str, str] = {}
@@ -268,7 +268,7 @@ def _swift_identity(url: str) -> str:
 
 def _read_package_resolved(lock_path: Path, names: list[str]) -> dict[str, str]:
     try:
-        data = json.loads(lock_path.read_text(encoding="utf-8"))
+        data = json.loads(lock_path.read_text(encoding="utf-8-sig"))
     except Exception:
         return {}
     pins = data.get("pins") or data.get("object", {}).get("pins", [])
@@ -293,7 +293,7 @@ def _read_cabal_freeze(lock_path: Path, names: list[str]) -> dict[str, str]:
 
 def _read_conan_lock(lock_path: Path, names: list[str]) -> dict[str, str]:
     try:
-        requires = json.loads(lock_path.read_text(encoding="utf-8")).get("requires", [])
+        requires = json.loads(lock_path.read_text(encoding="utf-8-sig")).get("requires", [])
     except Exception:
         return {}
     found = {}

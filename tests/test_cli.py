@@ -1683,6 +1683,20 @@ def test_uninstall_keeps_other_entries_in_merged_configs(tmp_project):
         "permissions": {"allow": ["Bash(ls *)"], "ask": ["Bash(rm *)"]}}
 
 
+def test_config_saved_with_a_bom_is_still_read(tmp_project):
+    """Windows editors (PowerShell 5.1's utf8, Notepad's UTF-8 with BOM) start JSON with a BOM: nexus called the
+    file "not valid JSON" and left its MCP entry behind on uninstall."""
+    runner.invoke(app, ["init", str(tmp_project), "--graph-backend", "graphify"])
+    mcp = json.loads((tmp_project / ".mcp.json").read_text(encoding="utf-8"))
+    mcp["mcpServers"]["other"] = {"command": "x"}
+    (tmp_project / ".mcp.json").write_bytes(b"\xef\xbb\xbf" + json.dumps(mcp).encode("utf-8"))
+    out = _flat(runner.invoke(app, ["doctor", str(tmp_project)], env={"COLUMNS": "400"}).output)
+    assert "nexus entry present" in out, out
+    result = runner.invoke(app, ["uninstall", str(tmp_project), "--yes"])
+    assert result.exit_code == 0 and "not valid JSON" not in _flat(result.output), result.output
+    assert json.loads((tmp_project / ".mcp.json").read_text(encoding="utf-8-sig")) == {"mcpServers": {"other": {"command": "x"}}}
+
+
 def test_uninstall_keeps_the_rest_of_codex_config(tmp_project):
     runner.invoke(app, ["init", str(tmp_project), "--tool", "codex"])
     cfg = tmp_project / ".codex" / "config.toml"

@@ -747,7 +747,7 @@ def _opencode_asks_first(cfg: dict) -> bool:
 def _write_opencode_ask_rules(project_dir: Path) -> bool:
     path = project_dir / "opencode.json"
     try:
-        cfg = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+        cfg = json.loads(path.read_text(encoding="utf-8-sig")) if path.is_file() else None
     except Exception:
         return False                                       # unreadable: leave the user's file alone
     if cfg is None or not _add_opencode_ask_rules(cfg):
@@ -786,7 +786,7 @@ def _write_claude_settings(project_dir: Path, graphify_hook: bool) -> bool:
     """Merge nexus's keys into .claude/settings.json without touching anything else in it. True if changed."""
     path = project_dir / ".claude" / "settings.json"
     try:
-        data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+        data = json.loads(path.read_text(encoding="utf-8-sig")) if path.is_file() else {}
     except Exception:
         return False                                       # unreadable: leave the user's file alone
     before = json.dumps(data, sort_keys=True)
@@ -940,7 +940,7 @@ def _init_opencode(project_dir: Path, backend: str = "graphify", role: str = "de
     existing: dict = {}
     if opencode_json.exists():
         try:
-            existing = json.loads(opencode_json.read_text(encoding="utf-8"))
+            existing = json.loads(opencode_json.read_text(encoding="utf-8-sig"))
         except Exception:
             pass
     mcp_map = existing.setdefault("mcp", {})
@@ -1039,7 +1039,7 @@ def _write_codex_hooks(project_dir: Path) -> bool:
     existing: dict = {}
     if hooks_path.exists():
         try:
-            existing = json.loads(hooks_path.read_text(encoding="utf-8"))
+            existing = json.loads(hooks_path.read_text(encoding="utf-8-sig"))
         except Exception:
             return False  # never clobber a hooks file we can't parse
     if "graphify update" in json.dumps(existing):
@@ -1110,7 +1110,7 @@ def _write_mcp_config(project_dir: Path) -> str:
     existing: dict = {}
     if mcp_path.exists():
         try:
-            existing = json.loads(mcp_path.read_text(encoding="utf-8"))
+            existing = json.loads(mcp_path.read_text(encoding="utf-8-sig"))
         except Exception:
             pass
     existing.setdefault("mcpServers", {}).update(_mcp_block())
@@ -1231,7 +1231,7 @@ def _remove_graphify_hooks(root: Path) -> bool:
     for path, entry in ((root / ".claude" / "settings.json", _CLAUDE_SETTINGS["hooks"]["PostToolUse"][0]),
                         (root / ".codex" / "hooks.json", _CODEX_HOOKS["hooks"]["PostToolUse"][0])):
         try:
-            data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+            data = json.loads(path.read_text(encoding="utf-8-sig")) if path.is_file() else None
         except Exception:
             continue
         post = (data or {}).get("hooks", {}).get("PostToolUse")
@@ -1349,7 +1349,7 @@ def init(
 
 def _has_mcp_entry(path: Path) -> bool:
     try:
-        return "nexus" in json.loads(path.read_text(encoding="utf-8")).get("mcpServers", {})
+        return "nexus" in json.loads(path.read_text(encoding="utf-8-sig")).get("mcpServers", {})
     except Exception:
         return False
 
@@ -1646,7 +1646,7 @@ def _refresh_mcp_configs(root: Path, table: Table, want: str | None = None) -> N
     mcp_path = root / ".mcp.json"
     if mcp_path.is_file():
         try:
-            data = json.loads(mcp_path.read_text(encoding="utf-8"))
+            data = json.loads(mcp_path.read_text(encoding="utf-8-sig"))
             args = data.get("mcpServers", {}).get("nexus", {}).get("args", [])
             if "--from" in args:
                 i = args.index("--from") + 1
@@ -1659,7 +1659,7 @@ def _refresh_mcp_configs(root: Path, table: Table, want: str | None = None) -> N
     oc = root / "opencode.json"
     if oc.is_file():
         try:
-            data = json.loads(oc.read_text(encoding="utf-8"))
+            data = json.loads(oc.read_text(encoding="utf-8-sig"))
             mcp_map = data.get("mcp", {})
             servers = mcp_map.get("servers")
             target = servers if isinstance(servers, dict) and "type" not in servers else mcp_map
@@ -1876,7 +1876,7 @@ def doctor(
             table.add_row(".mcp.json", fail("missing"))
         else:
             try:
-                mcp_data = json.loads(mcp_path.read_text(encoding="utf-8"))
+                mcp_data = json.loads(mcp_path.read_text(encoding="utf-8-sig"))
                 if "nexus" in mcp_data.get("mcpServers", {}):
                     problem = _mcp_source_problem(mcp_data["mcpServers"]["nexus"].get("args", []), releases)
                     table.add_row(".mcp.json", fail(f"nexus entry present, but {problem}") if problem else ok("nexus entry present"))
@@ -1892,7 +1892,7 @@ def doctor(
             table.add_row("opencode.json", fail("missing"))
         else:
             try:
-                oc_data = json.loads(oc_json.read_text(encoding="utf-8"))
+                oc_data = json.loads(oc_json.read_text(encoding="utf-8-sig"))
                 oc_mcp = oc_data.get("mcp", {})
                 oc_servers = oc_mcp.get("servers")  # v2 shape: mcp.servers; v1 shape: flat mcp
                 if "nexus-mcp" in oc_mcp or (isinstance(oc_servers, dict) and "nexus-mcp" in oc_servers):
@@ -1975,7 +1975,7 @@ def doctor(
 
         settings_path = root / ".claude" / "settings.json"
         try:
-            ask_rules = json.loads(settings_path.read_text(encoding="utf-8")).get("permissions", {}).get("ask", []) if settings_path.is_file() else []
+            ask_rules = json.loads(settings_path.read_text(encoding="utf-8-sig")).get("permissions", {}).get("ask", []) if settings_path.is_file() else []
         except Exception:
             ask_rules = []
         missing_ask = [r for r in _GIT_ASK_RULES if r not in ask_rules]
@@ -2254,7 +2254,7 @@ def _uninstall_plan(root: Path) -> dict:
         if not p.is_file():
             continue
         try:
-            data = json.loads(p.read_text(encoding="utf-8"))
+            data = json.loads(p.read_text(encoding="utf-8-sig"))
         except Exception:
             data = None
         if not isinstance(data, dict):

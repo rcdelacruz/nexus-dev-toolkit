@@ -14,7 +14,7 @@ On nexus 3? `nexus update --sync` — see [Upgrade from nexus 3](https://nexus.c
 - **A task board.** `next_task` lists the tasks ready to start and who has what in progress; `/apply` and `/validate` set a task's status.
 - **Every step reports blockers.** `[BLOCKED]` stops the step, `[ROADBLOCK]` names what will stop a later one, each with who clears it.
 - **`nexus uninstall`.** Removes from a checkout what nexus wrote and nobody changed since, and nexus's own entries in the MCP and AI tool configs; lists what is left to delete by hand, with the command for each. `--dry-run` shows it first.
-- **Windows.** Tested in CI on Windows as well as Linux, and on a Windows PC. Paths nexus writes use `/` and files are written with LF on every OS, so teammates on Windows and macOS produce the same files; `npm`, `yarn` and other `.cmd` tools are found; the commit check runs through Git's own `sh`. Output piped to Claude Code's shell or a file is UTF-8: 3.x stopped with `UnicodeEncodeError` there.
+- **Windows.** Tested in CI on Windows as well as Linux, and on a Windows PC. Paths nexus writes use `/` and files are written with LF on every OS, so teammates on Windows and macOS produce the same files; `npm`, `yarn` and other `.cmd` tools are found; the commit check runs through Git's own `sh`. Output piped to Claude Code's shell or a file is UTF-8: 3.x stopped with `UnicodeEncodeError` there. `.mcp.json` and other config files saved with a BOM (PowerShell 5.1, Notepad) are read.
 
 ### Changed
 - **Nothing goes into git before a person has reviewed it.** No command commits by itself; `/commit` and `/create-pr` show what they will do and wait, and git commit, git push and gh pr steps ask first.

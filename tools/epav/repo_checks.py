@@ -55,7 +55,7 @@ def _node_checks(root: Path) -> list[tuple[str, str]]:
     """The root package.json's own lint / type-check / test / build scripts, run with the repo's package manager."""
     import json
     try:
-        scripts = json.loads((root / "package.json").read_text(encoding="utf-8")).get("scripts") or {}
+        scripts = json.loads((root / "package.json").read_text(encoding="utf-8-sig")).get("scripts") or {}
     except (OSError, ValueError, AttributeError):
         return []
     run = ("pnpm" if (root / "pnpm-lock.yaml").is_file() else "yarn" if (root / "yarn.lock").is_file()

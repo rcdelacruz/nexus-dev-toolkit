@@ -143,7 +143,7 @@ def load_manifest(root: Path) -> Manifest:
     if not p.is_file():
         return Manifest()
     try:
-        data = json.loads(p.read_text(encoding="utf-8"))
+        data = json.loads(p.read_text(encoding="utf-8-sig"))
         return Manifest(
             nexus_version=str(data.get("nexus_version", "")),
             channel=str(data.get("channel", "")),
