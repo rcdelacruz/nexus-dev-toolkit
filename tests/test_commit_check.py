@@ -186,6 +186,9 @@ def test_create_pr_reuses_an_earlier_review_of_the_same_files():
 def test_the_fingerprint_matches_the_commit_and_stages_nothing(tmp_path):
     """Measured on a real repo: the fingerprint taken before /commit equals the commit's tree."""
     cmd = _fingerprint_cmd("code-review.md")
+    # cp -p keeps the index's time: with a fresh time git trusts the stat data of a file edited in the same
+    # second as the commit and misses the edit (8 in 300 runs, measured 2026-12-10; 0 in 300 with -p).
+    assert cmd.startswith('t=$(mktemp -u); cp -p "$(git rev-parse --git-path index)"')
     run = lambda *a: subprocess.run(a, cwd=tmp_path, capture_output=True, text=True, check=True, encoding="utf-8", errors="replace").stdout.strip()
     run("git", "init", "-q"); run("git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "chore: start")
     (tmp_path / ".gitignore").write_text("*.log\n", encoding="utf-8"); (tmp_path / "x.log").write_text("noise", encoding="utf-8")

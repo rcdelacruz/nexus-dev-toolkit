@@ -42,7 +42,7 @@ The review only reports. Fix nothing until the user says which findings to fix. 
 So `/create-pr` doesn't review the same changes again (in this session or a later one), write down what was reviewed. Take a fingerprint of the files as they are now — this uses a throw-away index, so nothing is staged or changed:
 
 ```bash
-t=$(mktemp -u); cp "$(git rev-parse --git-path index)" "$t" 2>/dev/null; GIT_INDEX_FILE="$t" git add -A && GIT_INDEX_FILE="$t" git write-tree; rm -f "$t"
+t=$(mktemp -u); cp -p "$(git rev-parse --git-path index)" "$t" 2>/dev/null; GIT_INDEX_FILE="$t" git add -A && GIT_INDEX_FILE="$t" git write-tree; rm -f "$t"
 ```
 
 Write `$(git rev-parse --git-path nexus-code-review)` (inside `.git/`, never committed) with three lines. **Blocking** = a finding with severity `critical` — the same rule for every reviewer (the code reviewer's numbered list, and a specialist reviewer's JSON, where `"blocked": true` means it has one). `high` findings are reported for fixing but don't block:

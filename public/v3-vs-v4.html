@@ -412,7 +412,7 @@
         <tr><td><code>opencode.json</code></td><td><span class="tag chg">changed</span></td><td>nexus MCP server</td><td>Plus <code>permissions</code> rules (v2; <code>permission.bash</code> on v1): OpenCode asks before <code>git commit</code>, <code>git push</code>, <code>gh pr create</code>, <code>gh pr review</code>, <code>gh pr comment</code> (measured: OpenCode 2.2.5 reads all five)</td></tr>
         <tr><td><code>.codex/rules/nexus-git.rules</code></td><td><span class="tag new">new</span></td><td>—</td><td>Codex <code>prefix_rule</code>s with <code>decision = "prompt"</code> for the same five commands (Codex loads project rules once you trust the project; not tested here)</td></tr>
         <tr><td><code>.nexus/</code></td><td><span class="tag new">new</span></td><td>—</td><td>Per clone, git-ignored: manifest (version, role, file hashes) and backups</td></tr>
-        <tr><td><code>.git/nexus-code-review</code></td><td><span class="tag new">new</span></td><td>—</td><td>The last <code>/code-review</code>'s fingerprint, so <code>/create-pr</code> can reuse it</td></tr>
+        <tr><td><code>.git/nexus-code-review</code></td><td><span class="tag new">new</span></td><td>—</td><td>The last <code>/code-review</code>'s fingerprint, so <code>/create-pr</code> can reuse it; a file edited in the same second as the last commit still changes the fingerprint</td></tr>
       </tbody>
     </table>
 

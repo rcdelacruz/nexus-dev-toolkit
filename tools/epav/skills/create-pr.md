@@ -34,7 +34,7 @@ Otherwise check whether these exact files were already reviewed. Read `$(git rev
 - step 2 commits every uncommitted file, or there's nothing uncommitted → the fingerprint of the files as they are now:
 
   ```bash
-  t=$(mktemp -u); cp "$(git rev-parse --git-path index)" "$t" 2>/dev/null; GIT_INDEX_FILE="$t" git add -A && GIT_INDEX_FILE="$t" git write-tree; rm -f "$t"
+  t=$(mktemp -u); cp -p "$(git rev-parse --git-path index)" "$t" 2>/dev/null; GIT_INDEX_FILE="$t" git add -A && GIT_INDEX_FILE="$t" git write-tree; rm -f "$t"
   ```
 - step 2 leaves some files out → there's no matching fingerprint; review.
 

@@ -374,7 +374,7 @@ Skills and agents are written once, for Claude Code; init and sync translate the
 | `tools/epav/judgment.py` | 58 | TypeSafe fallback |
 | `tools/epav/skills/` | 21 files | The skills — the workflow itself, in Markdown |
 | `tools/agents/` · `tools/templates/` | 6 · 8 files | Reviewer agents; guides, BRD/PRD templates, CODEOWNERS, pre-commit |
-| `tests/` | 459 tests | 25 files; CI runs them on Python 3.10–3.13 |
+| `tests/` | 635 tests | 24 files; CI runs them on Python 3.10–3.15 (Linux) and 3.12 (Windows) |
 | `public/` | — | nexus.coderstudio.co: docs, role guides, training |
 
 ---
